@@ -59,3 +59,6 @@ yolov8n-pose.pt
 
 # Projet iOS : recréé à chaque build par Codemagic (voir codemagic.yaml)
 /ios/
+
+# sauvegarde des anciens ordres de galerie (données de membres, ne jamais publier)
+scripts/.ordre-galerie-sauvegarde.json

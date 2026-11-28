@@ -94,7 +94,6 @@ const Viewer3D = dynamic(() => import('@/components/Viewer3D'), { ssr: false })
 const Defile = dynamic(() => import('@/components/Defile'), { ssr: false })
 const ExportStudio = dynamic(() => import('@/components/ExportStudio'), { ssr: false })
 const YearRecap = dynamic(() => import('@/components/YearRecap'), { ssr: false })
-const ThumbBackfill = dynamic(() => import('@/components/ThumbBackfill'), { ssr: false })
 // Prechargement du viewer en tache de fond : son code ne se telecharge sinon qu'au
 // premier clic sur une carte, donc jamais disponible hors ligne si on n'en a pas
 // ouvert une avant (le service worker le met en cache des qu'il est charge).
@@ -429,6 +428,8 @@ function CardLink({ slug, cardKey, children }: { slug: string; cardKey: string; 
 // ce qui permet de lancer les lots suivants sans attendre la fin du premier.
 // 624 : colonnes lues par la galerie = exactement celles utilisées par mapManuelle (on ne télécharge plus user_id, valeur, set_entry_id, team).
 // Si une colonne venait à manquer en base, le premier lot échoue une fois puis on repasse automatiquement sur « toutes les colonnes ».
+// texte de recherche de chaque carte, fabriqué une seule fois (avant : refait pour chaque carte à chaque lettre tapée)
+const HAY_CACHE = new WeakMap<object, string>()
 const CARD_COLS = 'id,image_recto,image_verso,image_recto_hd,image_verso_hd,image_recto_thumb,prix_vente,quantite,nom,equipe,annee,marque,collection,variation,num,card_number,cert_number,auto,rc,patch,printing_plate,grade,beckett_designation,booklet,is_horizontal,verso_is_horizontal,format,image_interieur_gauche,image_interieur_droite,created_at,position,collection_tag,disponible_vente,vendue,reservee,item_type,storage_binder,storage_page,storage_slot,lien_vinted,lien_ebay,notes_perso,notes_perso_public,jeu,rarete,langue,edition,etat,tcg_ref'
 let cardColsOk = true
 const cardCols = () => (cardColsOk ? CARD_COLS : '*')
@@ -689,7 +690,9 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
   const [filterMemo, setFilterMemo] = useState(false)
   const [sortBy, setSortBy] = useState<'default' | 'n' | 'n_desc' | 't' | 'y' | 'y_desc' | 's' | 'v' | 'g' | 'valeur' | 'valeur_desc' | 'num_asc' | 'card_num_asc' | 'card_num_desc' | 'date_desc' | 'date_asc'>(searchParams.get('sort') as any || 'default')
   const [sortBy2, setSortBy2] = useState<'none' | 'n' | 'n_desc' | 't' | 'y' | 'y_desc' | 's' | 'v' | 'num_asc' | 'card_num_asc' | 'card_num_desc' | 'date_desc' | 'date_asc'>(searchParams.get('sort2') as any || 'none')
-  const [searchInput, setSearchInput] = useState(searchParams.get('q') || '')
+  // champ de recherche NON contrôlé : une lettre tapée ne refait plus le rendu de toute la galerie (seul le tiret « / » dépend du fait que le champ soit vide)
+  const [searchInitial] = useState(searchParams.get('q') || '')
+  const [hasSearchText, setHasSearchText] = useState(!!(searchParams.get('q')))
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [search, setSearch] = useState(initialParsedSearch.text)
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -762,12 +765,10 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
   const [restExtra, setRestExtra] = useState(0) // nombre de cartes pas encore chargées (pour le total affiché)
   const prefetchRef = useRef<GalleryPrefetch | null>(null) // cartes demandées dès le démarrage (voir startGalleryPrefetch)
   const [shareSub, setShareSub] = useState(false) // sous-menu « Partager » (lien / Multi-QR)
-  const [thumbBannerOff, setThumbBannerOff] = useState(() => { try { return localStorage.getItem('thumb-banner-off') === '1' } catch { return false } })
   const [wrappedSeason, setWrappedSeason] = useState(false) // « Mon année en cartes » : disponible seulement en décembre, comme un bilan annuel
   useEffect(() => { setWrappedSeason(new Date().getMonth() === 11) }, [])
   const [recapOpen, setRecapOpen] = useState(() => searchParams.get('bilan') === '1') // « Mon année en cartes » (vidéo et image du bilan, propriétaire seulement)
   const [reelOpen, setReelOpen] = useState(false) // « Reel de ma collection » (vidéo verticale de 15 s)
-  const [thumbsOpen, setThumbsOpen] = useState(false) // outil « miniatures » du propriétaire
   const [storyIdx, setStoryIdx] = useState<number | null>(null) // « Défilé » ouvert sur cette carte (index dans la liste filtrée)
   const targetOpenedRef = useRef(false) // la carte demandée par l'adresse (?card=) ne s'ouvre qu'une fois par visite
   // Ouverture / fermeture / navigation du viewer : appliquées directement, SANS transition de page du navigateur.
@@ -1087,7 +1088,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
           // propriétaire -- voir plus bas) : sans ca, le fallback hors-ligne
           // en cas d'echec (voir catch ci-dessous) affiche toujours "Collectionneur"
           // generique meme sur une galerie deja visitee avec succes avant.
-          try { localStorage.setItem(`gallery-profile-cache-${resolvedId}`, JSON.stringify(profileData)) } catch {}
+          try { localStorage.setItem(`gallery-profile-cache-${resolvedId}`, JSON.stringify({ ...profileData, gallery_order: undefined }))   /* l'ordre des cartes (jusqu'à 400 Ko) ne sert pas hors ligne : jamais écrit dans le navigateur */ } catch {}
           loadCSV(profileData.lien_csv ?? null, tagsMap, profileData.gallery_order || [], venteMap)
         }
         else setLoaded(true)
@@ -1701,6 +1702,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
   }, [cards])
 
   const filtered = useMemo(() => {
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean)
     const matchCols = new Set<string>()
     if (fCollectionTag) {
       matchCols.add(fCollectionTag)
@@ -1712,8 +1714,11 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
       // ("Topps"...) tapee dans la recherche intelligente ne matchait donc jamais, meme si la carte l'avait bien.
       // Chaque mot doit se retrouver quelque part (nom, variation, collection, marque) :
       // "erving mosaic" = joueur ET collection, pas la phrase exacte collee.
-      const hay = (d.n + ' ' + d.v + ' ' + d.s + ' ' + d.br + (d.jeu ? ' ' + [d.card_number, d.rarete, d.langue, d.edition, d.etat, getTcgGame(d.jeu)?.label].filter(Boolean).join(' ') : '')).toLowerCase()
-      const words = search.toLowerCase().split(/\s+/).filter(Boolean)
+      let hay = words.length ? HAY_CACHE.get(d) : ''
+      if (hay === undefined) {
+        hay = (d.n + ' ' + d.v + ' ' + d.s + ' ' + d.br + (d.jeu ? ' ' + [d.card_number, d.rarete, d.langue, d.edition, d.etat, getTcgGame(d.jeu)?.label].filter(Boolean).join(' ') : '')).toLowerCase()
+        HAY_CACHE.set(d, hay)
+      }
       return (
         words.every(w => hay.includes(w)) &&
         (!fJeu || (fJeu === 'sport' ? !d.jeu : fJeu === 'tcg' ? !!d.jeu : d.jeu === fJeu)) &&
@@ -1733,7 +1738,9 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         (!filterMemo || (d.item_type && d.item_type !== 'card'))
       )
     })
-    const cmp = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' })
+    // un seul collateur partagé : localeCompare(…, options) en recréait un à chaque comparaison (très lent sur des milliers de cartes)
+    const collator = new Intl.Collator(undefined, { sensitivity: 'base' })
+    const cmp = (a: string, b: string) => collator.compare(a, b)
     const lastName = (n: string) => n.trim().split(' ').slice(-1)[0] || n
     const val = (d: Card) => cardValues.get(d.f) ?? -Infinity
     const applySort = (key: string, a: Card, b: Card): number => {
@@ -2228,6 +2235,15 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
 
   const saveGalleryOrder = async (cardList: Card[]) => {
     if (!isOwner) return
+    // Cartes ajoutées à la main : l'ordre est enregistré carte par carte (colonne position), sans grande liste dans le profil.
+    // Galerie CSV (cartes sans identifiant) ou si l'enregistrement échoue : ancien mode (liste dans le profil).
+    if (cardList.length > 0 && cardList.every(c => !!c.id_manuelle)) {
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        const r = await fetch('/api/gallery-order', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token || '') }, body: JSON.stringify({ ids: cardList.map(c => c.id_manuelle) }) })
+        if (r.ok) return
+      } catch { /* on retombe sur l'ancien mode */ }
+    }
     const order = cardList.map(getCardId)
     await supabase.from('profiles').update({ gallery_order: order }).eq('id', userId)
   }
@@ -2821,13 +2837,6 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
       {themePicker && isOwner && <GalleryCustomizer theme={shownTheme} onTheme={t => setThemePreview(t)} accent={accent} onAccent={setAccentPreview} favs={favShown} onFavs={setFavPreview} teamColors={teamColors} onSave={saveCustom} saving={themeSaving} onClose={closeCustomizer} />}
       <div style={{ maxWidth: 'var(--page-max, 1400px)', margin: '0 auto', fontFamily: 'Inter, sans-serif', padding: '0 10px', paddingBottom: (editMode && isOwner && selectedCards.size > 0) || qrMode ? 80 : 0 }}>
 
-        {isOwner && loaded && !thumbBannerOff && !thumbsOpen && cards.some(c => !c.thumb && c.id_manuelle && c.f.startsWith('http')) && (
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 12px', margin: '0 0 10px', background: dark ? '#17214a' : '#eef3ff', border: '2px solid #2f6bff', color: dark ? '#ddd' : '#222', fontSize: 13 }}>
-            <span style={{ flex: 1, minWidth: 200 }}>🖼️ {cards.filter(c => !c.thumb && c.id_manuelle && c.f.startsWith('http')).length} cartes n’ont pas encore de miniature : les créer rend ta galerie plus légère.</span>
-            <button type="button" onClick={() => setThumbsOpen(true)} style={{ background: '#2f6bff', color: '#fff', border: 0, padding: '6px 12px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>Créer</button>
-            <button type="button" aria-label="Masquer" onClick={() => { setThumbBannerOff(true); try { localStorage.setItem('thumb-banner-off', '1') } catch { /* stockage indisponible */ } }} style={{ background: 'none', border: 0, color: 'inherit', cursor: 'pointer', fontSize: 16 }}>✕</button>
-          </div>
-        )}
         {usingOfflineCache && (
           <div style={{
             background: dark ? '#3a2e00' : '#fff8e1', border: `1px solid ${dark ? '#5a4600' : '#ffe082'}`,
@@ -3433,25 +3442,26 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
           <div className="gf-two" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 8, marginBottom: 10 }}>
             <div>
             <div style={{ position: 'relative' }}>
-              <input ref={searchInputRef} value={searchInput} onChange={e => {
-                setSearchInput(e.target.value)
+              <input ref={searchInputRef} defaultValue={searchInitial} onChange={e => {
+                const typed = e.target.value
+                setHasSearchText(!!typed)
                 if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current)
                 searchDebounceRef.current = setTimeout(() => startTransition(() => {
-                  const parsed = parseNaturalQuery(e.target.value)
+                  const parsed = parseNaturalQuery(typed)
                   const hints: string[] = []
-                  setActiveFilters({ rc: parsed.rc, auto: parsed.auto, num: parsed.num, patch: parsed.patch })
+                  setActiveFilters(p => (p.rc === parsed.rc && p.auto === parsed.auto && p.num === parsed.num && p.patch === parsed.patch ? p : { rc: parsed.rc, auto: parsed.auto, num: parsed.num, patch: parsed.patch }))
                   if (parsed.rc) hints.push('RC')
                   if (parsed.auto) hints.push('Auto')
                   if (parsed.patch) hints.push('Patch')
                   setFYear(parsed.year || ''); if (parsed.year) hints.push(parsed.year)
                   setNumMax(parsed.numMax); setNumMin(parsed.numMin)
                   if (parsed.num) hints.push(numHint(parsed.numMin, parsed.numMax) || t('gallery_numbered_hint'))
-                  setNlpHint(hints)
+                  setNlpHint(p => (p.length === hints.length && p.every((x, i) => x === hints[i]) ? p : hints))
                   setSearch(parsed.text)
                 }), 200)
-              }} placeholder={t('gallery_search')} aria-label={t('gallery_search_label')} style={{ width: '100%', boxSizing: 'border-box', paddingRight: !isApp && !searchInput ? 26 : undefined }} />
+              }} placeholder={t('gallery_search')} aria-label={t('gallery_search_label')} style={{ width: '100%', boxSizing: 'border-box', paddingRight: !isApp && !hasSearchText ? 26 : undefined }} />
               {/* Indice de raccourci clavier "/" — desktop web uniquement, aucun sens sur natif (pas de clavier physique) */}
-              {!isApp && !searchInput && (
+              {!isApp && !hasSearchText && (
                 <kbd aria-hidden="true" style={{
                   position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none',
                   fontSize: 11, fontWeight: 700, color: dark ? '#777' : '#aaa', background: dark ? '#2a2a2a' : '#f0f0f0',
@@ -4367,7 +4377,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                 <div style={{ fontSize: 40, marginBottom: 12 }}>🔍</div>
                 <p style={{ fontWeight: 800, fontSize: 15, marginBottom: 8 }}>{t('gallery_no_match_title')}</p>
                 <p style={{ color: '#999', fontSize: 13, marginBottom: 16 }}>{t('gallery_no_match_sub')}</p>
-                <button onClick={() => { setSearchInput(''); setSearch(''); setFTeam(''); setFBrand(''); setFYear(''); setFCollectionTag(''); setPinTeam(''); setActiveFilters({ rc: false, auto: false, num: false, patch: false }); setFilterVente(false); setNumMax(null); setNumMin(null); setNlpHint([]) }} style={{ background: '#003DA6', color: 'white', padding: '10px 20px', borderRadius: 50, fontWeight: 800, fontSize: 13, border: 'none', cursor: 'pointer' }}>
+                <button onClick={() => { if (searchInputRef.current) searchInputRef.current.value = ''; setHasSearchText(false); setSearch(''); setFTeam(''); setFBrand(''); setFYear(''); setFCollectionTag(''); setPinTeam(''); setActiveFilters({ rc: false, auto: false, num: false, patch: false }); setFilterVente(false); setNumMax(null); setNumMin(null); setNlpHint([]) }} style={{ background: '#003DA6', color: 'white', padding: '10px 20px', borderRadius: 50, fontWeight: 800, fontSize: 13, border: 'none', cursor: 'pointer' }}>
                   {t('gallery_clear_filters')}
                 </button>
               </div>
@@ -4426,7 +4436,6 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         ]} />
       })()}
       {recapOpen && isOwner && wrappedSeason && <YearRecap cards={cards} grails={grailCards.map(x => x.card_key)} ownerName={profile?.display_name || ''} onClose={() => setRecapOpen(false)} />}
-      {thumbsOpen && isOwner && <ThumbBackfill cards={cards} userId={userId} onClose={() => setThumbsOpen(false)} />}
       {storyIdx !== null && <Defile cards={filtered} startIndex={storyIdx} onClose={() => setStoryIdx(null)} onOpen={c => setPopup(c as Card)} />}
 
       {popup && randomTeamId && (

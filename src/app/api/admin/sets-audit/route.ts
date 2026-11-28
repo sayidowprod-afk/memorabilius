@@ -29,7 +29,18 @@ export async function GET(req: NextRequest) {
   if (req.nextUrl.searchParams.get('holes')) {
     const offset = Math.max(0, parseInt(req.nextUrl.searchParams.get('offset') || '0') || 0)
     const limit = Math.min(300, Math.max(10, parseInt(req.nextUrl.searchParams.get('limit') || '150') || 150))
-    const slice = all.slice(offset, offset + limit)
+    // sets déjà relus sur TCDB (colonne tcdb_checked_at) : un numéro qui manque encore après la relecture n'existe pas sur TCDB, ce n'est pas un trou à combler.
+    // Colonne pas encore créée (migration 20261205) : on ne masque rien.
+    const checked = new Set<number>()
+    try {
+      for (let o = 0; o < 20000; o += 1000) {
+        const { data, error } = await admin.from('card_sets').select('id').not('tcdb_checked_at', 'is', null).order('id').range(o, o + 999)
+        if (error) break
+        for (const r of data || []) checked.add(r.id as number)
+        if (!data || data.length < 1000) break
+      }
+    } catch { /* colonne absente */ }
+    const slice = all.slice(offset, offset + limit).filter(s => !checked.has(s.id))
     const holes: { id: number; name: string; year: number | null; sport: string; tcdb_id: number | null; manque: number; max: number; exemples: string }[] = []
     const ranges = (miss: number[]) => {
       const out: string[] = []
@@ -45,8 +56,23 @@ export async function GET(req: NextRequest) {
       }
       if (ints.size < 10 || ints.size < base * 0.6) return
       const mx = Math.max(...ints); if (mx > 5000 || ints.size < mx * 0.5) return
-      const miss: number[] = []
-      for (let n = 1; n <= mx; n++) if (!ints.has(n)) miss.push(n)
+      // numérotation régulière (ex. uniquement les impairs, ou de 5 en 5) : ce n'est pas un trou, on ne compte que les pas manquants de cette progression
+      const lo = Math.min(...ints)
+      const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
+      let step = 0; for (const n of ints) step = gcd(step, n - lo)
+      if (step < 1) step = 1
+      let miss: number[] = []
+      if (step > 1) { for (let n = lo; n <= mx; n += step) if (!ints.has(n)) miss.push(n) }
+      else for (let n = 1; n <= mx; n++) if (!ints.has(n)) miss.push(n)
+      // un numéro absent de la base mais présent dans une variation (parallèle Bronze, Blue…) existe bien dans le set : ce n'est pas un trou de numérotation
+      if (miss.length) {
+        const inVar = new Set<number>()
+        for (const part of chunk(miss, 60)) {
+          const { data } = await admin.from('card_set_entries').select('card_number').eq('set_id', s.id).not('variation', 'is', null).in('card_number', part.map(String)).limit(1000)
+          for (const r of data || []) { const n = parseInt(String(r.card_number || '').trim()); if (!isNaN(n)) inVar.add(n) }
+        }
+        miss = miss.filter(n => !inVar.has(n))
+      }
       // Un gros bloc manquant dès le début (ex. n° 2–350 sur un set numéroté 351–699, « Series 2 ») est un décalage de numérotation, pas un trou : on l'écarte.
       let lead = 0; while (lead < miss.length && miss[lead] === (miss[0] <= 2 ? miss[0] : -1) + lead) lead++
       if (miss[0] <= 2 && lead >= 30) miss.splice(0, lead)

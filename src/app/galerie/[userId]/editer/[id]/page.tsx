@@ -364,7 +364,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
 
     const path = `cartes/${user.id}/${Date.now()}_${side}.jpg`
     const file = new File([blob], `${Date.now()}_${side}.jpg`, { type: 'image/jpeg' })
-    const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true })
+    const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, cacheControl: '31536000' })
     if (error) { toast.error('Erreur upload : ' + error.message); setUploadingRecto(false); setUploadingVerso(false); setUploadingIL(false); setUploadingIR(false); return }
 
     const { data } = supabase.storage.from('avatars').getPublicUrl(path)
@@ -373,7 +373,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
     let hdUrl: string | null = null
     if (hdBlob) {
       const hdPath = `cartes/${user.id}/${Date.now()}_${side}_hd.jpg`
-      const { error: hdError } = await supabase.storage.from('avatars').upload(hdPath, new File([hdBlob], `${Date.now()}_${side}_hd.jpg`, { type: 'image/jpeg' }), { upsert: true })
+      const { error: hdError } = await supabase.storage.from('avatars').upload(hdPath, new File([hdBlob], `${Date.now()}_${side}_hd.jpg`, { type: 'image/jpeg' }), { upsert: true, cacheControl: '31536000' })
       if (!hdError) hdUrl = supabase.storage.from('avatars').getPublicUrl(hdPath).data.publicUrl
     }
 
@@ -383,7 +383,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
       const tb = await makeThumb(blob)
       if (tb) {
         const tPath = `cartes/${user.id}/${Date.now()}_recto_thumb.jpg`
-        const { error: tErr } = await supabase.storage.from('avatars').upload(tPath, new File([tb], `${Date.now()}_recto_thumb.jpg`, { type: 'image/jpeg' }), { upsert: true })
+        const { error: tErr } = await supabase.storage.from('avatars').upload(tPath, new File([tb], `${Date.now()}_recto_thumb.jpg`, { type: 'image/jpeg' }), { upsert: true, cacheControl: '31536000' })
         if (!tErr) thumbUrl = supabase.storage.from('avatars').getPublicUrl(tPath).data.publicUrl
       }
       setForm(f => ({ ...f, image_recto: url, image_recto_hd: hdUrl || url, image_recto_thumb: thumbUrl })); setPreviewRecto(url); setUploadingRecto(false)

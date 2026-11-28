@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useLang, localeFor } from '@/lib/LangContext'
+import { pullDaily, pushDaily } from '@/lib/dailyState'
 
 type Pick = { day: { y: number; m: number; d: number }; card: { image: string; nom: string; annee?: string; marque?: string; collection?: string; variation?: string; num?: string; rc: boolean; auto: boolean; patch: boolean; owner: { id: string; slug: string | null; name: string | null; avatar: string | null; total: number } } }
 
@@ -133,6 +134,28 @@ export default function CardOfTheDay() {
           localStorage.setItem(`cdj-card-${k}`, JSON.stringify({ image: d.card.image, nom: d.card.nom, href: `/galerie/${o.slug || o.id}?card=${encodeURIComponent(d.card.image)}` }))
         }
       } catch { /* stockage indisponible : on garde le grattage */ }
+      // membre connecté : les cartes grattées sur un autre appareil (ordinateur → téléphone) sont reprises, pour aujourd'hui et pour la frise de la semaine
+      const keys = Array.from({ length: 7 }, (_, i) => { const x = new Date(Date.UTC(d.day.y, d.day.m - 1, d.day.d - i)); return `${x.getUTCFullYear()}-${x.getUTCMonth() + 1}-${x.getUTCDate()}` })
+      const todayKey = keys[0]
+      void pullDaily<{ image: string; nom: string; href: string }>('cdj', keys).then(rows => {
+        if (cancelled) return
+        try {
+          for (const k of keys) {
+            const r = rows[k]; if (!r?.image) continue
+            if (k === todayKey) {
+              if (r.image !== d.card.image) continue   // la carte du jour a changé depuis : à regratter
+              localStorage.setItem(`cdj-revealed-${k}`, '1'); localStorage.setItem(`cdj-card-${k}`, JSON.stringify(r)); setRevealed(true)
+            } else if (!localStorage.getItem(`cdj-card-${k}`)) {
+              localStorage.setItem(`cdj-revealed-${k}`, '1'); localStorage.setItem(`cdj-card-${k}`, JSON.stringify(r)); setTick(t => t + 1)
+            }
+          }
+          // grattée ici avant la synchronisation : on l'envoie au compte
+          if (!rows[todayKey] && localStorage.getItem(`cdj-revealed-${todayKey}`) === '1') {
+            const sv = JSON.parse(localStorage.getItem(`cdj-card-${todayKey}`) || 'null')
+            if (sv?.image === d.card.image) void pushDaily('cdj', todayKey, sv)
+          }
+        } catch { /* stockage indisponible */ }
+      })
     }).catch(() => {})
     return () => { cancelled = true }
   }, [])
@@ -159,6 +182,7 @@ export default function CardOfTheDay() {
       localStorage.setItem(`cdj-revealed-${day.y}-${day.m}-${day.d}`, '1')
       localStorage.setItem(`cdj-card-${day.y}-${day.m}-${day.d}`, JSON.stringify({ image: card.image, nom: card.nom, href }))
     } catch { /* tant pis */ }
+    void pushDaily('cdj', `${day.y}-${day.m}-${day.d}`, { image: card.image, nom: card.nom, href })
   }
   // 7 derniers jours (aujourd'hui en dernier) : carte memorisee si grattee ce jour-la, sinon case vide
   const week = Array.from({ length: 7 }, (_, i) => {

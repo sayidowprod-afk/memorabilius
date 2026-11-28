@@ -21,7 +21,7 @@ export default function GalleryThemeRow({ row, rowLabel, rowSub }: { row: CSSPro
       const { data: { user } } = await supabase.auth.getUser()
       if (!user || cancelled) return
       setUid(user.id)
-      const { data } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
+      const { data } = await supabase.from('profiles').select('galerie_theme, favorite_teams').eq('id', user.id).maybeSingle()
       if (cancelled || !data) return
       const t: unknown = (data as { galerie_theme?: unknown }).galerie_theme
       setSaved(isGalleryTheme(t) ? t : null)

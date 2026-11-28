@@ -38,7 +38,7 @@ export default function CardPublicPage({ userId, cardSlug, src }: Props) {
 
   useEffect(() => {
     const load = async () => {
-      const { data: p } = await supabase.from('profiles').select('*').eq('id', userId).single()
+      const { data: p } = await supabase.from('profiles').select('display_name, avatar_url, couleur_bordure').eq('id', userId).single()
       setProfile(p)
 
       // Cherche dans cartes_manuelles via l'URL image

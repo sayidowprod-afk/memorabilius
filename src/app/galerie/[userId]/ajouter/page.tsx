@@ -594,14 +594,14 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
       // 644 : photo compressée, version HD et miniature partent EN MÊME TEMPS (avant : l'une après l'autre, donc la somme des trois délais).
       // La miniature n'est jamais attendue : elle s'ajoute à la fiche dès qu'elle est prête.
       const hdPath = hdBlob ? `cartes/${user.id}/${Date.now()}_${side}_hd.jpg` : null
-      const mainUp = supabase.storage.from('avatars').upload(path, file, { upsert: true })
-      const hdUp = hdBlob && hdPath ? supabase.storage.from('avatars').upload(hdPath, new File([hdBlob], `${Date.now()}_${side}_hd.jpg`, { type: 'image/jpeg' }), { upsert: true }) : null
+      const mainUp = supabase.storage.from('avatars').upload(path, file, { upsert: true, cacheControl: '31536000' })
+      const hdUp = hdBlob && hdPath ? supabase.storage.from('avatars').upload(hdPath, new File([hdBlob], `${Date.now()}_${side}_hd.jpg`, { type: 'image/jpeg' }), { upsert: true, cacheControl: '31536000' }) : null
       const thumbUp: Promise<string> | null = side === 'recto' ? (async () => {
         try {
           const tb = await makeThumb(blob)
           if (!tb) return ''
           const tPath = `cartes/${user.id}/${Date.now()}_recto_thumb.jpg`
-          const { error: tErr } = await supabase.storage.from('avatars').upload(tPath, new File([tb], `${Date.now()}_recto_thumb.jpg`, { type: 'image/jpeg' }), { upsert: true })
+          const { error: tErr } = await supabase.storage.from('avatars').upload(tPath, new File([tb], `${Date.now()}_recto_thumb.jpg`, { type: 'image/jpeg' }), { upsert: true, cacheControl: '31536000' })
           return tErr ? '' : supabase.storage.from('avatars').getPublicUrl(tPath).data.publicUrl
         } catch { return '' }
       })() : null

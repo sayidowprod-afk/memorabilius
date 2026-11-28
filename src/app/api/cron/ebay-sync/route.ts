@@ -7,7 +7,7 @@ export const maxDuration = 60
 
 const supabase = createServerServiceClient()
 
-// Toutes les 15 min (vercel.json) : synchronise les membres qui ont une enchère ou un article suivi qui se termine dans
+// Toutes les 30 min (vercel.json) : synchronise les membres qui ont une enchère ou un article suivi qui se termine dans
 // les prochaines 24 h (ou s'est terminé il y a moins de 2 h, pour annoncer « gagné » / « perdu »), puis, à défaut, les
 // membres pas synchronisés depuis 6 h. Chaque exécution est plafonnée pour rester sous la durée maximale.
 export async function GET(req: NextRequest) {

@@ -39,10 +39,6 @@
       "schedule": "0 17 * * *"
     },
     {
-      "path": "/api/cron/pub-reminder",
-      "schedule": "*/30 * * * *"
-    },
-    {
       "path": "/api/cron/pronos-resolve",
       "schedule": "0 */3 * * *"
     },
@@ -57,6 +53,10 @@
     {
       "path": "/api/cron/trade-expiry",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/declencher-workflows?w=backup.yml",
+      "schedule": "5 2 * * *"
     },
     {
       "path": "/api/cron/declencher-workflows?w=classement-hebdo.yml",
@@ -80,7 +80,7 @@
     },
     {
       "path": "/api/cron/ebay-sync",
-      "schedule": "*/15 * * * *"
+      "schedule": "*/30 * * * *"
     },
     {
       "path": "/api/cron/ebay-fin",
@@ -119,7 +119,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=86400, stale-while-revalidate=604800"
+          "value": "public, max-age=604800, stale-while-revalidate=2592000"
         }
       ]
     }

@@ -8,7 +8,7 @@ export const maxDuration = 30
 // (lancement manuel ou retardé), on ne fait rien : pas de doublon sur Discord.
 // Variable Vercel requise : GH_DISPATCH_TOKEN (jeton GitHub « fine-grained », dépôt memorabilius, permission Actions : lecture et écriture).
 const REPO = process.env.GITHUB_REPOSITORY || 'sayidowprod-afk/memorabilius'
-const WORKFLOWS = new Set(['classement-hebdo.yml', 'carte-mystere.yml', 'vendredi-carte-semaine.yml'])
+const WORKFLOWS = new Set(['classement-hebdo.yml', 'carte-mystere.yml', 'vendredi-carte-semaine.yml', 'backup.yml'])
 
 export async function GET(req: NextRequest) {
   if (!process.env.CRON_SECRET) return NextResponse.json({ error: 'CRON_SECRET manquant' }, { status: 500 })

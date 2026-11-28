@@ -6,6 +6,7 @@ import { ageOf, type Cell, type St } from '@/lib/jeuJoueur'
 import type { BobbleFig } from '@/lib/bobbleheadsServer'
 import BobbleHero from '@/components/BobbleHero'
 import { playerSlug } from '@/lib/playerSlug'
+import { pullDaily, pushDaily } from '@/lib/dailyState'
 
 // Joueur mystère du jour : on devine un joueur NBA en 8 essais, chaque essai est comparé au joueur caché.
 // <JoueurMystere /> : le jeu complet (section pleine largeur, comme « Pronos » sur l'accueil).
@@ -58,6 +59,31 @@ const ST_FR: Record<St, string> = { ok: 'identique', near: 'proche', no: 'diffé
 function readStats(): Stats {
   try { const s = JSON.parse(localStorage.getItem('jj-stats') || 'null'); if (s && typeof s.played === 'number') return s as Stats } catch { /* rien */ }
   return { played: 0, won: 0, streak: 0, best: 0, last: '', dist: Array(MAX).fill(0) }
+}
+
+// Membre connecté : la partie du jour et les statistiques suivent le compte (ordinateur → téléphone), pas seulement le navigateur.
+// Reprend ce que le compte a enregistré (la partie la plus avancée gagne) dans le stockage local ; renvoie true si le local a changé.
+async function syncJj(seed: string): Promise<boolean> {
+  let changed = false
+  const [g, st] = await Promise.all([pullDaily<{ ids?: string[]; done?: boolean }>('jj', [seed]), pullDaily<Stats>('jj-stats', ['all'])])
+  try {
+    const srv = g[seed]
+    if (srv && Array.isArray(srv.ids)) {
+      const local = JSON.parse(localStorage.getItem('jj-' + seed) || '[]') as string[]
+      if (srv.ids.length > local.length) { localStorage.setItem('jj-' + seed, JSON.stringify(srv.ids)); changed = true }
+      else if (local.length > srv.ids.length) void pushDaily('jj', seed, { ids: local, done: !!localStorage.getItem('jj-done-' + seed) })
+      if (srv.done && !localStorage.getItem('jj-done-' + seed)) { localStorage.setItem('jj-done-' + seed, '1'); changed = true }
+    } else {
+      const local = JSON.parse(localStorage.getItem('jj-' + seed) || '[]') as string[]
+      if (local.length) void pushDaily('jj', seed, { ids: local, done: !!localStorage.getItem('jj-done-' + seed) })   // partie commencée avant la synchronisation
+    }
+    const ss = st.all
+    if (ss && typeof ss.played === 'number') {
+      const ls = readStats()
+      if (ss.played > ls.played || (ss.played === ls.played && (ss.last || '') > (ls.last || ''))) { localStorage.setItem('jj-stats', JSON.stringify(ss)); changed = true }
+    }
+  } catch { /* stockage indisponible */ }
+  return changed
 }
 
 // photo du joueur ; si elle ne charge pas (ou n'existe pas), ses initiales
@@ -121,9 +147,23 @@ export default function JoueurMystere() {
     let list: string[] = []
     try { const s = localStorage.getItem('jj-' + seed); list = s ? (JSON.parse(s) as string[]) : [] } catch { list = [] }
     setIds(list); play(seed, list)
+    // membre connecté : on reprend aussi la partie jouée sur un autre appareil
+    let cancelled = false
+    void syncJj(seed).then(changed => {
+      if (cancelled || !changed) return
+      try {
+        const synced = JSON.parse(localStorage.getItem('jj-' + seed) || '[]') as string[]
+        setIds(synced); play(seed, synced); setStats(readStats())
+      } catch { /* rien */ }
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed])
-  const save = (next: string[]) => { setIds(next); try { if (daily) localStorage.setItem('jj-' + seed, JSON.stringify(next)) } catch { /* rien */ } }
+  const save = (next: string[]) => {
+    setIds(next)
+    try { if (daily) localStorage.setItem('jj-' + seed, JSON.stringify(next)) } catch { /* rien */ }
+    if (daily) void pushDaily('jj', seed, { ids: next, done: false })
+  }
 
   const byId = useMemo(() => new Map((players || []).map(p => [p.id, p])), [players])
   const guesses = rows.map(r => ({ p: byId.get(r.id), cells: r.cells })).filter(g => g.p) as { p: ListPlayer; cells: Cell[] }[]
@@ -139,6 +179,8 @@ export default function JoueurMystere() {
       if (won) { s.won++; s.streak = s.last === yesterdayOf(seed) ? s.streak + 1 : 1; s.best = Math.max(s.best, s.streak); s.dist[Math.min(rows.length, MAX) - 1]++ } else s.streak = 0
       s.last = seed
       localStorage.setItem('jj-stats', JSON.stringify(s)); setStats(s)
+      void pushDaily('jj-stats', 'all', s)
+      void pushDaily('jj', seed, { ids: JSON.parse(localStorage.getItem('jj-' + seed) || '[]'), done: true })
     } catch { /* rien */ }
   }, [over, daily, seed, won, rows.length])
 
@@ -334,13 +376,19 @@ export function JoueurMystereBanner() {
   const { today } = useServerDay()   // le jour vient du serveur (minuit, heure de Paris)
   useEffect(() => {
     if (!today) return
-    try {
-      const seed = today.day
-      const ids = JSON.parse(localStorage.getItem('jj-' + seed) || '[]') as string[]
-      const done = !!localStorage.getItem('jj-done-' + seed)
-      const streakWon = readStats().last === seed && readStats().streak > 0
-      setState({ tries: ids.length, over: done, won: done && streakWon })
-    } catch { setState({ tries: 0, over: false, won: false }) }
+    let cancelled = false
+    const read = () => {
+      try {
+        const seed = today.day
+        const ids = JSON.parse(localStorage.getItem('jj-' + seed) || '[]') as string[]
+        const done = !!localStorage.getItem('jj-done-' + seed)
+        const streakWon = readStats().last === seed && readStats().streak > 0
+        if (!cancelled) setState({ tries: ids.length, over: done, won: done && streakWon })
+      } catch { if (!cancelled) setState({ tries: 0, over: false, won: false }) }
+    }
+    read()
+    void syncJj(today.day).then(changed => { if (changed) read() })   // partie jouée sur un autre appareil
+    return () => { cancelled = true }
   }, [today])
   const day = today?.n ?? ''
   return (

@@ -520,7 +520,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
         const [rStd, rHd, rAi, rTh] = await resizeMany(rectoFile, [{ max: 1600, q: 0.88 }, { max: 3200, q: 0.92 }, { max: 1200, q: 0.9 }, { max: 520, q: 0.8 }])
         const up = async (blob: Blob, name: string) => {
           const path = `cartes/${uid}/${ts}_${name}.jpg`
-          const { error } = await supabase.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
+          const { error } = await supabase.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '31536000' })
           if (error) throw new Error('envoi de la photo : ' + error.message)
           uploaded.push(path)
           return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl

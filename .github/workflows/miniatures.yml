@@ -1,0 +1,30 @@
+name: Miniatures des cartes (rattrapage quotidien)
+
+# Les miniatures sont créées à l'ajout d'une carte (dans le navigateur du membre). Si l'une échoue ou manque, ce rattrapage la crée côté serveur :
+# les membres n'ont jamais à s'en occuper. Ne touche que les cartes sans miniature (image_recto_thumb vide) ; ne modifie jamais les photos d'origine.
+on:
+  schedule:
+    - cron: '43 4 * * *'   # une fois par jour, hors heure ronde
+  workflow_dispatch:
+
+jobs:
+  miniatures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Créer les miniatures manquantes
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/creer-miniatures.js --limite 3000
