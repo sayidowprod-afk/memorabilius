@@ -50,6 +50,7 @@ import OnlineIndicator from '@/components/OnlineIndicator'
 import FollowButton from '@/components/FollowButton'
 import ReportButton from '@/components/ReportButton'
 import FollowCounts from '@/components/FollowCounts'
+import ProfileMiniBar from '@/components/ProfileMiniBar'
 import LevelBadge from '@/components/LevelBadge'
 import { InstagramIcon, XIcon, DiscordIcon } from '@/components/SocialIcons'
 // Charge en dynamic import : n'est ouvert que par un clic rare sur "partager
@@ -83,6 +84,8 @@ const MesPCTab = dynamic(() => import('@/components/MesPCTab'), { ssr: false })
 // Fenêtres rarement ouvertes (personnalisation, liste d'abonnés) : chargées à la demande
 // BadgeBox reste en import normal : il est dans la page, le charger plus tard fait sauter la mise en page
 import BadgeBox from '@/components/BadgeBox'
+import FirstMemberBadge from '@/components/FirstMemberBadge'
+import { isGalleryFrame, type GalleryFrameId } from '@/lib/galleryFrames'
 const GalleryCustomizer = dynamic(() => import('@/components/GalleryCustomizer'), { ssr: false })
 const FollowListModal = dynamic(() => import('@/components/FollowListModal'), { ssr: false })
 import {
@@ -126,6 +129,27 @@ import { makeUseT, translate } from '@/lib/i18nFeature'
 import { currentLang } from '@/lib/uiLocale'
 
 const useT = makeUseT({
+  premierMembre: ['Premier membre', 'First member', 'Erstes Mitglied', 'Primer miembro', 'Primo membro'],
+  premierMembreInfo: ['Premier utilisateur de Memorabilius', 'The very first Memorabilius user', 'Allererster Memorabilius-Nutzer', 'El primer usuario de Memorabilius', 'Il primissimo utente di Memorabilius'],
+  v2NCards: ['{n} cartes', '{n} cards', '{n} Karten', '{n} cartas', '{n} carte'],
+  v2Team: ['Équipe n°1', 'Top team', 'Top-Team', 'Equipo n.º 1', 'Squadra n. 1'],
+  v2Player: ['Joueur n°1', 'Top player', 'Top-Spieler', 'Jugador n.º 1', 'Giocatore n. 1'],
+  v2Rank: ['Classement', 'Ranking', 'Rang', 'Clasificación', 'Classifica'],
+  v2Since: ['Membre depuis', 'Member since', 'Mitglied seit', 'Miembro desde', 'Membro da'],
+  v2Week: ['cette semaine', 'this week', 'diese Woche', 'esta semana', 'questa settimana'],
+  pcTop: ['Top {n} % des collectionneurs', 'Top {n}% of collectors', 'Top {n} % der Sammler', 'Top {n} % de los coleccionistas', 'Top {n}% dei collezionisti'],
+  pcSince: ['Membre depuis {d}', 'Member since {d}', 'Mitglied seit {d}', 'Miembro desde {d}', 'Membro da {d}'],
+  pcPcs: ['{n} PC suivis', '{n} PCs followed', '{n} PCs verfolgt', '{n} PC seguidas', '{n} PC seguite'],
+  pcGrail: ['{n} pièces au Grail Wall', '{n} pieces on the Grail Wall', '{n} Stücke an der Grail Wall', '{n} piezas en el Grail Wall', '{n} pezzi nel Grail Wall'],
+  pcTeams: ['{n} équipes différentes', '{n} different teams', '{n} verschiedene Teams', '{n} equipos distintos', '{n} squadre diverse'],
+  pcBrand: ['Marque favorite', 'Favourite brand', 'Lieblingsmarke', 'Marca favorita', 'Marchio preferito'],
+  pcYear: ['Année la plus fournie', 'Biggest year', 'Stärkstes Jahr', 'Año con más cartas', 'Anno più ricco'],
+  pcOldest: ['Plus ancienne carte', 'Oldest card', 'Älteste Karte', 'Carta más antigua', 'Carta più antica'],
+  pcLowNum: ['Numérotées /25 ou moins', 'Numbered /25 or less', 'Nummeriert /25 oder weniger', 'Numeradas /25 o menos', 'Numerate /25 o meno'],
+  pcSpecialty: ['Spécialité', 'Specialty', 'Spezialgebiet', 'Especialidad', 'Specialità'],
+  pcShare: ['{n} % de ses cartes', '{n}% of their cards', '{n} % seiner Karten', '{n} % de sus cartas', '{n}% delle sue carte'],
+  pcBest: ['Plus belle pièce', 'Finest piece', 'Schönstes Stück', 'Mejor pieza', 'Pezzo migliore'],
+  pcValue: ['Estimée {v} €', 'Estimated {v} €', 'Geschätzt {v} €', 'Estimada {v} €', 'Stimata {v} €'],
   doneLbl: ['✓ Terminé', '✓ Done', '✓ Fertig', '✓ Listo', '✓ Fatto'],
   selCardsOne: ['{n} carte sélectionnée', '{n} card selected', '{n} Karte ausgewählt', '{n} carta seleccionada', '{n} carta selezionata'],
   selCardsMany: ['{n} cartes sélectionnées', '{n} cards selected', '{n} Karten ausgewählt', '{n} cartas seleccionadas', '{n} carte selezionate'],
@@ -749,6 +773,10 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
 }) {
   const T = useT()
   const searchParams = useSearchParams()
+  const [frameBar] = useState(() => searchParams.has('cadre'))
+  const [frameTest, setFrameTest] = useState(searchParams.get('cadre') || '') // essai : cadre du Grail Wall (?cadre=bois|noir|neon|chrome|musee|boitier)
+  const v2 = searchParams.get('v2') !== '0' // nouvel en-tête de galerie (abonnés, infos, chiffres cliquables, barre fixe…) ; ?v2=0 pour revoir l'ancien
+  const cardMode = searchParams.get('carte') === '1' // essai gardé en réserve : profil en carte de collectionneur, activé avec ?carte=1 (voir da.css « Essai : profil en carte »)
   const router = useRouter()
   const [profile, setProfile] = useState<any>(null)
   // userId (prop) est le paramètre de route brut — peut être un slug, pas
@@ -1086,6 +1114,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
   const { dark } = useTheme()
   // thème de galerie (fond CSS) : choisi par le propriétaire (profiles.galerie_theme) ; ?theme=… permet de l'essayer sans l'enregistrer
   const [themePreview, setThemePreview] = useState<GalleryThemeId | null | undefined>(undefined)
+  const [framePreview, setFramePreview] = useState<GalleryFrameId | null | undefined>(undefined)
   const [themePicker, setThemePicker] = useState(false)
   const [tileMenu, setTileMenu] = useState<Card | null>(null) // menu rapide à l'appui long sur une vignette
   // aperçus en direct du panneau 🎨 (non enregistrés) : couleur de la galerie et équipes favorites
@@ -2896,24 +2925,368 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
   const savedTheme: GalleryThemeId | null = isGalleryTheme(profile?.galerie_theme) ? profile.galerie_theme : (isGalleryTheme(urlTheme) ? urlTheme : null)
   const teamColors = favoriteTeamColors(favShown)
   const shownTheme: GalleryThemeId | null = themePreview !== undefined ? themePreview : savedTheme
-  const closeCustomizer = () => { setThemePicker(false); setThemePreview(undefined); setAccentPreview(undefined); setFavPreview(undefined) }
+  const savedFrame: GalleryFrameId | null = isGalleryFrame(profile?.galerie_cadre) ? profile.galerie_cadre : null
+  const shownFrame: GalleryFrameId | null = framePreview !== undefined ? framePreview : savedFrame
+  const closeCustomizer = () => { setThemePicker(false); setThemePreview(undefined); setFramePreview(undefined); setAccentPreview(undefined); setFavPreview(undefined) }
   const saveCustom = async () => {
     setThemeSaving(true)
     const patch = { couleur_bordure: accent, favorite_teams: favShown }
     let themeSaved = true
-    let { error } = await supabase.from('profiles').update({ ...patch, galerie_theme: shownTheme }).eq('id', userId)
+    let frameSaved = true
+    let { error } = await supabase.from('profiles').update({ ...patch, galerie_theme: shownTheme, galerie_cadre: shownFrame }).eq('id', userId)
     if (error) {
-      // la colonne du thème n'existe peut-être pas encore (migration) : on enregistre au moins la couleur et les équipes
-      themeSaved = false
-      const r = await supabase.from('profiles').update(patch).eq('id', userId)
+      // une colonne n'existe peut-être pas encore (migration) : on réessaie sans le cadre, puis sans le thème
+      frameSaved = false
+      let r = await supabase.from('profiles').update({ ...patch, galerie_theme: shownTheme }).eq('id', userId)
+      if (r.error) { themeSaved = false; r = await supabase.from('profiles').update(patch).eq('id', userId) }
       error = r.error
     }
     setThemeSaving(false)
     if (error) { toast.error(T('enregistrementImpossibleReessaie')); return }
-    setProfile((p: any) => ({ ...p, ...patch, ...(themeSaved ? { galerie_theme: shownTheme } : {}) }))
+    setProfile((p: any) => ({ ...p, ...patch, ...(themeSaved ? { galerie_theme: shownTheme } : {}), ...(frameSaved ? { galerie_cadre: shownFrame } : {}) }))
     closeCustomizer()
-    if (themeSaved) toast.success(T('galerieEnregistree')); else toast.error(T('couleurEtEquipesEnregistrees'))
+    if (themeSaved && frameSaved) toast.success(T('galerieEnregistree')); else toast.error(T('couleurEtEquipesEnregistrees'))
   }
+
+  const actionsBlock = (
+                <div className="galerie-actions" style={{ display: 'flex', gap: 8, width: '100%', justifyContent: 'flex-end', alignItems: 'center' }}>
+
+                  {v2 && currentUser && currentUser !== userId && (
+                    <Link href={`/messages?to=${userId}`} className="pv2-msg">{t('gallery_message')}</Link>
+                  )}
+  
+                  {/* Boutons mode édition */}
+                  {isOwner && editMode && (
+                    <>
+                      <button
+                        onClick={() => {
+                          const allIds = new Set(filtered.map(getCardId))
+                          const allSelected = filtered.every(c => selectedCards.has(getCardId(c)))
+                          setSelectedCards(allSelected ? new Set() : allIds)
+                        }}
+                        style={{ background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#ddd' : '#333', border: 'none', borderRadius: 10, padding: '12px 18px', fontWeight: 800, fontSize: 15, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                      >
+                        {filtered.length > 0 && filtered.every(c => selectedCards.has(getCardId(c))) ? T('deselectionner') : T('toutSelectionner')}
+                      </button>
+                      <button
+                        onClick={() => { setEditMode(false); setSelectedCards(new Set()) }}
+                        className="btn-ajouter"
+                        style={{ background: '#e74c3c', color: '#fff', border: 'none', borderRadius: 10, padding: '12px 28px', fontWeight: 800, fontSize: 15, cursor: 'pointer', textAlign: 'center', whiteSpace: 'nowrap' }}
+                      >
+                        {T('doneLbl')}
+                      </button>
+                    </>
+                  )}
+  
+                  {/* Bouton "..." — actions secondaires */}
+                  {!editMode && (
+                    <div className="btn-menu" style={{ position: 'relative' }}>
+                      <button
+                        onClick={(e) => {
+                          const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+                          setActionMenuUp(r.bottom > window.innerHeight * 0.55)
+                          setActionMenuRect({ top: r.top, bottom: r.bottom, right: window.innerWidth - r.right })
+                          setActionMenuOpen(v => !v)
+                        }}
+                        title={t('gallery_more_actions')}
+                        aria-label={t('gallery_more_actions')}
+                        style={{ background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#ddd' : '#333', border: 'none', borderRadius: 8, padding: '10px 14px', fontWeight: 700, fontSize: 18, cursor: 'pointer', lineHeight: 1 }}
+                      >
+                        <svg className="menu-dots" width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true" style={{ display: 'block', margin: '0 auto' }}>
+                          <circle cx="5" cy="13" r="2.4" /><circle cx="13" cy="13" r="2.4" /><circle cx="21" cy="13" r="2.4" />
+                        </svg>
+                      </button>
+                      {actionMenuOpen && actionMenuRect && createPortal(
+                        <>
+                          {/* Overlay invisible pour fermer */}
+                          <div onClick={() => setActionMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 99 }} />
+                          {/* Portale sur document.body : le header a `overflow:hidden` (degrade
+                              d'accent), donc un menu position:absolute a l'interieur serait
+                              recoupe des qu'il deborde -- fixed + coordonnees ecran a la place. */}
+                          <div style={{ position: 'fixed', ...(actionMenuUp ? { bottom: window.innerHeight - actionMenuRect.top + 6 } : { top: actionMenuRect.bottom + 6 }), right: actionMenuRect.right, background: dark ? '#1e1e1e' : '#fff', borderRadius: 12, boxShadow: dark ? '0 8px 32px rgba(0,0,0,0.5)' : '0 8px 32px rgba(0,0,0,0.15)', border: dark ? '1px solid #333' : 'none', padding: 6, zIndex: 100000, minWidth: 190, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                            {isOwner && (
+                              <button onClick={() => { setEditMode(m => !m); setSelectedCards(new Set()); setActionMenuOpen(false) }}
+                                style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
+                                {editMode ? t('gallery_done') : t('gallery_privacy')}
+                              </button>
+                            )}
+                            <button onClick={() => setShareSub(v => !v)} style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
+                              {T('partager2', { v0: shareSub ? '▴' : '▾' })}
+                            </button>
+                            {shareSub && (<>
+                              <button onClick={() => { setActionMenuOpen(false); setShareSub(false); setShareModalOpen(true) }} style={{ background: 'none', border: 'none', borderRadius: 8, padding: '7px 14px 7px 28px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
+                                {T('lienEtCarteCollectionneur')}
+                              </button>
+                              <button onClick={() => { setQrMode(m => !m); setQrSelected(new Map()); setActionMenuOpen(false); setShareSub(false) }} style={{ background: 'none', border: 'none', borderRadius: 8, padding: '7px 14px 7px 28px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
+                                ▦ {qrMode ? 'Quitter Multi-QR' : 'Multi-QR'}
+                              </button>
+                            </>)}
+                            <button onClick={() => { setActionMenuOpen(false); router.push(`/galerie/${userId}/expo`) }}
+                              style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
+                              ⊞ Mode expo
+                            </button>
+                            <button onClick={() => { setActionMenuOpen(false); setExportOpen(true) }} disabled={!cards.length}
+                              style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: cards.length ? 'pointer' : 'not-allowed', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%', opacity: cards.length ? 1 : 0.5 }}>
+                              {T('exportAssuranceDonnees')}
+                            </button>
+                            {isOwner && (
+                              <button onClick={() => { setActionMenuOpen(false); setReelOpen(true) }} disabled={!cards.length}
+                                style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: cards.length ? 'pointer' : 'not-allowed', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%', opacity: cards.length ? 1 : 0.5 }}>
+                                {T('exportImageEtVideos')}
+                              </button>
+                            )}
+                            {isOwner && wrappedSeason && (
+                              <button onClick={() => { setActionMenuOpen(false); setRecapOpen(true) }} disabled={!cards.length}
+                                style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: cards.length ? 'pointer' : 'not-allowed', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%', opacity: cards.length ? 1 : 0.5 }}>
+                                {T('monAnneeEnCartes')}
+                              </button>
+                            )}
+                            {currentUser && currentUser !== userId && (
+                              <button className={v2 ? undefined : 'menu-mobile-only'} onClick={() => { setActionMenuOpen(false); router.push(`/comparer/${profile?.slug || userId}`) }}
+                                style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
+                                ⚖ Comparer
+                              </button>
+                            )}
+                            {v2 && currentUser && currentUser !== userId && (
+                              <div className="pv2-menu-report"><ReportButton reportedUserId={userId} context={T('galerieDe', { v0: profile?.display_name || userId })} /></div>
+                            )}
+                            {currentUser && currentUser !== userId && (
+                              <button className="menu-mobile-only" onClick={() => { setActionMenuOpen(false); (document.querySelector('.report-wrap button') as HTMLElement | null)?.click() }}
+                                style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
+                                🚩 Signaler
+                              </button>
+                            )}
+                            <button onClick={() => { setShowStats(s => !s); setActionMenuOpen(false) }}
+                              style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
+                              📊 {showStats ? t('gallery_hide_stats') : t('gallery_show_stats')}
+                            </button>
+                          </div>
+                        </>,
+                        document.body
+                      )}
+                      <CollectorCard
+                        userId={uid}
+                        open={shareModalOpen}
+                        onOpenChange={setShareModalOpen}
+                        url={`/galerie/${profile?.slug || userId}?src=carte`}
+                        displayName={profile?.display_name || t('gallery_default_collector')}
+                        avatarUrl={profile?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.display_name || 'U')}&background=003DA6&color=fff&size=128`}
+                        accent={accent}
+                        totalCards={cards.length}
+                        isDonor={!!profile?.is_donor}
+                      />
+                    </div>
+                  )}
+  
+                  {!isOwner && !editMode && (
+                    <span className="follow-in-actions"><FollowButton targetUserId={userId} accent={accent} /></span>
+                  )}
+                  {isOwner && !editMode && (
+                    <button type="button" onClick={() => setThemePicker(true)} title={T('choisirLeThemeDe')} aria-label={T('themeDeLaGalerie')} style={{ background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#ccc' : '#444', border: 'none', borderRadius: 10, padding: '12px 14px', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>🎨</button>
+                  )}
+                  {/* CTA principal */}
+                  {isOwner && !editMode && (
+                    <Link href={`/galerie/${userId}/ajouter`} className="btn-ajouter" style={{
+                      background: `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 70%, black))`, color: 'white',
+                      border: 'none', borderRadius: 10, padding: '12px 28px',
+                      fontWeight: 800, fontSize: 15, cursor: 'pointer', boxShadow: `0 4px 14px ${accent}55`,
+                      textDecoration: 'none', display: 'inline-block', textAlign: 'center', whiteSpace: 'nowrap',
+                    }}>
+                      + {t('gallery_add')}
+                    </Link>
+                  )}
+                </div>
+  )
+
+  // Essai « carte de collectionneur » : équipe la plus présente et pièce la plus chère (sinon première du Grail Wall)
+  const weekNew = cards.filter(c => c.created_at && Date.now() - new Date(c.created_at).getTime() < 7 * 86400000).length
+  const pcSpec = (() => {
+    const top = (key: (c: Card) => string, n: number) => {
+      const m = new Map<string, number>()
+      for (const c of cards) { const k = key(c); if (k) m.set(k, (m.get(k) ?? 0) + 1) }
+      return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([name, count]) => ({ name, count, pct: Math.round((count / Math.max(cards.length, 1)) * 100) }))
+    }
+    // équipes et joueurs réunis : les 3 plus collectionnés
+    const teams = [...top(c => c.t, 3).map(x => ({ ...x, kind: 'team' as const })), ...top(c => c.n, 3).map(x => ({ ...x, kind: 'player' as const }))]
+      .sort((x, y) => y.count - x.count).slice(0, 3)
+    if (!teams.length) return null
+    const brand = top(c => c.br, 1)[0]
+    const year = top(c => String(c.y || '').slice(0, 4), 1)[0]
+    const oldest = cards.reduce((a, c) => { const y = parseInt(String(c.y || '').slice(0, 4)); return y > 1900 && (a === 0 || y < a) ? y : a }, 0)
+    const lowNum = cards.filter(c => { const d = Number(String(c.num || '').split('/').pop()); return d > 0 && d <= 25 }).length
+    const topTeam = top(c => c.t, 1)[0]
+    const topPlayer = top(c => c.n, 1)[0]
+    return { teams, brand, year, oldest, lowNum, topTeam, topPlayer }
+  })()
+  const grailWall = (isOwner || grailCards.length > 0) ? (() => {
+            const GRAIL_MAX = 5
+            const MEDALS = [
+              { emoji: '', color: '#E8C25A', glow: '#E8C25A88', width: 152 },
+              { emoji: '', color: '#E8C25A', glow: '#E8C25A88', width: 152 },
+              { emoji: '', color: '#E8C25A', glow: '#E8C25A88', width: 152 },
+              { emoji: '', color: '#E8C25A', glow: '#E8C25A88', width: 152 },
+              { emoji: '', color: '#E8C25A', glow: '#E8C25A88', width: 152 },
+            ]
+            const grailItems = grailCards.map(g => grailMap.get(g.card_key)).filter(Boolean) as Card[]
+            const grailLoading = grailCards.length > 0 && !cardsLoaded
+            // uniquement les places occupees (ou en chargement) : pas de cadre vide, le reste se centre tout seul
+            const podiumOrder = Array.from({ length: grailLoading ? grailCards.length : grailItems.length }, (_, i) => i).filter(i => i < GRAIL_MAX)
+            const canAddGrail = isOwner && !grailLoading && grailItems.length < GRAIL_MAX
+  
+            const renderSlot = (i: number) => {
+              const medal = MEDALS[i]
+              if (i >= GRAIL_MAX) return null
+  
+              if (grailLoading && i < grailCards.length) {
+                return (
+                  <div key={`sk-${i}`} style={{
+                    width: medal.width, borderRadius: 12, aspectRatio: '2.5/3.5',
+                    background: dark
+                      ? 'linear-gradient(90deg,#2a2a2a 25%,#333 50%,#2a2a2a 75%)'
+                      : 'linear-gradient(90deg,#f0f0f0 25%,#e4e4e4 50%,#f0f0f0 75%)',
+                    backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite',
+                  }} />
+                )
+              }
+  
+              const card = !grailLoading ? grailItems[i] : undefined
+              if (card) {
+                return (
+                  <div key={i} className={`grail-slot${i === Math.min(grailIdx, grailItems.length - 1) ? ' on' : ''}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                    <div className="grail-gilded-col">
+                      <div onClick={() => setPopup(card)} role="button" tabIndex={0} aria-label={card.n}
+                        onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); setPopup(card) } }}
+                        className="grail-wall-cursor grail-gilded" style={{ cursor: 'pointer', transition: 'transform 0.2s' }}
+                        onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-4px)')}
+                        onMouseLeave={e => (e.currentTarget.style.transform = 'translateY(0)')}
+                      >
+                        {/* la carte, dans la fenêtre du cadre ; le cadre doré orné passe par-dessus */}
+                        <div className="grail-gilded-win">
+                          <CardLink slug={profile?.slug || userId} cardKey={card.f}>{renderCardImage(card)}</CardLink>
+                        </div>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img className="grail-gilded-frame" src="/grail-frame.webp" alt="" draggable={false} />
+                        <div className="grail-gilded-del">
+                        {isOwner && (
+                          deleteGrailConfirm === card.f ? (
+                            <div style={{ position: 'absolute', top: 4, right: 4, zIndex: 3, display: 'flex', gap: 2 }}>
+                              <button onClick={async e => { e.stopPropagation(); await supabase.from('grail_cards').delete().eq('user_id', uid).eq('card_key', card.f); setGrailCards(prev => prev.filter(g => g.card_key !== card.f)); setDeleteGrailConfirm(null) }} aria-label={T('confirmerLaSuppression')} style={{ background: '#e74c3c', border: 'none', borderRadius: 4, width: 18, height: 18, color: 'white', fontSize: 9, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>✓</button>
+                              <button onClick={e => { e.stopPropagation(); setDeleteGrailConfirm(null) }} aria-label={T('annuler')} style={{ background: 'rgba(0,0,0,0.6)', border: 'none', borderRadius: 4, width: 18, height: 18, color: 'white', fontSize: 9, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>✕</button>
+                            </div>
+                          ) : (
+                            <button onClick={e => { e.stopPropagation(); setDeleteGrailConfirm(card.f) }} style={{
+                              position: 'absolute', top: 4, right: 4, zIndex: 3,
+                              background: 'rgba(0,0,0,0.6)', border: 'none', borderRadius: '50%',
+                              width: 20, height: 20, color: 'white', fontSize: 10, cursor: 'pointer',
+                              display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900,
+                            }}>✕</button>
+                          )
+                        )}
+                        </div>
+                      </div>
+                      {/* fiche dorée : nom et variation */}
+                      <div className="grail-plaque">
+                        <p className="grail-plaque-name">{card.n}</p>
+                        <p className="grail-plaque-var">{card.v || card.s}</p>
+                      </div>
+                    </div>
+                  </div>
+                )
+              }
+  
+              return null
+            }
+  
+            return (
+              <div ref={grailReveal.ref} className={grailReveal.className} data-pv2={v2 ? '1' : undefined} data-frame={frameTest || shownFrame || undefined} style={{ marginBottom: 24 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                  <span style={{ fontSize: 18 }}>💎</span>
+                  <span className="da-display on-deco" style={{ fontWeight: 900, fontSize: 24, color: dark ? '#eee' : '#121212', letterSpacing: 0.5 }}>Grail Wall</span>
+                  <span className="on-deco-2" style={{ fontSize: 11, color: dark ? '#9aa6c0' : '#5b6478', fontWeight: 600 }}>— {t('gallery_jewels')}</span>
+                </div>
+  
+                <div className="grail-museum"
+                  onTouchStart={e => { grailTouch.current = e.touches[0].clientX }}
+                  onTouchEnd={e => {
+                    const x0 = grailTouch.current; grailTouch.current = null
+                    if (x0 == null || grailItems.length < 2) return
+                    const dx = e.changedTouches[0].clientX - x0
+                    if (Math.abs(dx) > 45) setGrailIdx(i => (i + (dx < 0 ? 1 : -1) + grailItems.length) % grailItems.length)
+                  }}>
+                  {podiumOrder.map(i => renderSlot(i))}
+                  {grailItems.length > 1 && (
+                    <>
+                      <button type="button" className="grail-arr l" aria-label={T('cartePrecedente')} onClick={() => setGrailIdx(i => (i - 1 + grailItems.length) % grailItems.length)}>‹</button>
+                      <button type="button" className="grail-arr r" aria-label={T('carteSuivante')} onClick={() => setGrailIdx(i => (i + 1) % grailItems.length)}>›</button>
+                      <div className="grail-count">{Math.min(grailIdx, grailItems.length - 1) + 1} / {grailItems.length}</div>
+                    </>
+                  )}
+                  {canAddGrail && (
+                    <button type="button" className={`grail-add${grailItems.length === 0 ? ' solo' : ''}`} title={t('gallery_choose_card')} aria-label={t('gallery_choose_card')} onClick={() => { setGrailPickerOpen(true); setGrailSearch('') }}>
+                      + <span>{grailItems.length === 0 ? t('gallery_choose_card') : `${grailItems.length}/${GRAIL_MAX}`}</span>
+                    </button>
+                  )}
+                </div>
+  
+                {/* Modal de recherche pour ajouter au grail */}
+                {grailPickerOpen && createPortal(
+                  <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+                    onClick={() => setGrailPickerOpen(false)}>
+                    <div onClick={e => e.stopPropagation()} style={{ background: dark ? '#1e1e1e' : 'white', borderRadius: 16, padding: 20, width: '100%', maxWidth: 480, maxHeight: '80vh', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <h3 style={{ margin: 0, fontWeight: 900, fontSize: 16, color: dark ? '#eee' : '#121212' }}>💎 {t('gallery_choose_card')}</h3>
+                        <ModalCloseButton onClick={() => setGrailPickerOpen(false)} dark={dark} />
+                      </div>
+                      <input
+                        autoFocus
+                        value={grailSearch}
+                        onChange={e => setGrailSearch(e.target.value)}
+                        placeholder={t('gallery_search_collection')}
+                        style={{ padding: '10px 14px', borderRadius: 8, border: dark ? '1px solid #444' : '1px solid #ddd', fontSize: 14, outline: 'none', background: dark ? '#2a2a2a' : 'white', color: dark ? '#eee' : '#111' }}
+                      />
+                      <div style={{ overflowY: 'auto', flex: 1 }}>
+                        {grailSearch.trim().length === 0 ? (
+                          <p style={{ color: '#bbb', textAlign: 'center', marginTop: 24, fontSize: 13 }}>
+                            {t('gallery_type_hint')}
+                          </p>
+                        ) : grailSearchResults.length === 0 ? (
+                          <p style={{ color: '#bbb', textAlign: 'center', marginTop: 24, fontSize: 13 }}>
+                            {t('gallery_no_results')}
+                          </p>
+                        ) : (
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                            {grailSearchResults.map((card, i) => {
+                              const tabColor = (card.collection_tag && tabSettings.get(card.collection_tag)?.color) || accent
+                              return (
+                                <div key={i} onClick={async () => {
+                                  const pos = grailCards.length
+                                  await supabase.from('grail_cards').upsert({ user_id: userId, card_key: card.f, position: pos }, { onConflict: 'user_id,card_key' })
+                                  setGrailCards(prev => [...prev, { card_key: card.f, position: pos }])
+                                  fireConfetti()
+                                  if (grailCards.length + 1 >= 5) setGrailPickerOpen(false)
+                                  setGrailSearch('')
+                                }} style={{ cursor: 'pointer', ...coloredBorder(tabColor), borderRadius: 8, overflow: 'hidden', transition: '0.15s' }}
+                                  onMouseEnter={e => { if (!isGradient(tabColor)) e.currentTarget.style.borderColor = tabColor }}
+                                  onMouseLeave={e => { if (!isGradient(tabColor)) e.currentTarget.style.borderColor = tabColor + '55' }}
+                                >
+                                  {renderCardImage(card)}
+                                  <div style={{ padding: '4px 6px', background: dark ? '#2a2a2a' : 'white' }}>
+                                    <p style={{ fontWeight: 800, fontSize: 10, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{card.n}</p>
+                                    <p style={{ fontSize: 9, color: '#999', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{card.s}</p>
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>,
+                  document.body
+                )}
+              </div>
+            )
+  })() : null
 
   return (
     <>
@@ -2933,7 +3306,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         </ModalShell>
       )}
       {shownTheme && <div className={'gtheme-bg gtheme-layer' + (dark ? '' : ' light')} data-gtheme={shownTheme} data-tone={isLightTheme(shownTheme) ? 'light' : 'dark'} aria-hidden="true" style={shownTheme === 'equipe' && teamColors ? { background: teamBackground(teamColors) } : ballStyle(shownTheme)} />}
-      {themePicker && isOwner && <GalleryCustomizer theme={shownTheme} onTheme={t => setThemePreview(t)} accent={accent} onAccent={setAccentPreview} favs={favShown} onFavs={setFavPreview} teamColors={teamColors} onSave={saveCustom} saving={themeSaving} onClose={closeCustomizer} />}
+      {themePicker && isOwner && <GalleryCustomizer theme={shownTheme} onTheme={t => setThemePreview(t)} frame={shownFrame} onFrame={f => { setFrameTest(''); setFramePreview(f) }} accent={accent} onAccent={setAccentPreview} favs={favShown} onFavs={setFavPreview} teamColors={teamColors} onSave={saveCustom} saving={themeSaving} onClose={closeCustomizer} name={profile?.display_name || ''} avatar={profile?.avatar_url} />}
       <div style={{ maxWidth: 'var(--page-max, 1400px)', margin: '0 auto', fontFamily: 'Inter, sans-serif', padding: '0 10px', paddingBottom: (editMode && isOwner && selectedCards.size > 0) || qrMode ? 80 : 0 }}>
 
         {usingOfflineCache && (
@@ -2963,7 +3336,15 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
             en bas a droite et qui s'estompe vers le haut a gauche. Calque plein format
             (pas juste une bande en haut) pour que le clip coincide avec le contour reel
             du header (coins arrondis) plutot que de couper au milieu du contenu. */}
-        <div className="da-profile da-grain" style={{ ['--da-accent' as any]: accent.startsWith('#') ? accent : '#003DA6', position: 'relative', background: dark ? '#1e1e1e' : 'white', borderRadius: 16, marginBottom: 20, boxShadow: 'var(--elevation-md)', overflow: 'hidden' }}>
+        {frameBar && (
+          <div className="frame-switcher" role="group" aria-label="Cadre du Grail Wall (essai)">
+            {([['', 'Doré (actuel)'], ['bois', 'Bois'], ['noir', 'Noir'], ['neon', 'Néon'], ['chrome', 'Chrome'], ['musee', 'Musée'], ['boitier', 'Boîtier']] as const).map(([id, label]) => (
+              <button key={id || 'or'} type="button" className={frameTest === id ? 'on' : ''} onClick={() => setFrameTest(id)}>{label}</button>
+            ))}
+          </div>
+        )}
+        {v2 && profile && <ProfileMiniBar userId={userId} name={profile.display_name || ''} avatar={profile.avatar_url} accent={accent} canFollow={!!currentUser && currentUser !== userId} />}
+        <div className={'da-profile da-grain' + (cardMode ? ' pcard-mode' : '') + (v2 ? ' pv2' : '')} style={{ ['--da-accent' as any]: accent.startsWith('#') ? accent : '#003DA6', position: 'relative', background: dark ? '#1e1e1e' : 'white', borderRadius: 16, marginBottom: 20, boxShadow: 'var(--elevation-md)', overflow: 'hidden' }}>
           <div style={{
             position: 'absolute', inset: 0,
             background: `linear-gradient(to top left, ${accent}${dark ? '3d' : '2b'}, transparent 70%)`,
@@ -3013,6 +3394,9 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                   <h1 className={profile?.is_donor ? 'holo-name' : ''} style={{ fontSize: 24, fontWeight: 900, margin: 0, color: profile?.is_donor ? undefined : undefined }}>{profile?.display_name || t('gallery_default_collector')}</h1>
                 )}
                 <span className="rep-top" style={{ display: 'contents' }}><TradeReputation userId={userId} /></span>
+                {profile?.titre_special === 'premier' && (
+                  <FirstMemberBadge label={T('premierMembreInfo')} />
+                )}
                 {profile?.is_donor && (
                   <span className="sticker-holo" data-label="Donateur Ko-fi" style={{ fontSize: 26 }}>☕</span>
                 )}
@@ -3026,10 +3410,20 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                 })}
               </div>
 
-              <FollowCounts userId={userId} onOpenList={setFollowModalTab} />
+              <div className={v2 ? 'pv2-row' : undefined} style={v2 ? undefined : { display: 'contents' }}>
+                <FollowCounts userId={userId} onOpenList={setFollowModalTab} />
+              </div>
               <span className="rep-under"><TradeReputation userId={userId} /></span>
 
               {profile?.bio && <BioText text={profile.bio} dark={dark} />}
+              {v2 && loaded && (
+                <div className="pv2-meta">
+                  {percentile != null && <div><small>{T('v2Rank')}</small><b>Top {percentile} %</b></div>}
+                  {profile?.created_at && <div><small>{T('v2Since')}</small><b>{new Date(profile.created_at).toLocaleDateString(currentLocale(), { month: 'long', year: 'numeric' })}</b></div>}
+                  {pcSpec?.topTeam && <div><small>{T('v2Team')}</small><b>{getTeamById(pcSpec.topTeam.name)?.name ?? pcSpec.topTeam.name}</b></div>}
+                  {pcSpec?.topPlayer && <div><small>{T('v2Player')}</small><b>{pcSpec.topPlayer.name}</b></div>}
+                </div>
+              )}
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 {profile?.instagram && (
@@ -3078,8 +3472,38 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                   <span className="report-wrap" style={{ display: 'contents' }}><ReportButton reportedUserId={userId} context={T('galerieDe', { v0: profile?.display_name || userId })} /></span>
                 )}
               </div>
+              {cardMode && loaded && (
+                <ul className="pcard-info">
+                  {percentile != null && <li><span>🏆</span>{T('pcTop', { n: percentile })}</li>}
+                  {profile?.created_at && <li><span>📅</span>{T('pcSince', { d: new Date(profile.created_at).toLocaleDateString(currentLocale(), { month: 'long', year: 'numeric' }) })}</li>}
+                </ul>
+              )}
+              {cardMode && actionsBlock}
             </div>
           </div>
+
+          {cardMode && loaded && pcSpec && (
+            <div className="pcard-boxes">
+              {pcSpec && (
+                <div className="pcard-box">
+                  <h3>{T('pcSpecialty')}</h3>
+                  {pcSpec.teams.map(tm => (
+                    <div key={tm.name} className="pcard-row">
+                      <b>{tm.kind === 'team' ? (getTeamById(tm.name)?.name ?? tm.name) : tm.name}</b><em>{tm.count} · {tm.pct} %</em>
+                      <div className="pcard-bar"><i style={{ width: tm.pct + '%' }} /></div>
+                    </div>
+                  ))}
+                  <div className="pcard-facts">
+                    {pcSpec.brand && <span>{T('pcBrand')} <b>{pcSpec.brand.name}</b></span>}
+                    {pcSpec.year && <span>{T('pcYear')} <b>{pcSpec.year.name}</b> ({pcSpec.year.count})</span>}
+                    {pcSpec.oldest > 0 && <span>{T('pcOldest')} <b>{pcSpec.oldest}</b></span>}
+                    {pcSpec.lowNum > 0 && <span>{T('pcLowNum')} <b>{pcSpec.lowNum}</b></span>}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+          {cardMode && grailWall && <div className="pcard-grail">{grailWall}</div>}
 
           {loaded && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-end', flexShrink: 0, minWidth: 260, marginLeft: 'auto' }} className="header-stats-block">
@@ -3091,7 +3515,13 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                   { val: patchCount, label: 'Patch', color: '#EF4444', flash: patchFlash },
                   { val: numCount, label: 'Num', color: '#A855F7', flash: numFlash },
                 ].map(s => (
-                  <div key={s.label} style={{ textAlign: 'center', minWidth: 45 }}>
+                  <div key={s.label} data-k={s.label} className={v2 ? 'pv2-st' : undefined} style={{ textAlign: 'center', minWidth: 45, cursor: v2 && s.label !== t('gallery_cards') ? 'pointer' : undefined }}
+                    onClick={v2 && s.label !== t('gallery_cards') ? () => {
+                      const k = s.label.toLowerCase() as 'rc' | 'auto' | 'patch' | 'num'
+                      setActiveFilters((p: any) => ({ ...p, [k]: !p[k] }))
+                      document.querySelector('.gf-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                    } : undefined}>
+                    {v2 && s.label === t('gallery_cards') && weekNew > 0 && <span className="pv2-new">+{weekNew} {T('v2Week')}</span>}
                     <div className={`da-num${s.flash ? ' stat-flash' : ''}`} style={{ fontSize: 30, fontWeight: 900, color: s.color || accent }}>{s.val}</div>
                     <div style={{ fontSize: 10, fontWeight: 700, color: '#999', textTransform: 'uppercase' }}>{s.label}</div>
                   </div>
@@ -3105,146 +3535,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                 </p>
               )}
 
-              <div className="galerie-actions" style={{ display: 'flex', gap: 8, width: '100%', justifyContent: 'flex-end', alignItems: 'center' }}>
-
-                {/* Boutons mode édition */}
-                {isOwner && editMode && (
-                  <>
-                    <button
-                      onClick={() => {
-                        const allIds = new Set(filtered.map(getCardId))
-                        const allSelected = filtered.every(c => selectedCards.has(getCardId(c)))
-                        setSelectedCards(allSelected ? new Set() : allIds)
-                      }}
-                      style={{ background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#ddd' : '#333', border: 'none', borderRadius: 10, padding: '12px 18px', fontWeight: 800, fontSize: 15, cursor: 'pointer', whiteSpace: 'nowrap' }}
-                    >
-                      {filtered.length > 0 && filtered.every(c => selectedCards.has(getCardId(c))) ? T('deselectionner') : T('toutSelectionner')}
-                    </button>
-                    <button
-                      onClick={() => { setEditMode(false); setSelectedCards(new Set()) }}
-                      className="btn-ajouter"
-                      style={{ background: '#e74c3c', color: '#fff', border: 'none', borderRadius: 10, padding: '12px 28px', fontWeight: 800, fontSize: 15, cursor: 'pointer', textAlign: 'center', whiteSpace: 'nowrap' }}
-                    >
-                      {T('doneLbl')}
-                    </button>
-                  </>
-                )}
-
-                {/* Bouton "..." — actions secondaires */}
-                {!editMode && (
-                  <div className="btn-menu" style={{ position: 'relative' }}>
-                    <button
-                      onClick={(e) => {
-                        const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-                        setActionMenuUp(r.bottom > window.innerHeight * 0.55)
-                        setActionMenuRect({ top: r.top, bottom: r.bottom, right: window.innerWidth - r.right })
-                        setActionMenuOpen(v => !v)
-                      }}
-                      title={t('gallery_more_actions')}
-                      aria-label={t('gallery_more_actions')}
-                      style={{ background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#ddd' : '#333', border: 'none', borderRadius: 8, padding: '10px 14px', fontWeight: 700, fontSize: 18, cursor: 'pointer', lineHeight: 1 }}
-                    >
-                      <svg className="menu-dots" width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true" style={{ display: 'block', margin: '0 auto' }}>
-                        <circle cx="5" cy="13" r="2.4" /><circle cx="13" cy="13" r="2.4" /><circle cx="21" cy="13" r="2.4" />
-                      </svg>
-                    </button>
-                    {actionMenuOpen && actionMenuRect && createPortal(
-                      <>
-                        {/* Overlay invisible pour fermer */}
-                        <div onClick={() => setActionMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 99 }} />
-                        {/* Portale sur document.body : le header a `overflow:hidden` (degrade
-                            d'accent), donc un menu position:absolute a l'interieur serait
-                            recoupe des qu'il deborde -- fixed + coordonnees ecran a la place. */}
-                        <div style={{ position: 'fixed', ...(actionMenuUp ? { bottom: window.innerHeight - actionMenuRect.top + 6 } : { top: actionMenuRect.bottom + 6 }), right: actionMenuRect.right, background: dark ? '#1e1e1e' : '#fff', borderRadius: 12, boxShadow: dark ? '0 8px 32px rgba(0,0,0,0.5)' : '0 8px 32px rgba(0,0,0,0.15)', border: dark ? '1px solid #333' : 'none', padding: 6, zIndex: 100000, minWidth: 190, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          {isOwner && (
-                            <button onClick={() => { setEditMode(m => !m); setSelectedCards(new Set()); setActionMenuOpen(false) }}
-                              style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
-                              {editMode ? t('gallery_done') : t('gallery_privacy')}
-                            </button>
-                          )}
-                          <button onClick={() => setShareSub(v => !v)} style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
-                            {T('partager2', { v0: shareSub ? '▴' : '▾' })}
-                          </button>
-                          {shareSub && (<>
-                            <button onClick={() => { setActionMenuOpen(false); setShareSub(false); setShareModalOpen(true) }} style={{ background: 'none', border: 'none', borderRadius: 8, padding: '7px 14px 7px 28px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
-                              {T('lienEtCarteCollectionneur')}
-                            </button>
-                            <button onClick={() => { setQrMode(m => !m); setQrSelected(new Map()); setActionMenuOpen(false); setShareSub(false) }} style={{ background: 'none', border: 'none', borderRadius: 8, padding: '7px 14px 7px 28px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
-                              ▦ {qrMode ? 'Quitter Multi-QR' : 'Multi-QR'}
-                            </button>
-                          </>)}
-                          <button onClick={() => { setActionMenuOpen(false); router.push(`/galerie/${userId}/expo`) }}
-                            style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
-                            ⊞ Mode expo
-                          </button>
-                          <button onClick={() => { setActionMenuOpen(false); setExportOpen(true) }} disabled={!cards.length}
-                            style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: cards.length ? 'pointer' : 'not-allowed', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%', opacity: cards.length ? 1 : 0.5 }}>
-                            {T('exportAssuranceDonnees')}
-                          </button>
-                          {isOwner && (
-                            <button onClick={() => { setActionMenuOpen(false); setReelOpen(true) }} disabled={!cards.length}
-                              style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: cards.length ? 'pointer' : 'not-allowed', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%', opacity: cards.length ? 1 : 0.5 }}>
-                              {T('exportImageEtVideos')}
-                            </button>
-                          )}
-                          {isOwner && wrappedSeason && (
-                            <button onClick={() => { setActionMenuOpen(false); setRecapOpen(true) }} disabled={!cards.length}
-                              style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: cards.length ? 'pointer' : 'not-allowed', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%', opacity: cards.length ? 1 : 0.5 }}>
-                              {T('monAnneeEnCartes')}
-                            </button>
-                          )}
-                          {currentUser && currentUser !== userId && (
-                            <button className="menu-mobile-only" onClick={() => { setActionMenuOpen(false); router.push(`/comparer/${profile?.slug || userId}`) }}
-                              style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
-                              ⚖ Comparer
-                            </button>
-                          )}
-                          {currentUser && currentUser !== userId && (
-                            <button className="menu-mobile-only" onClick={() => { setActionMenuOpen(false); (document.querySelector('.report-wrap button') as HTMLElement | null)?.click() }}
-                              style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
-                              🚩 Signaler
-                            </button>
-                          )}
-                          <button onClick={() => { setShowStats(s => !s); setActionMenuOpen(false) }}
-                            style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
-                            📊 {showStats ? t('gallery_hide_stats') : t('gallery_show_stats')}
-                          </button>
-                        </div>
-                      </>,
-                      document.body
-                    )}
-                    <CollectorCard
-                      userId={uid}
-                      open={shareModalOpen}
-                      onOpenChange={setShareModalOpen}
-                      url={`/galerie/${profile?.slug || userId}?src=carte`}
-                      displayName={profile?.display_name || t('gallery_default_collector')}
-                      avatarUrl={profile?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.display_name || 'U')}&background=003DA6&color=fff&size=128`}
-                      accent={accent}
-                      totalCards={cards.length}
-                      isDonor={!!profile?.is_donor}
-                    />
-                  </div>
-                )}
-
-                {!isOwner && !editMode && (
-                  <span className="follow-in-actions"><FollowButton targetUserId={userId} accent={accent} /></span>
-                )}
-                {isOwner && !editMode && (
-                  <button type="button" onClick={() => setThemePicker(true)} title={T('choisirLeThemeDe')} aria-label={T('themeDeLaGalerie')} style={{ background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#ccc' : '#444', border: 'none', borderRadius: 10, padding: '12px 14px', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>🎨</button>
-                )}
-                {/* CTA principal */}
-                {isOwner && !editMode && (
-                  <Link href={`/galerie/${userId}/ajouter`} className="btn-ajouter" style={{
-                    background: `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 70%, black))`, color: 'white',
-                    border: 'none', borderRadius: 10, padding: '12px 28px',
-                    fontWeight: 800, fontSize: 15, cursor: 'pointer', boxShadow: `0 4px 14px ${accent}55`,
-                    textDecoration: 'none', display: 'inline-block', textAlign: 'center', whiteSpace: 'nowrap',
-                  }}>
-                    + {t('gallery_add')}
-                  </Link>
-                )}
-              </div>
+              {!cardMode && actionsBlock}
               {/* Figurines bobblehead prêtes des joueurs des PCs (emplacement sous les boutons d'action) */}
               <PcBobbles pcs={profile?.pcs} ownerId={profile?.id || null} />
             </div>
@@ -3274,175 +3565,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         )}
 
         {/* Grail Wall — jusqu'a 5 cadres ; les places vides ne s'affichent pas, les cadres se centrent */}
-        {(isOwner || grailCards.length > 0) && (() => {
-          const GRAIL_MAX = 5
-          const MEDALS = [
-            { emoji: '', color: '#E8C25A', glow: '#E8C25A88', width: 152 },
-            { emoji: '', color: '#E8C25A', glow: '#E8C25A88', width: 152 },
-            { emoji: '', color: '#E8C25A', glow: '#E8C25A88', width: 152 },
-            { emoji: '', color: '#E8C25A', glow: '#E8C25A88', width: 152 },
-            { emoji: '', color: '#E8C25A', glow: '#E8C25A88', width: 152 },
-          ]
-          const grailItems = grailCards.map(g => grailMap.get(g.card_key)).filter(Boolean) as Card[]
-          const grailLoading = grailCards.length > 0 && !cardsLoaded
-          // uniquement les places occupees (ou en chargement) : pas de cadre vide, le reste se centre tout seul
-          const podiumOrder = Array.from({ length: grailLoading ? grailCards.length : grailItems.length }, (_, i) => i).filter(i => i < GRAIL_MAX)
-          const canAddGrail = isOwner && !grailLoading && grailItems.length < GRAIL_MAX
-
-          const renderSlot = (i: number) => {
-            const medal = MEDALS[i]
-            if (i >= GRAIL_MAX) return null
-
-            if (grailLoading && i < grailCards.length) {
-              return (
-                <div key={`sk-${i}`} style={{
-                  width: medal.width, borderRadius: 12, aspectRatio: '2.5/3.5',
-                  background: dark
-                    ? 'linear-gradient(90deg,#2a2a2a 25%,#333 50%,#2a2a2a 75%)'
-                    : 'linear-gradient(90deg,#f0f0f0 25%,#e4e4e4 50%,#f0f0f0 75%)',
-                  backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite',
-                }} />
-              )
-            }
-
-            const card = !grailLoading ? grailItems[i] : undefined
-            if (card) {
-              return (
-                <div key={i} className={`grail-slot${i === Math.min(grailIdx, grailItems.length - 1) ? ' on' : ''}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <div className="grail-gilded-col">
-                    <div onClick={() => setPopup(card)} role="button" tabIndex={0} aria-label={card.n}
-                      onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); setPopup(card) } }}
-                      className="grail-wall-cursor grail-gilded" style={{ cursor: 'pointer', transition: 'transform 0.2s' }}
-                      onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-4px)')}
-                      onMouseLeave={e => (e.currentTarget.style.transform = 'translateY(0)')}
-                    >
-                      {/* la carte, dans la fenêtre du cadre ; le cadre doré orné passe par-dessus */}
-                      <div className="grail-gilded-win">
-                        <CardLink slug={profile?.slug || userId} cardKey={card.f}>{renderCardImage(card)}</CardLink>
-                      </div>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img className="grail-gilded-frame" src="/grail-frame.webp" alt="" draggable={false} />
-                      <div className="grail-gilded-del">
-                      {isOwner && (
-                        deleteGrailConfirm === card.f ? (
-                          <div style={{ position: 'absolute', top: 4, right: 4, zIndex: 3, display: 'flex', gap: 2 }}>
-                            <button onClick={async e => { e.stopPropagation(); await supabase.from('grail_cards').delete().eq('user_id', uid).eq('card_key', card.f); setGrailCards(prev => prev.filter(g => g.card_key !== card.f)); setDeleteGrailConfirm(null) }} aria-label={T('confirmerLaSuppression')} style={{ background: '#e74c3c', border: 'none', borderRadius: 4, width: 18, height: 18, color: 'white', fontSize: 9, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>✓</button>
-                            <button onClick={e => { e.stopPropagation(); setDeleteGrailConfirm(null) }} aria-label={T('annuler')} style={{ background: 'rgba(0,0,0,0.6)', border: 'none', borderRadius: 4, width: 18, height: 18, color: 'white', fontSize: 9, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>✕</button>
-                          </div>
-                        ) : (
-                          <button onClick={e => { e.stopPropagation(); setDeleteGrailConfirm(card.f) }} style={{
-                            position: 'absolute', top: 4, right: 4, zIndex: 3,
-                            background: 'rgba(0,0,0,0.6)', border: 'none', borderRadius: '50%',
-                            width: 20, height: 20, color: 'white', fontSize: 10, cursor: 'pointer',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900,
-                          }}>✕</button>
-                        )
-                      )}
-                      </div>
-                    </div>
-                    {/* fiche dorée : nom et variation */}
-                    <div className="grail-plaque">
-                      <p className="grail-plaque-name">{card.n}</p>
-                      <p className="grail-plaque-var">{card.v || card.s}</p>
-                    </div>
-                  </div>
-                </div>
-              )
-            }
-
-            return null
-          }
-
-          return (
-            <div ref={grailReveal.ref} className={grailReveal.className} style={{ marginBottom: 24 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <span style={{ fontSize: 18 }}>💎</span>
-                <span className="da-display on-deco" style={{ fontWeight: 900, fontSize: 24, color: dark ? '#eee' : '#121212', letterSpacing: 0.5 }}>Grail Wall</span>
-                <span className="on-deco-2" style={{ fontSize: 11, color: dark ? '#9aa6c0' : '#5b6478', fontWeight: 600 }}>— {t('gallery_jewels')}</span>
-              </div>
-
-              <div className="grail-museum"
-                onTouchStart={e => { grailTouch.current = e.touches[0].clientX }}
-                onTouchEnd={e => {
-                  const x0 = grailTouch.current; grailTouch.current = null
-                  if (x0 == null || grailItems.length < 2) return
-                  const dx = e.changedTouches[0].clientX - x0
-                  if (Math.abs(dx) > 45) setGrailIdx(i => (i + (dx < 0 ? 1 : -1) + grailItems.length) % grailItems.length)
-                }}>
-                {podiumOrder.map(i => renderSlot(i))}
-                {grailItems.length > 1 && (
-                  <>
-                    <button type="button" className="grail-arr l" aria-label={T('cartePrecedente')} onClick={() => setGrailIdx(i => (i - 1 + grailItems.length) % grailItems.length)}>‹</button>
-                    <button type="button" className="grail-arr r" aria-label={T('carteSuivante')} onClick={() => setGrailIdx(i => (i + 1) % grailItems.length)}>›</button>
-                    <div className="grail-count">{Math.min(grailIdx, grailItems.length - 1) + 1} / {grailItems.length}</div>
-                  </>
-                )}
-                {canAddGrail && (
-                  <button type="button" className={`grail-add${grailItems.length === 0 ? ' solo' : ''}`} title={t('gallery_choose_card')} aria-label={t('gallery_choose_card')} onClick={() => { setGrailPickerOpen(true); setGrailSearch('') }}>
-                    + <span>{grailItems.length === 0 ? t('gallery_choose_card') : `${grailItems.length}/${GRAIL_MAX}`}</span>
-                  </button>
-                )}
-              </div>
-
-              {/* Modal de recherche pour ajouter au grail */}
-              {grailPickerOpen && createPortal(
-                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
-                  onClick={() => setGrailPickerOpen(false)}>
-                  <div onClick={e => e.stopPropagation()} style={{ background: dark ? '#1e1e1e' : 'white', borderRadius: 16, padding: 20, width: '100%', maxWidth: 480, maxHeight: '80vh', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <h3 style={{ margin: 0, fontWeight: 900, fontSize: 16, color: dark ? '#eee' : '#121212' }}>💎 {t('gallery_choose_card')}</h3>
-                      <ModalCloseButton onClick={() => setGrailPickerOpen(false)} dark={dark} />
-                    </div>
-                    <input
-                      autoFocus
-                      value={grailSearch}
-                      onChange={e => setGrailSearch(e.target.value)}
-                      placeholder={t('gallery_search_collection')}
-                      style={{ padding: '10px 14px', borderRadius: 8, border: dark ? '1px solid #444' : '1px solid #ddd', fontSize: 14, outline: 'none', background: dark ? '#2a2a2a' : 'white', color: dark ? '#eee' : '#111' }}
-                    />
-                    <div style={{ overflowY: 'auto', flex: 1 }}>
-                      {grailSearch.trim().length === 0 ? (
-                        <p style={{ color: '#bbb', textAlign: 'center', marginTop: 24, fontSize: 13 }}>
-                          {t('gallery_type_hint')}
-                        </p>
-                      ) : grailSearchResults.length === 0 ? (
-                        <p style={{ color: '#bbb', textAlign: 'center', marginTop: 24, fontSize: 13 }}>
-                          {t('gallery_no_results')}
-                        </p>
-                      ) : (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-                          {grailSearchResults.map((card, i) => {
-                            const tabColor = (card.collection_tag && tabSettings.get(card.collection_tag)?.color) || accent
-                            return (
-                              <div key={i} onClick={async () => {
-                                const pos = grailCards.length
-                                await supabase.from('grail_cards').upsert({ user_id: userId, card_key: card.f, position: pos }, { onConflict: 'user_id,card_key' })
-                                setGrailCards(prev => [...prev, { card_key: card.f, position: pos }])
-                                fireConfetti()
-                                if (grailCards.length + 1 >= 5) setGrailPickerOpen(false)
-                                setGrailSearch('')
-                              }} style={{ cursor: 'pointer', ...coloredBorder(tabColor), borderRadius: 8, overflow: 'hidden', transition: '0.15s' }}
-                                onMouseEnter={e => { if (!isGradient(tabColor)) e.currentTarget.style.borderColor = tabColor }}
-                                onMouseLeave={e => { if (!isGradient(tabColor)) e.currentTarget.style.borderColor = tabColor + '55' }}
-                              >
-                                {renderCardImage(card)}
-                                <div style={{ padding: '4px 6px', background: dark ? '#2a2a2a' : 'white' }}>
-                                  <p style={{ fontWeight: 800, fontSize: 10, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{card.n}</p>
-                                  <p style={{ fontSize: 9, color: '#999', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{card.s}</p>
-                                </div>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>,
-                document.body
-              )}
-            </div>
-          )
-        })()}
+        {!cardMode && grailWall}
 
         {isOwner && wrappedSeason && cards.length > 0 && (
           <button type="button" onClick={() => setRecapOpen(true)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', margin: '0 0 14px', padding: '14px 16px', border: 'none', cursor: 'pointer', color: '#fff', background: 'linear-gradient(135deg,#08102b,#1b2f78)', boxShadow: 'inset 0 0 0 2px #ffd84d' }}>

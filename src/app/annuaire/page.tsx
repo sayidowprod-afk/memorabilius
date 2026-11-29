@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { withTimeout } from '@/lib/withTimeout'
 import { useLang } from '@/lib/LangContext'
+import FirstMemberBadge from '@/components/FirstMemberBadge'
 import { useTheme } from '@/lib/ThemeContext'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { SPORTS_TEAMS, getTeamById } from '@/lib/sportsTeams'
@@ -16,7 +17,8 @@ import { saveScroll, readScroll, arrivedByBack, scrollToWhenReady } from '@/lib/
 import { currentLocale } from '@/lib/uiLocale'
 
 interface Stats { total: number; rc: number; auto: number; num: number; patch: number }
-interface Collector { id: string; display_name: string; avatar_url: string; lien_csv: string; stats?: Stats; favorite_teams?: string[]; is_donor?: boolean }
+const FIRST_LABEL = { fr: 'Premier membre de Memorabilius', en: 'First Memorabilius member', de: 'Erstes Memorabilius-Mitglied', es: 'Primer miembro de Memorabilius', it: 'Primo membro di Memorabilius' }
+interface Collector { id: string; display_name: string; avatar_url: string; lien_csv: string; stats?: Stats; favorite_teams?: string[]; is_donor?: boolean; titre_special?: string | null }
 
 export default function Annuaire() {
   return (
@@ -160,7 +162,7 @@ function AnnuaireContent() {
       const { data: profiles } = await withTimeout(
         supabase
           .from('profiles')
-          .select('id, display_name, avatar_url, lien_csv, stats_total, stats_rc, stats_auto, stats_num, stats_patch, stats_updated_at, favorite_teams, is_donor')
+          .select('id, display_name, avatar_url, lien_csv, stats_total, stats_rc, stats_auto, stats_num, stats_patch, stats_updated_at, favorite_teams, is_donor, titre_special')
           .not('display_name', 'is', null)
           .neq('display_name', '')
           .eq('is_demo', false)
@@ -472,6 +474,9 @@ function AnnuaireContent() {
                             <TeamBadge teamId={id} size={isMobile ? 15 : 18} />
                           </span>
                         ))}
+                        {c.titre_special === 'premier' && (
+                          <FirstMemberBadge small label={FIRST_LABEL[lang as keyof typeof FIRST_LABEL] || FIRST_LABEL.fr} />
+                        )}
                         {c.is_donor && (
                           <span className="sticker-holo" data-label="Donateur Ko-fi" style={{ fontSize: isMobile ? 14 : 18, color: '#ffd54a' }}>☕</span>
                         )}
