@@ -3175,3 +3175,68 @@ nav.bc-wrap { background: none !important; border: 0 !important; }
 .first-member::after { content: attr(data-label); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.88); color: #fff; font: 700 12px Inter, sans-serif; padding: 5px 10px; border-radius: 8px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 20; }
 .first-member:hover::after, .first-member:focus::after { opacity: 1; }
 @media (max-width: 700px) { .first-member { width: 32px; height: 32px; } }
+
+/* ── Noël renforcé : guirlande d'ampoules (rouge, or, vert) reliées par un fil, sur le contour des grandes boîtes ── */
+html[data-season="noel"] .dd-box, html[data-season="noel"] .pt, html[data-season="noel"] .dd-score { position: relative; }
+html[data-season="noel"] .grail-museum::after,
+html[data-season="noel"] .dd-box::after,
+html[data-season="noel"] .dd-hero::after,
+html[data-season="noel"] .dd-score::after,
+html[data-season="noel"] .cdj::after,
+html[data-season="noel"] .pt::after {
+  content: ""; position: absolute; inset: 1px; z-index: 3; pointer-events: none;
+  background:
+    radial-gradient(circle at 5px 5px, #6fcf9c 0 1.6px, transparent 2.4px) 0 0 / 10px 10px no-repeat,
+    radial-gradient(circle at 5px 5px, #6fcf9c 0 1.6px, transparent 2.4px) 100% 0 / 10px 10px no-repeat,
+    radial-gradient(circle at 5px 5px, #6fcf9c 0 1.6px, transparent 2.4px) 100% 100% / 10px 10px no-repeat,
+    radial-gradient(circle at 5px 5px, #6fcf9c 0 1.6px, transparent 2.4px) 0 100% / 10px 10px no-repeat,
+    radial-gradient(circle at 16.67% 50%, #ff4a4a 0 3.4px, transparent 4.6px) 0 0 / 72px 10px round no-repeat,
+    radial-gradient(circle at 50% 50%, #ffd84d 0 3.4px, transparent 4.6px) 0 0 / 72px 10px round no-repeat,
+    radial-gradient(circle at 83.33% 50%, #35d07f 0 3.4px, transparent 4.6px) 0 0 / 72px 10px round no-repeat,
+    linear-gradient(#2f7a55, #2f7a55) 0 4.5px / 100% 1px no-repeat,
+    radial-gradient(circle at 16.67% 50%, #ff4a4a 0 3.4px, transparent 4.6px) 0 100% / 72px 10px round no-repeat,
+    radial-gradient(circle at 50% 50%, #ffd84d 0 3.4px, transparent 4.6px) 0 100% / 72px 10px round no-repeat,
+    radial-gradient(circle at 83.33% 50%, #35d07f 0 3.4px, transparent 4.6px) 0 100% / 72px 10px round no-repeat,
+    linear-gradient(#2f7a55, #2f7a55) 0 calc(100% - 5.5px) / 100% 1px no-repeat,
+    radial-gradient(circle at 50% 16.67%, #ff4a4a 0 3.4px, transparent 4.6px) 0 0 / 10px 72px no-repeat round,
+    radial-gradient(circle at 50% 50%, #ffd84d 0 3.4px, transparent 4.6px) 0 0 / 10px 72px no-repeat round,
+    radial-gradient(circle at 50% 83.33%, #35d07f 0 3.4px, transparent 4.6px) 0 0 / 10px 72px no-repeat round,
+    linear-gradient(#2f7a55, #2f7a55) 4.5px 0 / 1px 100% no-repeat,
+    radial-gradient(circle at 50% 16.67%, #ff4a4a 0 3.4px, transparent 4.6px) 100% 0 / 10px 72px no-repeat round,
+    radial-gradient(circle at 50% 50%, #ffd84d 0 3.4px, transparent 4.6px) 100% 0 / 10px 72px no-repeat round,
+    radial-gradient(circle at 50% 83.33%, #35d07f 0 3.4px, transparent 4.6px) 100% 0 / 10px 72px no-repeat round,
+    linear-gradient(#2f7a55, #2f7a55) calc(100% - 5.5px) 0 / 1px 100% no-repeat;
+  filter: drop-shadow(0 0 4px rgba(255,205,100,.8)); animation: noel-twinkle 2.2s ease-in-out infinite alternate;
+}
+@keyframes noel-twinkle { from { opacity: .7; } to { opacity: 1; } }
+html[data-season="noel"] .hero-glow.g1 { background: radial-gradient(circle, rgba(31,157,85,.34), transparent 65%); }
+html[data-season="noel"] .hero-glow.g2 { background: radial-gradient(circle, rgba(192,38,45,.3), transparent 65%); }
+html[data-season="noel"] body { background-image: radial-gradient(ellipse at 50% -10%, rgba(192,38,45,.16), transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(31,157,85,.12), transparent 50%); background-attachment: fixed; }
+@media (prefers-reduced-motion: reduce) { html[data-season="noel"] .grail-museum::after,html[data-season="noel"] .dd-box::after,html[data-season="noel"] .dd-hero::after,html[data-season="noel"] .dd-score::after,html[data-season="noel"] .cdj::after,html[data-season="noel"] .pt::after { animation: none; } }
+
+/* Noël : bonnet de Père Noël posé sur le coin du logo (barre du haut) et sur la photo de profil de l'accueil */
+html[data-season="noel"] a[href="/"]:has(> img[src*="memorabilius-logo"]) { position: relative; }
+html[data-season="noel"] a[href="/"]:has(> img[src*="memorabilius-logo"])::after {
+  content: ""; position: absolute; left: -5px; top: -15px; width: 25px; height: 22px; pointer-events: none; transform: rotate(-12deg); transform-origin: 30% 90%;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 36'><path d='M3 29Q9 3 30 7Q25 19 37 29Z' fill='%23d62b2b' stroke='%237a1010' stroke-width='1'/><path d='M8 20Q12 9 24 8' fill='none' stroke='%23ff7a7a' stroke-width='1.6' stroke-linecap='round' opacity='.7'/><rect x='1' y='26' width='38' height='8' rx='4' fill='%23fff' stroke='%23c9ced8' stroke-width='1'/><circle cx='32' cy='6.5' r='4.6' fill='%23fff' stroke='%23c9ced8' stroke-width='1'/></svg>") no-repeat center / contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.4));
+}
+@media (max-width: 900px) { html[data-season="noel"] a[href="/"]:has(> img[src*="memorabilius-logo"])::after { left: -4px; top: -11px; width: 18px; height: 16px; } }
+html[data-season="noel"] .dd-av-wrap::after {
+  content: ""; position: absolute; left: 10px; top: -23px; width: 40px; height: 36px; pointer-events: none; transform: rotate(10deg); transform-origin: 40% 95%; z-index: 2;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 36'><path d='M3 29Q9 3 30 7Q25 19 37 29Z' fill='%23d62b2b' stroke='%237a1010' stroke-width='1'/><path d='M8 20Q12 9 24 8' fill='none' stroke='%23ff7a7a' stroke-width='1.6' stroke-linecap='round' opacity='.7'/><rect x='1' y='26' width='38' height='8' rx='4' fill='%23fff' stroke='%23c9ced8' stroke-width='1'/><circle cx='32' cy='6.5' r='4.6' fill='%23fff' stroke='%23c9ced8' stroke-width='1'/></svg>") no-repeat center / contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45));
+}
+
+/* barre fixe du profil : « Suivre · 7 » reste sur une seule ligne, c'est le nom qui se raccourcit */
+.pv2-minibar b { min-width: 0; flex: 1 1 auto; }
+.pv2-minibar .pv2-mb-follow { flex-shrink: 0; }
+.pv2-minibar .pv2-mb-follow button { white-space: nowrap !important; display: inline-flex !important; align-items: center; gap: 6px; flex-shrink: 0; line-height: 1; }
+.pv2-minibar .pv2-mb-follow button span { white-space: nowrap; }
+
+/* Trades : une carte horizontale est tournée de 90° pour remplir le cadre vertical (le cadre garde sa taille grâce à la cale ::before) */
+.tr-card .tr-img[data-land] { container-type: inline-size; overflow: hidden; }
+.tr-card .tr-img[data-land]::before { content: ""; display: block; width: 100%; aspect-ratio: 2.5 / 3.5; }
+.tr-card .tr-img[data-land] > img { position: absolute; top: calc(var(--pt, 0px) + 70cqw); left: calc(var(--pl, 0px) + 50cqw); width: 140cqw; height: 100cqw; aspect-ratio: auto; max-width: none; transform: translate(-50%, -50%) rotate(90deg); object-fit: cover; }
+.tr-card .tr-img[data-land] > .tr-fav { z-index: 3; }
+
+.tr-card.tk .tr-img { --pt: 14px; --pl: 14px; }
+@media (max-width: 899px) { .tr-card.tk .tr-img { --pt: 8px; --pl: 8px; } }

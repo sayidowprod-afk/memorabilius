@@ -688,9 +688,11 @@ export default function NativeHomeDashboard({ siteStats, cardOfTheDay, extras }:
 
       <header className="dd-head">
         <div className="dd-who">
-          {data.avatarUrl
-            ? <img src={data.avatarUrl} alt="" className="dd-avatar" />
-            : <div className="dd-avatar dd-avatar--ph">{data.displayName[0]?.toUpperCase()}</div>}
+          <span className="dd-av-wrap">
+            {data.avatarUrl
+              ? <img src={data.avatarUrl} alt="" className="dd-avatar" />
+              : <div className="dd-avatar dd-avatar--ph">{data.displayName[0]?.toUpperCase()}</div>}
+          </span>
           <div style={{ minWidth: 0 }}>
             <div className="dd-kicker">{greeting(lang, t('dashboard_greeting'))}</div>
             <div className="dd-name-row">
@@ -808,6 +810,7 @@ export const DD_CSS = `
 .dd a { text-decoration: none; color: inherit; }
 .dd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 16px 14px; flex-wrap: wrap; }
 .dd-who { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.dd-av-wrap { position: relative; display: inline-flex; flex-shrink: 0; }
 .dd-avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 3px solid var(--text); }
 .dd-avatar--ph { display: grid; place-items: center; background: var(--accent, #003da6); color: #fff; font-weight: 900; font-size: 22px; }
 .dd-kicker { font: 800 12px system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--text2); }

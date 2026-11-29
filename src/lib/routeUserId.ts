@@ -33,3 +33,10 @@ export function useRouteUserId(param: string): { uid: string; resolved: boolean 
   }, [param])
   return { uid, resolved }
 }
+
+// Vrai seulement si l'adresse désigne clairement la galerie de QUELQU'UN D'AUTRE (elle se résout en un identifiant différent de celui du membre connecté).
+// Une adresse qu'on ne sait pas résoudre (pseudo en doublon, réseau lent) n'est pas une preuve : le membre n'est alors pas renvoyé vers la connexion.
+export async function routeIsAnotherGallery(param: string, myId: string): Promise<boolean> {
+  const id = await resolveRouteUserId(param)
+  return UUID_RE.test(id) && id !== myId
+}

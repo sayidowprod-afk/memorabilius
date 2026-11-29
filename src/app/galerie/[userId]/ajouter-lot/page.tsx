@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { checkUser } from '@/lib/currentUser'
-import { resolveRouteUserId, useRouteUserId } from '@/lib/routeUserId'
+import { routeIsAnotherGallery, resolveRouteUserId, useRouteUserId } from '@/lib/routeUserId'
 import { galleryMemClear } from '@/lib/galleryMem'
 import { toast } from '@/lib/toast'
 import { useIsAppUI } from '@/lib/useIsNative'
@@ -313,7 +313,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
   const statusRef = useRef<Record<number, St>>({})
 
   useEffect(() => {
-    checkUser().then(async ({ user, unreachable }) => { if (user ? user.id !== (await resolveRouteUserId(userId)) : !unreachable) router.replace('/connexion') })
+    checkUser().then(async ({ user, unreachable }) => { if (user) { if (await routeIsAnotherGallery(userId, user.id)) router.replace(`/galerie/${user.id}/ajouter-lot`) } else if (!unreachable) router.replace('/connexion') })
   }, [userId, router])
 
   // libère les photos gardées en mémoire quand on quitte la page
@@ -601,7 +601,8 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
   const run = async (only?: number) => {
     if (running || !pendingN) return
     const { data: { session } } = await supabase.auth.getSession()
-    if (!session || session.user.id !== (await resolveRouteUserId(userId))) { toast.error(T('taSessionAExpire')); router.replace('/connexion'); return }
+    if (!session) { toast.error(T('taSessionAExpire')); router.replace('/connexion'); return }
+    if (await routeIsAnotherGallery(userId, session.user.id)) { router.replace(`/galerie/${session.user.id}/ajouter-lot`); return }
     cancelRef.current = false; setRunning(true)
     const uid = session.user.id // identifiant réel (l'adresse peut contenir le pseudo)
     const auth = { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }

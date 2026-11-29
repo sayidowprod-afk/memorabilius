@@ -34,6 +34,8 @@ android {
     buildTypes {
         debug {
             debuggable true
+            // essai sur le site local (CAP_SERVER_URL défini) : s'installe à côté de l'app du store, sans la remplacer
+            if (System.getenv('CAP_SERVER_URL')) { applicationIdSuffix ".dev" }
         }
         release {
             minifyEnabled true
@@ -66,7 +68,7 @@ apply from: 'capacitor.build.gradle'
 
 try {
     def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
+    if (servicesJSON.text && !System.getenv('CAP_SERVER_URL')) {
         apply plugin: 'com.google.gms.google-services'
         apply plugin: 'com.google.firebase.crashlytics'
     }

@@ -893,7 +893,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
   const prefetchRef = useRef<GalleryPrefetch | null>(null) // cartes demandées dès le démarrage (voir startGalleryPrefetch)
   const [shareSub, setShareSub] = useState(false) // sous-menu « Partager » (lien / Multi-QR)
   const [wrappedSeason, setWrappedSeason] = useState(false) // « Mon année en cartes » : disponible seulement en décembre, comme un bilan annuel
-  useEffect(() => { setWrappedSeason(new Date().getMonth() === 11) }, [])
+  useEffect(() => { setWrappedSeason(new Date().getMonth() === 11 || searchParams.get('bilan') === '1') }, [searchParams]) // ?bilan=1 permet de l'essayer hors décembre (propriétaire seulement)
   const [recapOpen, setRecapOpen] = useState(() => searchParams.get('bilan') === '1') // « Mon année en cartes » (vidéo et image du bilan, propriétaire seulement)
   const [reelOpen, setReelOpen] = useState(false) // « Reel de ma collection » (vidéo verticale de 15 s)
   const [storyIdx, setStoryIdx] = useState<number | null>(null) // « Défilé » ouvert sur cette carte (index dans la liste filtrée)

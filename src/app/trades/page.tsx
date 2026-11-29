@@ -915,7 +915,9 @@ export default function Trades() {
                           {favorites.has(favKey(trade)) ? '⭐' : <span style={{ opacity: 0.7 }}>☆</span>}
                         </button>
                         {trade.image_url
-                          ? <img loading="lazy" src={trade.image_url} alt={trade.titre} />
+                          ? <img loading="lazy" src={trade.image_url} alt={trade.titre}
+                              ref={el => { if (el && el.complete && el.naturalWidth > el.naturalHeight) el.parentElement?.setAttribute('data-land', '1') }}
+                              onLoad={e => { const i = e.currentTarget; if (i.naturalWidth > i.naturalHeight) i.parentElement?.setAttribute('data-land', '1') }} />
                           : <div className="card-placeholder" style={{ height: 80, fontSize: 32 }}>🃏</div>}
                       </div>
                       <div className="tr-body">

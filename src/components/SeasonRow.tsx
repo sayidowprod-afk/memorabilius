@@ -13,7 +13,7 @@ const useT = makeUseT({
 type TFn = ReturnType<typeof useT>
 
 // Réglage « Thèmes de saison » (page Paramètres) : activer / désactiver, et aperçu de chaque saison sur la page d'accueil.
-// Périodes : All-Star 1–20 février · Playoffs 15 avril–20 juin · Noël 1–26 décembre. Hors période, rien ne change.
+// Périodes : All-Star 1–20 février · Playoffs 15 avril–20 juin · Noël 1–31 décembre. Hors période, rien ne change.
 export default function SeasonRow({ row, rowLabel, rowSub }: { row: CSSProperties; rowLabel: CSSProperties; rowSub: CSSProperties }) {
   const T = useT()
   const [off, setOff] = useState(false)

@@ -207,7 +207,7 @@ export default function YearRecap({ cards, grails, ownerName, onClose }: { cards
             const best = i === stats.bestM && n > 0
             x.fillStyle = best ? GOLD : BLUE; x.fillRect(left + i * (bw + gap), base - bh, bw, bh)
             if (best && p > 0.95) T(x, String(n), left + i * (bw + gap) + bw / 2, base - bh - 22, 40, GOLD, 800, 'center', 120)
-            T(x, monthName(i).slice(0, 1), left + i * (bw + gap) + bw / 2, base + 52, 34, SOFT, 700, 'center', 60)
+            T(x, monthName(i).slice(0, 1).toUpperCase(), left + i * (bw + gap) + bw / 2, base + 52, 34, SOFT, 700, 'center', 60)
           })
           if (stats.added > 0 && l > 1.7) { x.save(); x.globalAlpha *= ease((l - 1.7) / 0.5); ribbon(x, TT('moisLePlusActif'), W / 2, 1450); T(x, TT('cartes', { v0: monthName(stats.bestM), v1: stats.perMonth[stats.bestM] }), W / 2, 1570, 64, '#fff', 800); x.restore() }
         })
@@ -296,8 +296,8 @@ export default function YearRecap({ cards, grails, ownerName, onClose }: { cards
       const x = c.getContext('2d')!
       background(x, 3)
       T(x, TT('monAnneeEnCartes'), W / 2, 140, 44, SOFT, 700)
-      T(x, year, W / 2, 330, 230, GOLD, 900)
-      T(x, ownerName, W / 2, 400, 46, '#fff', 600)
+      T(x, year, W / 2, 345, 200, GOLD, 900)
+      T(x, ownerName, W / 2, 415, 46, '#fff', 600)
       T(x, String(stats.added), W / 2, 640, 210, '#fff', 900)
       T(x, stats.added > 1 ? TT('cartesAjoutees2') : TT('carteAjoutee'), W / 2, 705, 52, SOFT, 600)
       T(x, TT('cartesEnToutAujourd', { v0: stats.total }), W / 2, 775, 40, '#fff', 500)
@@ -315,14 +315,14 @@ export default function YearRecap({ cards, grails, ownerName, onClose }: { cards
       if (stats.added > 0) T(x, TT('moisLePlusActif2', { v0: monthName(stats.bestM), v1: stats.perMonth[stats.bestM] }), W / 2, 1345, 40, '#fff', 600)
       if (stats.topBrand) T(x, `Marque n° 1 : ${stats.topBrand[0]} (${stats.topBrand[1]})`, W / 2, 1405, 40, '#fff', 600)
       T(x, TT('mesPlusBellesCartes'), W / 2, 1490, 36, GOLD, 800)
-      const bw = 280, bhMax = 330, gap = 40, imgs = (bms as (ImageBitmap | null)[]).filter(Boolean) as ImageBitmap[]
+      const bw = 280, bhMax = 285, gap = 40, imgs = (bms as (ImageBitmap | null)[]).filter(Boolean) as ImageBitmap[]
       imgs.forEach((b, i) => {
         const k = Math.min(bw / b.width, bhMax / b.height), w = b.width * k, h = b.height * k
         const left = (W - (imgs.length * bw + (imgs.length - 1) * gap)) / 2 + i * (bw + gap) + (bw - w) / 2
         x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 36; x.shadowOffsetY = 14
-        x.drawImage(b, left, 1530 + (bhMax - h) / 2, w, h); x.restore() // bords nets
+        x.drawImage(b, left, 1520 + (bhMax - h) / 2, w, h); x.restore() // bords nets
       })
-      logoAt(x, logo, W / 2, 1860, 230)
+      logoAt(x, logo, W / 2, 1838, 200)
       const bl: Blob | null = await new Promise(res => c.toBlob(res, 'image/png'))
       if (bl && alive.current) setImgUrl(keep(bl))
     } catch (e) { setErr(e instanceof Error ? e.message : TT('lImageNA')) }

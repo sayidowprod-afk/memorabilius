@@ -27,6 +27,7 @@ import { makeUseT } from '@/lib/i18nFeature'
 import { currentLocale } from '@/lib/uiLocale'
 
 const useT = makeUseT({
+  cetteGalerieNEstPas: ['Cette galerie n’est pas la tienne : on t’emmène dans la tienne, reprends ton ajout.', 'This is not your gallery: taking you to yours, please redo your add.', 'Das ist nicht deine Galerie: wir bringen dich zu deiner, bitte wiederhole das Hinzufügen.', 'Esta galería no es la tuya: te llevamos a la tuya, repite la adición.', 'Questa galleria non è la tua: ti portiamo alla tua, ripeti l’aggiunta.'],
   carteEnCours: ['Carte en cours', 'Card in progress', 'Karte in Bearbeitung', 'Carta en curso', 'Carta in corso'],
   exAutoInPerson: ['Ex : auto in person, achetée 40€ le 12/03...', 'E.g.: auto in person, bought for €40 on 12/03...', 'Z. B.: Autogramm persönlich, für 40 € am 12.03. gekauft...', 'Ej.: autógrafo en persona, comprada por 40 € el 12/03...', 'Es.: autografo di persona, acquistata a 40 € il 12/03...'],
   publiqueVisibleSurLa: ['Publique — visible sur la fiche de la carte. Cliquer pour rendre privée.', 'Public — visible on the card page. Click to make private.', 'Öffentlich – auf der Kartenseite sichtbar. Klicken, um privat zu machen.', 'Pública: visible en la ficha de la carta. Haz clic para hacerla privada.', 'Pubblica: visibile sulla scheda della carta. Clicca per renderla privata.'],
@@ -1042,7 +1043,15 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
 
     const { user, unreachable } = await checkUser()
     if (!user && unreachable) { toast.error(T('connexionInstableLaCarte')); setSaving(false); return }
-    if (!user || user.id !== (await resolveRouteUserId(userId))) { router.push('/connexion'); return }
+    if (!user) { router.push('/connexion'); return }
+    // Seul un membre connecté ajoute des cartes, et toujours dans SA galerie (l'enregistrement utilise user.id, jamais l'adresse).
+    // Avant : si l'adresse (pseudo court, pseudo en doublon, résolution lente) ne se traduisait pas en identifiant, le membre pourtant connecté
+    // était renvoyé vers la connexion. Maintenant on ne l'y renvoie que s'il n'est pas connecté ; si l'adresse désigne la galerie de quelqu'un d'autre,
+    // on le dit et on l'emmène dans la sienne.
+    const routeId = await resolveRouteUserId(userId)
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(routeId) && routeId !== user.id) {
+      toast.error(T('cetteGalerieNEstPas')); setSaving(false); router.push(`/galerie/${user.id}/ajouter`); return
+    }
 
     // Doublon = nom + année + marque + collection + variation + numérotation + RC/auto/patch
     // identiques (tout doit matcher, ex: "Les Bleus Blue 11/25" ≠ "Les Bleus Red 11/25" même
