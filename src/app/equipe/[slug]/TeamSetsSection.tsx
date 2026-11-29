@@ -1,6 +1,12 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  chargement: ['Chargement…', 'Loading…', 'Wird geladen…', 'Cargando…', 'Caricamento…'],
+})
+type TFn = ReturnType<typeof useT>
 
 type SetRow = { id: number; name: string; year: number | null; brand: string | null; sport: string }
 
@@ -15,6 +21,7 @@ function seasonLabel(year: number, sport = 'nba') {
 export default function TeamSetsSection({ slug, initialSets, totalCount }: {
   slug: string; initialSets: SetRow[]; totalCount: number
 }) {
+  const T = useT()
   const [sets, setSets] = useState<SetRow[]>(initialSets)
   const [hasMore, setHasMore] = useState(totalCount > initialSets.length)
   const [loading, setLoading] = useState(false)
@@ -62,7 +69,7 @@ export default function TeamSetsSection({ slug, initialSets, totalCount }: {
       </div>
       {hasMore && (
         <div ref={sentinelRef} style={{ height: 40, marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: 'var(--text3, #999)' }}>
-          {loading ? 'Chargement…' : ''}
+          {loading ? T('chargement') : ''}
         </div>
       )}
     </section>

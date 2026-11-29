@@ -12,6 +12,15 @@ import type { Compare } from '@/components/AchatExtras'
 import VintedAddModal, { type VintedInitial } from '@/components/VintedAddModal'
 import { looksLikeOrderText, type CarteLite } from '@/lib/achatsUi'
 import { DEFAULT_PREFS, normPrefs, type AlertPrefs } from '@/lib/achatsAlertPrefs'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  impossibleDeContacterEbay: ['Impossible de contacter eBay.', 'Could not reach eBay.', 'eBay ist nicht erreichbar.', 'No se pudo contactar con eBay.', 'Impossibile contattare eBay.'],
+  sessionExpireeReconnecteToi: ['Session expirée : reconnecte-toi.', 'Session expired: log in again.', 'Sitzung abgelaufen: Melde dich erneut an.', 'Sesión caducada: vuelve a iniciar sesión.', 'Sessione scaduta: accedi di nuovo.'],
+  actionImpossiblePourLe: ['Action impossible pour le moment.', 'Action not possible right now.', 'Aktion im Moment nicht möglich.', 'Acción no posible por ahora.', 'Azione non possibile al momento.'],
+  reglagesDAlertesNon: ['Réglages d’alertes non enregistrés (migration 20261104 à appliquer).', 'Alert settings not saved (a database update is needed).', 'Benachrichtigungseinstellungen nicht gespeichert (ein Datenbank-Update ist nötig).', 'Ajustes de alertas no guardados (hace falta una actualización de la base de datos).', 'Impostazioni degli avvisi non salvate (serve un aggiornamento del database).'],
+})
+type TFn = ReturnType<typeof useT>
 
 // Site eBay vers lequel pointent les liens : celui de la langue du membre (ebay.fr pour un francophone).
 const EBAY_TLD: Record<string, string> = { fr: 'fr', de: 'de', es: 'es', it: 'it', en: 'com' }
@@ -31,6 +40,7 @@ const isEmpty = (b: Budgets) => b.mensuel === null && b.annuel === null && b.bud
 // capture, un lien ou un e-mail), avec le tracker de dépenses, les budgets et l'objectif d'épargne. L'affichage est dans
 // MesAchatsView ; ici : session, chargement, synchronisation, connexion / déconnexion, ajout Vinted, données perso, budgets, alertes.
 export default function MesAchats() {
+  const T = useT()
   const router = useRouter()
   const { lang } = useLang()
   const [rates, setRates] = useState<Rates>(null)
@@ -159,9 +169,9 @@ export default function MesAchats() {
     try {
       const res = await fetch('/api/ebay/connect', { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
       const json = await res.json().catch(() => ({}))
-      if (!res.ok || !json.url) { setMsg(json.error || 'Impossible de contacter eBay.'); setBusy(null); return }
+      if (!res.ok || !json.url) { setMsg(json.error || T('impossibleDeContacterEbay')); setBusy(null); return }
       window.location.href = json.url
-    } catch { setMsg('Impossible de contacter eBay.'); setBusy(null) }
+    } catch { setMsg(T('impossibleDeContacterEbay')); setBusy(null) }
   }
 
   const refresh = async () => {
@@ -183,13 +193,13 @@ export default function MesAchats() {
   // appel d'une route /api/achats/* : renvoie un message d'erreur, ou null si tout s'est bien passé
   const call = async (path: string, body: unknown): Promise<string | null> => {
     const { data: { session } } = await supabase.auth.getSession()
-    if (!session) return 'Session expirée : reconnecte-toi.'
+    if (!session) return T('sessionExpireeReconnecteToi')
     try {
       const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(body) })
       const json = await res.json().catch(() => ({}))
       await reload()
       return res.ok ? null : (json.error || 'Action impossible.')
-    } catch { return 'Action impossible pour le moment.' }
+    } catch { return T('actionImpossiblePourLe') }
   }
   const patchAchats = (ids: string[], patch: Record<string, unknown>) => call('/api/achats/perso', { ids, patch })
   const addTags = (ids: string[], tags: string[]) => call('/api/achats/perso', { ids, addTags: tags })
@@ -214,7 +224,7 @@ export default function MesAchats() {
     const { data: { session } } = await supabase.auth.getSession()
     if (!session) return
     const { error } = await supabase.from('alertes_achats_prefs').upsert({ user_id: session.user.id, prefs: p, updated_at: new Date().toISOString() })
-    if (error) setMsg('Réglages d’alertes non enregistrés (migration 20261104 à appliquer).')
+    if (error) setMsg(T('reglagesDAlertesNon'))
   }
 
   const disconnect = async (deleteData: boolean) => {

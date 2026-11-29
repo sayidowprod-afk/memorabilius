@@ -30,6 +30,65 @@ import SwipeAction from '@/components/SwipeAction'
 import { dayLabel, dayKey } from '@/lib/relativeTime'
 import OfferModal from '@/components/OfferModal'
 import { askConfirm } from '@/components/ConfirmHost'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  hier: ['Hier', 'Yesterday', 'Gestern', 'Ayer', 'Ieri'],
+  carte: ['🃏 Carte', '🃏 Card', '🃏 Karte', '🃏 Carta', '🃏 Carta'],
+  offreDePrix: ['💶 Offre de prix', '💶 Price offer', '💶 Preisangebot', '💶 Oferta de precio', '💶 Offerta di prezzo'],
+  offreDEchange: ['🔄 Offre d’échange', '🔄 Trade offer', '🔄 Tauschangebot', '🔄 Oferta de intercambio', '🔄 Offerta di scambio'],
+  livraison: ['📦 Livraison', '📦 Delivery', '📦 Lieferung', '📦 Entrega', '📦 Consegna'],
+  supprimerCetteConversationElle: ['Supprimer cette conversation ? Elle disparaîtra de ta liste (l\'autre personne la garde). Elle réapparaîtra si cette personne t\'écrit de nouveau.', 'Delete this conversation? It will disappear from your list (the other person keeps it). It will reappear if this person writes to you again.', 'Diese Unterhaltung löschen? Sie verschwindet aus deiner Liste (die andere Person behält sie). Sie erscheint wieder, wenn diese Person dir erneut schreibt.', '¿Eliminar esta conversación? Desaparecerá de tu lista (la otra persona la conserva). Reaparecerá si esta persona te vuelve a escribir.', 'Eliminare questa conversazione? Sparirà dalla tua lista (l’altra persona la conserva). Riapparirà se questa persona ti scrive di nuovo.'],
+  supprimer: ['Supprimer', 'Delete', 'Löschen', 'Eliminar', 'Elimina'],
+  impossibleDeSupprimerLa: ['Impossible de supprimer la conversation pour le moment.', 'Could not delete the conversation right now.', 'Die Unterhaltung kann gerade nicht gelöscht werden.', 'No se puede eliminar la conversación por ahora.', 'Impossibile eliminare la conversazione per il momento.'],
+  debloquerCetUtilisateurIl: ['Débloquer cet utilisateur ? Il pourra de nouveau t\'envoyer des messages.', 'Unblock this user? They will be able to send you messages again.', 'Diesen Nutzer entsperren? Er kann dir wieder Nachrichten senden.', '¿Desbloquear a este usuario? Podrá volver a enviarte mensajes.', 'Sbloccare questo utente? Potrà di nuovo inviarti messaggi.'],
+  bloquerCetUtilisateurIl: ['Bloquer cet utilisateur ? Il ne pourra plus t\'envoyer de messages.', 'Block this user? They will no longer be able to send you messages.', 'Diesen Nutzer blockieren? Er kann dir keine Nachrichten mehr senden.', '¿Bloquear a este usuario? Ya no podrá enviarte mensajes.', 'Bloccare questo utente? Non potrà più inviarti messaggi.'],
+  debloquer: ['Débloquer', 'Unblock', 'Entsperren', 'Desbloquear', 'Sblocca'],
+  offre: ['💶 Offre', '💶 Offer', '💶 Angebot', '💶 Oferta', '💶 Offerta'],
+  ceMessageNA: ['Ce message n\'a pas pu être envoyé', 'This message could not be sent', 'Diese Nachricht konnte nicht gesendet werden', 'No se pudo enviar este mensaje', 'Impossibile inviare questo messaggio'],
+  erreurEnvoi: ['Erreur envoi : ', 'Send error: ', 'Fehler beim Senden: ', 'Error al enviar: ', 'Errore di invio: '],
+  erreurUpload: ['Erreur upload : ', 'Upload error: ', 'Fehler beim Hochladen: ', 'Error al subir: ', 'Errore di caricamento: '],
+  erreur: ['Erreur : ', 'Error: ', 'Fehler: ', 'Error: ', 'Errore: '],
+  envoiImpossible: ['envoi impossible', 'could not send', 'Senden nicht möglich', 'no se pudo enviar', 'invio impossibile'],
+  nouvelleConversation: ['Nouvelle conversation', 'New conversation', 'Neue Unterhaltung', 'Nueva conversación', 'Nuova conversazione'],
+  chercherUnMessageOu: ['🔍 Chercher un message ou un membre', '🔍 Search a message or a member', '🔍 Nachricht oder Mitglied suchen', '🔍 Buscar un mensaje o un miembro', '🔍 Cerca un messaggio o un membro'],
+  chercherDansLesMessages: ['Chercher dans les messages', 'Search in messages', 'In Nachrichten suchen', 'Buscar en los mensajes', 'Cerca nei messaggi'],
+  rechercherUnUtilisateur: ['Rechercher un utilisateur…', 'Search for a user…', 'Nutzer suchen…', 'Buscar un usuario…', 'Cerca un utente…'],
+  dansLesMessages: ['Dans les messages ({v0}{v1})', 'In messages ({v0}{v1})', 'In Nachrichten ({v0}{v1})', 'En los mensajes ({v0}{v1})', 'Nei messaggi ({v0}{v1})'],
+  aucunResultatPour: ['Aucun résultat pour « {v0} ».', 'No results for “{v0}”.', 'Keine Ergebnisse für „{v0}“.', 'Ningún resultado para «{v0}».', 'Nessun risultato per «{v0}».'],
+  masquer: ['Masquer', 'Hide', 'Ausblenden', 'Ocultar', 'Nascondi'],
+  voirLaGalerie: ['Voir la galerie', 'View the gallery', 'Galerie ansehen', 'Ver la galería', 'Vedi la galleria'],
+  supprimerLaConversation: ['Supprimer la conversation', 'Delete the conversation', 'Unterhaltung löschen', 'Eliminar la conversación', 'Elimina la conversazione'],
+  faireUneOffreDe: ['Faire une offre de prix', 'Make a price offer', 'Preisangebot machen', 'Hacer una oferta de precio', 'Fai un’offerta di prezzo'],
+  organiserLaLivraisonD: ['Organiser la livraison d\'une carte', 'Arrange the delivery of a card', 'Die Lieferung einer Karte organisieren', 'Organizar el envío de una carta', 'Organizza la consegna di una carta'],
+  organiserLaLivraison: ['Organiser la livraison', 'Arrange the delivery', 'Lieferung organisieren', 'Organizar el envío', 'Organizza la consegna'],
+  rechercherDansLaConversation: ['Rechercher dans la conversation', 'Search in the conversation', 'In der Unterhaltung suchen', 'Buscar en la conversación', 'Cerca nella conversazione'],
+  conversationAvec: ['Conversation avec {v0}', 'Conversation with {v0}', 'Unterhaltung mit {v0}', 'Conversación con {v0}', 'Conversazione con {v0}'],
+  tuAsBloqueCet: ['🚫 Tu as bloqué cet utilisateur — il ne peut plus t\'envoyer de messages', '🚫 You blocked this user — they can no longer send you messages', '🚫 Du hast diesen Nutzer blockiert – er kann dir keine Nachrichten mehr senden', '🚫 Has bloqueado a este usuario: ya no puede enviarte mensajes', '🚫 Hai bloccato questo utente: non può più inviarti messaggi'],
+  rechercherDansLaConversation2: ['Rechercher dans la conversation…', 'Search in the conversation…', 'In der Unterhaltung suchen…', 'Buscar en la conversación…', 'Cerca nella conversazione…'],
+  aucunResultat: ['Aucun résultat', 'No results', 'Keine Ergebnisse', 'Sin resultados', 'Nessun risultato'],
+  resultatPrecedent: ['Résultat précédent', 'Previous result', 'Voriges Ergebnis', 'Resultado anterior', 'Risultato precedente'],
+  resultatSuivant: ['Résultat suivant', 'Next result', 'Nächstes Ergebnis', 'Resultado siguiente', 'Risultato successivo'],
+  tuOffres: ['Tu offres', 'You offer', 'Du bietest', 'Tú ofreces', 'Tu offri'],
+  ilElleOffre: ['Il/elle offre', 'They offer', 'Er/sie bietet', 'Él/ella ofrece', 'Lui/lei offre'],
+  tuDemandes: ['Tu demandes', 'You ask for', 'Du suchst', 'Tú pides', 'Tu chiedi'],
+  accepter: ['✓ Accepter', '✓ Accept', '✓ Annehmen', '✓ Aceptar', '✓ Accetta'],
+  refuser: ['✕ Refuser', '✕ Decline', '✕ Ablehnen', '✕ Rechazar', '✕ Rifiuta'],
+  annulerLOffre: ['Annuler l\'offre', 'Cancel the offer', 'Angebot abbrechen', 'Cancelar la oferta', 'Annulla l’offerta'],
+  chargementDeLOffre: ['Chargement de l\'offre…', 'Loading the offer…', 'Angebot wird geladen…', 'Cargando la oferta…', 'Caricamento dell’offerta…'],
+  offre2: ['📤 Offre', '📤 Offer', '📤 Angebot', '📤 Oferta', '📤 Offerta'],
+  repondreACeMessage: ['Répondre à ce message', 'Reply to this message', 'Auf diese Nachricht antworten', 'Responder a este mensaje', 'Rispondi a questo messaggio'],
+  repondre: ['Répondre', 'Reply', 'Antworten', 'Responder', 'Rispondi'],
+  repondre2: ['↩ Répondre', '↩ Reply', '↩ Antworten', '↩ Responder', '↩ Rispondi'],
+  reponseA: ['Réponse à {v0}', 'Reply to {v0}', 'Antwort an {v0}', 'Respuesta a {v0}', 'Risposta a {v0}'],
+  annulerLaReponse: ['Annuler la réponse', 'Cancel the reply', 'Antwort abbrechen', 'Cancelar la respuesta', 'Annulla la risposta'],
+  envoyerUnePhoto: ['Envoyer une photo', 'Send a photo', 'Foto senden', 'Enviar una foto', 'Invia una foto'],
+  partagerUneCarte: ['Partager une carte', 'Share a card', 'Karte teilen', 'Compartir una carta', 'Condividi una carta'],
+  utilisateurBloque: ['Utilisateur bloqué', 'User blocked', 'Nutzer blockiert', 'Usuario bloqueado', 'Utente bloccato'],
+  envoyerUnCUr: ['Envoyer un cœur', 'Send a heart', 'Herz senden', 'Enviar un corazón', 'Invia un cuore'],
+  ceMembre: ['ce membre', 'this member', 'dieses Mitglied', 'este miembro', 'questo membro'],
+})
+type TFn = ReturnType<typeof useT>
 
 // Hauteur réelle de MobileTopBar (safe-area-top + paddings 10px + logo 20px)
 const TOPBAR_HEIGHT_CSS = 'calc(var(--safe-area-inset-top, env(safe-area-inset-top)) + 40px)'
@@ -79,6 +138,7 @@ function compressImage(file: File): Promise<Blob> {
 }
 
 function MessagesContent() {
+  const T = useT()
   const { t, lang } = useLang()
   const { dark } = useTheme()
   const isNative = useIsNative()
@@ -143,7 +203,7 @@ function MessagesContent() {
   // Message auquel on est en train de répondre (citation affichée au-dessus du champ de saisie)
   const [replyTo, setReplyTo] = useState<any | null>(null)
   const replyActive = replyTo && (replyTo.from_user_id === activeConv || replyTo.to_user_id === activeConv) ? replyTo : null
-  const quoteLabel = (m: any) => isImageMsg(m.contenu) ? '📷 Photo' : isCardMsg(m.contenu) ? '🃏 Carte' : isOfferMsg(m.contenu) ? '💶 Offre de prix' : isTradeOfferMsg(m.contenu) ? '🔄 Offre d’échange' : isShipmentMsg(m.contenu) ? '📦 Livraison' : String(m.contenu || '').slice(0, 90)
+  const quoteLabel = (m: any) => isImageMsg(m.contenu) ? '📷 Photo' : isCardMsg(m.contenu) ? T('carte') : isOfferMsg(m.contenu) ? T('offreDePrix') : isTradeOfferMsg(m.contenu) ? T('offreDEchange') : isShipmentMsg(m.contenu) ? T('livraison') : String(m.contenu || '').slice(0, 90)
   const [expandedOffer, setExpandedOffer] = useState<any | null>(null)
   const [otherTyping, setOtherTyping] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -216,9 +276,9 @@ function MessagesContent() {
   // « Supprimer » une conversation = la masquer pour soi : l'autre personne garde tout, rien n'est effacé en base.
   const hideConversation = async (otherId: string) => {
     if (!userId) return
-    if (!(await askConfirm('Supprimer cette conversation ? Elle disparaîtra de ta liste (l\'autre personne la garde). Elle réapparaîtra si cette personne t\'écrit de nouveau.', { danger: true, confirmLabel: 'Supprimer' }))) return
+    if (!(await askConfirm(T('supprimerCetteConversationElle'), { danger: true, confirmLabel: T('supprimer') }))) return
     const { error } = await supabase.rpc('hide_conversation', { p_other: otherId })
-    if (error) { alert('Impossible de supprimer la conversation pour le moment.'); return }
+    if (error) { alert(T('impossibleDeSupprimerLa')); return }
     // les messages déjà reçus ne doivent plus compter comme non lus (pastille de la barre de navigation)
     await supabase.from('messages').update({ lu: true }).eq('to_user_id', userId).eq('from_user_id', otherId).eq('lu', false)
     setConversations(prev => prev.filter(c => c.id !== otherId))
@@ -230,9 +290,9 @@ function MessagesContent() {
     if (!userId) return
     const isBlocked = blockedIds.has(otherId)
     if (!(await askConfirm(isBlocked
-      ? 'Débloquer cet utilisateur ? Il pourra de nouveau t\'envoyer des messages.'
-      : 'Bloquer cet utilisateur ? Il ne pourra plus t\'envoyer de messages.',
-      { danger: !isBlocked, confirmLabel: isBlocked ? 'Débloquer' : 'Bloquer', title: isBlocked ? 'Débloquer' : 'Bloquer' }
+      ? T('debloquerCetUtilisateurIl')
+      : T('bloquerCetUtilisateurIl'),
+      { danger: !isBlocked, confirmLabel: isBlocked ? T('debloquer') : 'Bloquer', title: isBlocked ? T('debloquer') : 'Bloquer' }
     ))) return
     if (isBlocked) {
       await supabase.from('blocked_users').delete().eq('blocker_id', userId).eq('blocked_id', otherId)
@@ -382,7 +442,7 @@ function MessagesContent() {
       const hAt = hiddenAt.get(otherId)
       if (hAt !== undefined && Date.parse(msg.created_at) <= hAt) continue
       if (typeof msg.contenu === 'string' && !isOfferMsg(msg.contenu) && !isShipmentMsg(msg.contenu) && !isTradeOfferMsg(msg.contenu) && !isImageMsg(msg.contenu)) index.push({ other: otherId, text: msg.contenu, at: msg.created_at, mine: msg.from_user_id === uid })
-      const lastMsgDisplay = isOfferMsg(msg.contenu) ? '💶 Offre' : isShipmentMsg(msg.contenu) ? '📦 Livraison' : isTradeOfferMsg(msg.contenu) ? t('messages_trade_offer') : isImageMsg(msg.contenu) ? t('chat_photo') : isCardMsg(msg.contenu) ? `🃏 ${cardDataOf(msg.contenu)?.nom || ''}` : msg.contenu
+      const lastMsgDisplay = isOfferMsg(msg.contenu) ? T('offre') : isShipmentMsg(msg.contenu) ? T('livraison') : isTradeOfferMsg(msg.contenu) ? t('messages_trade_offer') : isImageMsg(msg.contenu) ? t('chat_photo') : isCardMsg(msg.contenu) ? `🃏 ${cardDataOf(msg.contenu)?.nom || ''}` : msg.contenu
       if (!convMap[otherId]) convMap[otherId] = { lastMsg: lastMsgDisplay, date: msg.created_at, unread: 0 }
       if (!msg.lu && msg.to_user_id === uid) convMap[otherId].unread++
     }
@@ -481,8 +541,8 @@ function MessagesContent() {
       // RLS rejette l'insert si le destinataire nous a bloques (voir migration
       // 20260913_blocked_users.sql) -- message clair plutot que l'erreur
       // Postgres brute "new row violates row-level security policy".
-      if (error.code === '42501') toast.error('Ce message n\'a pas pu être envoyé')
-      else toast.error('Erreur envoi : ' + error.message)
+      if (error.code === '42501') toast.error(T('ceMessageNA'))
+      else toast.error(T('erreurEnvoi') + error.message)
       return
     }
     setNewMsg('')
@@ -509,14 +569,14 @@ function MessagesContent() {
         const blob = await compressImage(file)
         const path = `messages/${userId}/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`
         const { error } = await supabase.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
-        if (error) { toast.error('Erreur upload : ' + error.message); continue }
+        if (error) { toast.error(T('erreurUpload') + error.message); continue }
         const { data } = supabase.storage.from('avatars').getPublicUrl(path)
         await insertMessage(IMG_PREFIX + data.publicUrl)
       }
       loadMessages(userId, activeConv)
       loadConversations(userId)
     } catch (e: any) {
-      toast.error('Erreur : ' + (e?.message || 'envoi impossible'))
+      toast.error(T('erreur') + (e?.message || T('envoiImpossible')))
     } finally {
       setUploading(false)
     }
@@ -589,7 +649,7 @@ function MessagesContent() {
     const now = new Date()
     const diffDays = Math.floor((now.getTime() - d.getTime()) / 86400000)
     if (diffDays === 0) return d.toLocaleTimeString(localeFor(lang), { hour: '2-digit', minute: '2-digit' })
-    if (diffDays === 1) return 'Hier'
+    if (diffDays === 1) return T('hier')
     if (diffDays < 7) return d.toLocaleDateString(localeFor(lang), { weekday: 'short' })
     return d.toLocaleDateString(localeFor(lang), { day: 'numeric', month: 'short' })
   }
@@ -639,7 +699,7 @@ function MessagesContent() {
         <div className="msg-list da-panel" style={{ width: 300, background: bgPanel, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
           <div className="msg-list-header" style={{ padding: '16px', borderBottom: `1px solid ${border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <h2 style={{ fontWeight: 900, fontSize: 22, margin: 0, color: textMain }}>{t('messages_title')}</h2>
-            <button onClick={() => setNewConvOpen(v => !v)} title="Nouvelle conversation" style={{
+            <button onClick={() => setNewConvOpen(v => !v)} title={T('nouvelleConversation')} style={{
               background: newConvOpen ? '#003DA6' : 'none', border: 'none', color: newConvOpen ? 'white' : (dark ? '#eee' : '#222'),
               width: 34, height: 34, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
             }}>
@@ -651,7 +711,7 @@ function MessagesContent() {
           </div>
           {conversations.length > 0 && (
             <div style={{ padding: '8px 12px', borderBottom: `1px solid ${border}` }}>
-              <input value={listQuery} onChange={e => setListQuery(e.target.value)} placeholder="🔍 Chercher un message ou un membre" aria-label="Chercher dans les messages"
+              <input value={listQuery} onChange={e => setListQuery(e.target.value)} placeholder={T('chercherUnMessageOu')} aria-label={T('chercherDansLesMessages')}
                 style={{ width: '100%', fontSize: 13, background: dark ? '#2a2a2a' : undefined, color: dark ? '#fff' : undefined, borderColor: dark ? '#444' : undefined }} />
             </div>
           )}
@@ -661,7 +721,7 @@ function MessagesContent() {
                 autoFocus
                 value={newConvSearch}
                 onChange={e => searchNewConv(e.target.value)}
-                placeholder="Rechercher un utilisateur…"
+                placeholder={T('rechercherUnUtilisateur')}
                 style={{ width: '100%', fontSize: 13, background: dark ? '#2a2a2a' : undefined, color: dark ? '#fff' : undefined, borderColor: dark ? '#444' : undefined }}
               />
               {newConvResults.map(p => (
@@ -702,19 +762,19 @@ function MessagesContent() {
                 <div>
                   {people.length > 0 && <div style={{ padding: '8px 16px 2px', fontSize: 11, fontWeight: 800, color: textMuted, textTransform: 'uppercase', letterSpacing: '.06em' }}>Membres</div>}
                   {people.map(c => <div key={'p' + c.id} onClick={() => { selectConv(c.id); setListQuery('') }} style={{ padding: '9px 16px', cursor: 'pointer', fontSize: 13, fontWeight: 700, color: textMain }}>{nameOf(c.id)}</div>)}
-                  {hits.length > 0 && <div style={{ padding: '8px 16px 2px', fontSize: 11, fontWeight: 800, color: textMuted, textTransform: 'uppercase', letterSpacing: '.06em' }}>Dans les messages ({hits.length}{hits.length === 30 ? '+' : ''})</div>}
+                  {hits.length > 0 && <div style={{ padding: '8px 16px 2px', fontSize: 11, fontWeight: 800, color: textMuted, textTransform: 'uppercase', letterSpacing: '.06em' }}>{T('dansLesMessages', { v0: hits.length, v1: hits.length === 30 ? '+' : '' })}</div>}
                   {hits.map((m, i) => (
                     <div key={'m' + i} onClick={() => { selectConv(m.other); setHitIdx(0); setConvSearch({ conv: m.other, q: listQuery.trim() }) }} style={{ padding: '8px 16px', cursor: 'pointer', borderTop: `1px solid ${border}` }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><span style={{ fontSize: 12, fontWeight: 800, color: textMain }}>{m.mine ? 'Toi → ' : ''}{nameOf(m.other)}</span><span style={{ fontSize: 10, color: textMuted, flexShrink: 0 }}>{fmtConvDate(m.at)}</span></div>
                       <div style={{ fontSize: 12, color: textMuted, overflowWrap: 'anywhere' }}>{snippet(m.text)}</div>
                     </div>
                   ))}
-                  {people.length === 0 && hits.length === 0 && <p style={{ fontSize: 13, color: textMuted, padding: '16px', margin: 0 }}>Aucun résultat pour « {listQuery.trim()} ».</p>}
+                  {people.length === 0 && hits.length === 0 && <p style={{ fontSize: 13, color: textMuted, padding: '16px', margin: 0 }}>{T('aucunResultatPour', { v0: listQuery.trim() })}</p>}
                 </div>
               )
             })()}
             {listQuery.trim() === '' && conversations.map(conv => (
-              <SwipeAction key={conv.id} direction="left" reveal={{ label: 'Masquer', onClick: () => hideConversation(conv.id) }} style={{ background: bgPanel }}>
+              <SwipeAction key={conv.id} direction="left" reveal={{ label: T('masquer'), onClick: () => hideConversation(conv.id) }} style={{ background: bgPanel }}>
               <div onClick={() => selectConv(conv.id)} style={{
                 width: '100%', boxSizing: 'border-box', padding: '10px 16px', cursor: 'pointer',
                 background: activeConv === conv.id ? bgHover : 'transparent',
@@ -756,7 +816,7 @@ function MessagesContent() {
                 <button onClick={() => setActiveConv(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 20, color: '#003DA6', padding: '0 8px 0 0', fontWeight: 700 }} className="msg-back">←</button>
                 <div
                   onClick={() => router.push(`/galerie/${activeConv}`)}
-                  title="Voir la galerie"
+                  title={T('voirLaGalerie')}
                   style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}
                 >
                   <div style={{ position: 'relative', flexShrink: 0 }}>
@@ -777,8 +837,8 @@ function MessagesContent() {
                 <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <button
                     onClick={() => hideConversation(activeConv)}
-                    title="Supprimer la conversation"
-                    aria-label="Supprimer la conversation"
+                    title={T('supprimerLaConversation')}
+                    aria-label={T('supprimerLaConversation')}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: '50%',
                       background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#aaa' : '#666',
@@ -787,8 +847,8 @@ function MessagesContent() {
                   >🗑️</button>
                   <button
                     onClick={() => setOfferModal(true)}
-                    title="Faire une offre de prix"
-                    aria-label="Faire une offre de prix"
+                    title={T('faireUneOffreDe')}
+                    aria-label={T('faireUneOffreDe')}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: '50%',
                       background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#aaa' : '#666',
@@ -797,8 +857,8 @@ function MessagesContent() {
                   >💶</button>
                   <button
                     onClick={() => setShipModal(true)}
-                    title="Organiser la livraison d'une carte"
-                    aria-label="Organiser la livraison"
+                    title={T('organiserLaLivraisonD')}
+                    aria-label={T('organiserLaLivraison')}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: '50%',
                       background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#aaa' : '#666',
@@ -807,7 +867,7 @@ function MessagesContent() {
                   >📦</button>
                   <button
                     onClick={() => { setHitIdx(0); setConvSearch(cur => cur && cur.conv === activeConv ? null : { conv: activeConv, q: '' }) }}
-                    title="Rechercher dans la conversation" aria-label="Rechercher dans la conversation"
+                    title={T('rechercherDansLaConversation')} aria-label={T('rechercherDansLaConversation')}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: '50%',
                       background: convSearch?.conv === activeConv ? '#003DA6' : (dark ? '#2a2a2a' : '#f0f0f0'),
@@ -817,7 +877,7 @@ function MessagesContent() {
                   >🔍</button>
                   <button
                     onClick={() => toggleBlock(activeConv)}
-                    title={blockedIds.has(activeConv) ? 'Débloquer' : 'Bloquer cet utilisateur'}
+                    title={blockedIds.has(activeConv) ? T('debloquer') : 'Bloquer cet utilisateur'}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: '50%',
                       background: blockedIds.has(activeConv) ? '#e74c3c' : (dark ? '#2a2a2a' : '#f0f0f0'),
@@ -825,12 +885,12 @@ function MessagesContent() {
                       border: 'none', cursor: 'pointer', fontSize: 14,
                     }}
                   >🚫</button>
-                  <ReportButton reportedUserId={activeConv} context={`Conversation avec ${profiles[activeConv]?.display_name || activeConv}`} compact />
+                  <ReportButton reportedUserId={activeConv} context={T('conversationAvec', { v0: profiles[activeConv]?.display_name || activeConv })} compact />
                 </div>
               </div>
               {blockedIds.has(activeConv) && (
                 <div style={{ padding: '8px 16px', background: dark ? '#3a1a1a' : '#fdecea', color: dark ? '#ff8a80' : '#b71c1c', fontSize: 12, fontWeight: 700, textAlign: 'center' }}>
-                  🚫 Tu as bloqué cet utilisateur — il ne peut plus t'envoyer de messages
+                  {T('tuAsBloqueCet')}
                 </div>
               )}
 
@@ -846,13 +906,13 @@ function MessagesContent() {
                 }
                 return (
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '8px 16px', borderBottom: `1px solid ${dark ? '#2a2a2a' : '#eee'}` }}>
-                    <input autoFocus value={convSearch.q} placeholder="Rechercher dans la conversation…" aria-label="Rechercher dans la conversation"
+                    <input autoFocus value={convSearch.q} placeholder={T('rechercherDansLaConversation2')} aria-label={T('rechercherDansLaConversation')}
                       onChange={e => { setHitIdx(0); setConvSearch({ conv: activeConv, q: e.target.value }) }}
                       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); jump(e.shiftKey ? -1 : 1) } else if (e.key === 'Escape') setConvSearch(null) }}
                       style={{ flex: 1, minWidth: 0 }} />
-                    <span style={{ fontSize: 13, color: dark ? '#b6bfdf' : '#555', whiteSpace: 'nowrap' }}>{sq ? (hits ? `${Math.min(hitIdx + 1, hits)} / ${hits}` : 'Aucun résultat') : ''}</span>
-                    <button type="button" onClick={() => jump(-1)} disabled={!hits} aria-label="Résultat précédent" style={{ cursor: hits ? 'pointer' : 'default' }}>↑</button>
-                    <button type="button" onClick={() => jump(1)} disabled={!hits} aria-label="Résultat suivant" style={{ cursor: hits ? 'pointer' : 'default' }}>↓</button>
+                    <span style={{ fontSize: 13, color: dark ? '#b6bfdf' : '#555', whiteSpace: 'nowrap' }}>{sq ? (hits ? `${Math.min(hitIdx + 1, hits)} / ${hits}` : T('aucunResultat')) : ''}</span>
+                    <button type="button" onClick={() => jump(-1)} disabled={!hits} aria-label={T('resultatPrecedent')} style={{ cursor: hits ? 'pointer' : 'default' }}>↑</button>
+                    <button type="button" onClick={() => jump(1)} disabled={!hits} aria-label={T('resultatSuivant')} style={{ cursor: hits ? 'pointer' : 'default' }}>↓</button>
                   </div>
                 )
               })()}
@@ -923,7 +983,7 @@ function MessagesContent() {
                                 {/* Cartes offertes */}
                                 <div style={{ flex: 1 }}>
                                   <div style={{ fontSize: 10, fontWeight: 700, color: textMuted, textTransform: 'uppercase', marginBottom: 4 }}>
-                                    {isSender ? 'Tu offres' : 'Il/elle offre'}
+                                    {isSender ? T('tuOffres') : T('ilElleOffre')}
                                   </div>
                                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                                     {offer.offered_cards.slice(0, 4).map((c: any, i: number) => {
@@ -947,7 +1007,7 @@ function MessagesContent() {
                                 {/* Cartes demandées */}
                                 <div style={{ flex: 1 }}>
                                   <div style={{ fontSize: 10, fontWeight: 700, color: textMuted, textTransform: 'uppercase', marginBottom: 4 }}>
-                                    {isSender ? 'Tu demandes' : 'Il/elle demande'}
+                                    {isSender ? T('tuDemandes') : 'Il/elle demande'}
                                   </div>
                                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                                     {offer.requested_cards.slice(0, 4).map((c: any, i: number) => {
@@ -978,18 +1038,18 @@ function MessagesContent() {
                                 <div style={{ display: 'flex', gap: 6 }}>
                                   {!isSender && (
                                     <>
-                                      <button onClick={() => actOnOffer('accept')} style={{ flex: 1, background: '#003DA6', color: '#fff', border: 'none', borderRadius: 8, padding: '8px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>✓ Accepter</button>
-                                      <button onClick={() => actOnOffer('refuse')} style={{ flex: 1, background: 'none', border: '1.5px solid #ccc', borderRadius: 8, padding: '8px', fontWeight: 700, fontSize: 12, cursor: 'pointer', color: textMain }}>✕ Refuser</button>
+                                      <button onClick={() => actOnOffer('accept')} style={{ flex: 1, background: '#003DA6', color: '#fff', border: 'none', borderRadius: 8, padding: '8px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>{T('accepter')}</button>
+                                      <button onClick={() => actOnOffer('refuse')} style={{ flex: 1, background: 'none', border: '1.5px solid #ccc', borderRadius: 8, padding: '8px', fontWeight: 700, fontSize: 12, cursor: 'pointer', color: textMain }}>{T('refuser')}</button>
                                     </>
                                   )}
                                   {isSender && (
-                                    <button onClick={() => actOnOffer('cancel')} style={{ background: 'none', border: '1.5px solid #ccc', borderRadius: 8, padding: '7px 16px', fontWeight: 700, fontSize: 12, cursor: 'pointer', color: '#888' }}>Annuler l'offre</button>
+                                    <button onClick={() => actOnOffer('cancel')} style={{ background: 'none', border: '1.5px solid #ccc', borderRadius: 8, padding: '7px 16px', fontWeight: 700, fontSize: 12, cursor: 'pointer', color: '#888' }}>{T('annulerLOffre')}</button>
                                   )}
                                 </div>
                               )}
                             </>
                           ) : (
-                            <div style={{ color: textMuted, fontSize: 13 }}>Chargement de l'offre…</div>
+                            <div style={{ color: textMuted, fontSize: 13 }}>{T('chargementDeLOffre')}</div>
                           )}
                           <div style={{ fontSize: 10, color: textMuted, marginTop: 8, textAlign: 'right' }}>
                             {new Date(msg.created_at).toLocaleTimeString(localeFor(lang), { hour: '2-digit', minute: '2-digit' })}
@@ -1012,7 +1072,7 @@ function MessagesContent() {
                               )}
                               <div style={{ minWidth: 0 }}>
                                 <div style={{ fontSize: 9, fontWeight: 900, textTransform: 'uppercase', color: linkedTrade.type === 'offre' ? '#2e7d32' : '#1976d2', marginBottom: 2 }}>
-                                  {linkedTrade.type === 'offre' ? '📤 Offre' : '📥 Recherche'}
+                                  {linkedTrade.type === 'offre' ? T('offre2') : '📥 Recherche'}
                                 </div>
                                 <div style={{ fontSize: 12, fontWeight: 800, color: textMain, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{linkedTrade.titre}</div>
                                 {linkedTrade.joueur && <div style={{ fontSize: 10, color: textMuted, marginTop: 2 }}>{linkedTrade.joueur}</div>}
@@ -1109,9 +1169,9 @@ function MessagesContent() {
                                   {emoji}
                                 </button>
                               ))}
-                              <button onClick={() => { setReplyTo(msg); setReactionPickerFor(null) }} aria-label="Répondre à ce message" title="Répondre"
+                              <button onClick={() => { setReplyTo(msg); setReactionPickerFor(null) }} aria-label={T('repondreACeMessage')} title={T('repondre')}
                                 style={{ background: 'none', border: 'none', borderLeft: `1px solid ${dark ? '#444' : '#ddd'}`, marginLeft: 2, paddingLeft: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', color: dark ? '#ddd' : '#333', whiteSpace: 'nowrap' }}>
-                                ↩ Répondre
+                                {T('repondre2')}
                               </button>
                             </div>
                           )}
@@ -1158,10 +1218,10 @@ function MessagesContent() {
               {replyActive && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', borderTop: `1px solid ${border}`, fontSize: 13 }}>
                   <div style={{ flex: 1, minWidth: 0, borderLeft: '3px solid #003DA6', paddingLeft: 8 }}>
-                    <div style={{ fontWeight: 800, fontSize: 12 }}>Réponse à {replyActive.from_user_id === userId ? 'toi-même' : (profiles[replyActive.from_user_id]?.display_name || 'ce message')}</div>
+                    <div style={{ fontWeight: 800, fontSize: 12 }}>{T('reponseA', { v0: replyActive.from_user_id === userId ? 'toi-même' : (profiles[replyActive.from_user_id]?.display_name || 'ce message') })}</div>
                     <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: textMuted }}>{quoteLabel(replyActive)}</div>
                   </div>
-                  <button type="button" onClick={() => setReplyTo(null)} aria-label="Annuler la réponse" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: textMuted, width: 32, height: 32 }}>✕</button>
+                  <button type="button" onClick={() => setReplyTo(null)} aria-label={T('annulerLaReponse')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: textMuted, width: 32, height: 32 }}>✕</button>
                 </div>
               )}
 
@@ -1182,8 +1242,8 @@ function MessagesContent() {
                   <button
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    title="Envoyer une photo"
-                    aria-label="Envoyer une photo"
+                    title={T('envoyerUnePhoto')}
+                    aria-label={T('envoyerUnePhoto')}
                     style={{
                       background: 'none', border: 'none', color: dark ? '#eee' : '#333',
                       width: 32, height: 32, borderRadius: '50%', fontSize: 17, cursor: uploading ? 'default' : 'pointer',
@@ -1192,8 +1252,8 @@ function MessagesContent() {
                   >{uploading ? '…' : '📷'}</button>
                   <button
                     onClick={() => setShowCardPicker(true)}
-                    title="Partager une carte"
-                    aria-label="Partager une carte"
+                    title={T('partagerUneCarte')}
+                    aria-label={T('partagerUneCarte')}
                     style={{
                       background: 'none', border: 'none', color: dark ? '#eee' : '#333',
                       width: 32, height: 32, borderRadius: '50%', fontSize: 16, cursor: 'pointer',
@@ -1204,7 +1264,7 @@ function MessagesContent() {
                     value={newMsg}
                     onChange={e => { setNewMsg(e.target.value); notifyTyping() }}
                     onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendMessage()}
-                    placeholder={activeConv && blockedIds.has(activeConv) ? 'Utilisateur bloqué' : t('messages_placeholder')}
+                    placeholder={activeConv && blockedIds.has(activeConv) ? T('utilisateurBloque') : t('messages_placeholder')}
                     disabled={!!activeConv && blockedIds.has(activeConv)}
                     style={{
                       flex: 1, background: 'transparent', color: dark ? '#fff' : '#121212',
@@ -1219,7 +1279,7 @@ function MessagesContent() {
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>➤</button>
                 ) : (
-                  <button onClick={() => sendMessage('❤️')} disabled={!!activeConv && blockedIds.has(activeConv)} title="Envoyer un cœur" style={{
+                  <button onClick={() => sendMessage('❤️')} disabled={!!activeConv && blockedIds.has(activeConv)} title={T('envoyerUnCUr')} style={{
                     background: 'none', border: 'none', flexShrink: 0,
                     width: 40, height: 40, borderRadius: '50%', fontSize: 22, cursor: 'pointer',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1232,11 +1292,11 @@ function MessagesContent() {
       </div>
 
       {offerModal && activeConv && userId && (
-        <OfferModal sellerId={activeConv} sellerName={profiles[activeConv]?.display_name || 'ce membre'} dark={dark}
+        <OfferModal sellerId={activeConv} sellerName={profiles[activeConv]?.display_name || T('ceMembre')} dark={dark}
           onClose={() => setOfferModal(false)} onCreated={() => { setOfferModal(false); loadMessages(userId, activeConv) }} />
       )}
       {shipModal && activeConv && userId && (
-        <ShipmentRequestModal sellerId={activeConv} sellerName={profiles[activeConv]?.display_name || 'ce membre'} dark={dark}
+        <ShipmentRequestModal sellerId={activeConv} sellerName={profiles[activeConv]?.display_name || T('ceMembre')} dark={dark}
           onClose={() => setShipModal(false)} onCreated={() => { setShipModal(false); loadMessages(userId, activeConv) }} />
       )}
       {showCardPicker && userId && (
@@ -1258,8 +1318,8 @@ function MessagesContent() {
               <ModalCloseButton onClick={() => setExpandedOffer(null)} dark={dark} />
             </div>
             {([
-              { label: expandedOffer.sender_id === userId ? 'Tu offres' : 'Il/elle offre', cards: expandedOffer.offered_cards, ownerId: expandedOffer.sender_id },
-              { label: expandedOffer.sender_id === userId ? 'Tu demandes' : 'Il/elle demande', cards: expandedOffer.requested_cards, ownerId: expandedOffer.receiver_id },
+              { label: expandedOffer.sender_id === userId ? T('tuOffres') : T('ilElleOffre'), cards: expandedOffer.offered_cards, ownerId: expandedOffer.sender_id },
+              { label: expandedOffer.sender_id === userId ? T('tuDemandes') : 'Il/elle demande', cards: expandedOffer.requested_cards, ownerId: expandedOffer.receiver_id },
             ] as const).map((section, si) => (
               <div key={si}>
                 <div style={{ fontSize: 11, fontWeight: 800, color: textMuted, textTransform: 'uppercase', marginBottom: 8 }}>

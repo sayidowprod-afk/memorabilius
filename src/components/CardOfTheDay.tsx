@@ -7,12 +7,12 @@ import { pullDaily, pushDaily } from '@/lib/dailyState'
 
 type Pick = { day: { y: number; m: number; d: number }; card: { image: string; nom: string; annee?: string; marque?: string; collection?: string; variation?: string; num?: string; rc: boolean; auto: boolean; patch: boolean; owner: { id: string; slug: string | null; name: string | null; avatar: string | null; total: number } } }
 
-const TXT: Record<string, { eyebrow: string; by: string; cta: string; gal: string; cards: string; scratch: string; hint: string; skip: string; week: string }> = {
-  fr: { eyebrow: 'Carte du jour', by: 'Dans la collection de', cta: 'Voir la carte', gal: 'Sa galerie', cards: 'cartes', scratch: 'GRATTE', hint: 'Touche la carte pour la gratter', skip: 'Révéler', week: 'Cartes de la semaine' },
-  en: { eyebrow: 'Card of the day', by: 'In the collection of', cta: 'View the card', gal: 'Their gallery', cards: 'cards', scratch: 'SCRATCH', hint: 'Tap the card to scratch it', skip: 'Reveal', week: 'This week' },
-  de: { eyebrow: 'Karte des Tages', by: 'In der Sammlung von', cta: 'Karte ansehen', gal: 'Seine Galerie', cards: 'Karten', scratch: 'RUBBELN', hint: 'Tippe die Karte an und rubbele sie frei', skip: 'Aufdecken', week: 'Diese Woche' },
-  es: { eyebrow: 'Carta del día', by: 'En la colección de', cta: 'Ver la carta', gal: 'Su galería', cards: 'cartas', scratch: 'RASCA', hint: 'Toca la carta para rascarla', skip: 'Revelar', week: 'Esta semana' },
-  it: { eyebrow: 'Carta del giorno', by: 'Nella collezione di', cta: 'Vedi la carta', gal: 'La sua galleria', cards: 'carte', scratch: 'GRATTA', hint: 'Tocca la carta per grattarla', skip: 'Rivela', week: 'Questa settimana' },
+const TXT: Record<string, { eyebrow: string; by: string; cta: string; gal: string; cards: string; scratch: string; hint: string; skip: string; week: string; close: string }> = {
+  fr: { eyebrow: 'Carte du jour', by: 'Dans la collection de', cta: 'Voir la carte', gal: 'Sa galerie', cards: 'cartes', scratch: 'GRATTE', hint: 'Touche la carte pour la gratter', skip: 'Révéler', week: 'Cartes de la semaine', close: 'Fermer' },
+  en: { eyebrow: 'Card of the day', by: 'In the collection of', cta: 'View the card', gal: 'Their gallery', cards: 'cards', scratch: 'SCRATCH', hint: 'Tap the card to scratch it', skip: 'Reveal', week: 'This week', close: 'Close' },
+  de: { eyebrow: 'Karte des Tages', by: 'In der Sammlung von', cta: 'Karte ansehen', gal: 'Seine Galerie', cards: 'Karten', scratch: 'RUBBELN', hint: 'Tippe die Karte an und rubbele sie frei', skip: 'Aufdecken', week: 'Diese Woche', close: 'Schließen' },
+  es: { eyebrow: 'Carta del día', by: 'En la colección de', cta: 'Ver la carta', gal: 'Su galería', cards: 'cartas', scratch: 'RASCA', hint: 'Toca la carta para rascarla', skip: 'Revelar', week: 'Esta semana', close: 'Cerrar' },
+  it: { eyebrow: 'Carta del giorno', by: 'Nella collezione di', cta: 'Vedi la carta', gal: 'La sua galleria', cards: 'carte', scratch: 'GRATTA', hint: 'Tocca la carta per grattarla', skip: 'Rivela', week: 'Questa settimana', close: 'Chiudi' },
 }
 
 // Pellicule a gratter. `still` : simple apercu (sur l'accueil, aucune interaction). Sinon on gratte au doigt / a la souris :
@@ -269,7 +269,7 @@ export default function CardOfTheDay() {
       </div>
       {open && createPortal(
         <div className="cdj-ov" role="dialog" aria-modal="true" aria-label={T.eyebrow} onClick={e => { if (e.target === e.currentTarget) setOpen(false) }}>
-          <button type="button" className="cdj-ov-x" onClick={() => setOpen(false)} aria-label="Fermer">✕</button>
+          <button type="button" className="cdj-ov-x" onClick={() => setOpen(false)} aria-label={T.close}>✕</button>
           <div className="cdj-ov-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={card.image} alt="" />

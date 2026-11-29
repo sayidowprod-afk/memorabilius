@@ -3,6 +3,26 @@ import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import TagIcon from '@/components/TagIcon'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  dansLesCollections: ['Dans les collections', 'In collections', 'In Sammlungen', 'En colecciones', 'Nelle collezioni'],
+  cartes: ['{v0} / {v1} cartes', '{v0} / {v1} cards', '{v0} / {v1} Karten', '{v0} / {v1} cartas', '{v0} / {v1} carte'],
+  afficherLesCartes: ['Afficher les cartes ▼', 'Show the cards ▼', 'Karten anzeigen ▼', 'Mostrar las cartas ▼', 'Mostra le carte ▼'],
+  masquerLesCartes: ['Masquer les cartes ▲', 'Hide the cards ▲', 'Karten ausblenden ▲', 'Ocultar las cartas ▲', 'Nascondi le carte ▲'],
+  trier: ['— Trier —', '— Sort —', '— Sortieren —', '— Ordenar —', '— Ordina —'],
+  ajoutRecent: ['Ajout récent', 'Recently added', 'Zuletzt hinzugefügt', 'Añadidas recientemente', 'Aggiunte di recente'],
+  rarete: ['Rareté', 'Rarity', 'Seltenheit', 'Rareza', 'Rarità'],
+  numerotation: ['Numérotation', 'Numbering', 'Nummerierung', 'Numeración', 'Numerazione'],
+  anneeRecent: ['Année ↓ (récent)', 'Year ↓ (recent)', 'Jahr ↓ (neueste)', 'Año ↓ (reciente)', 'Anno ↓ (recente)'],
+  anneeAncien: ['Année ↑ (ancien)', 'Year ↑ (old)', 'Jahr ↑ (älteste)', 'Año ↑ (antiguo)', 'Anno ↑ (vecchio)'],
+  nomAZ: ['Nom A→Z', 'Name A→Z', 'Name A→Z', 'Nombre A→Z', 'Nome A→Z'],
+  aucuneCarte: ['Aucune carte', 'No cards', 'Keine Karten', 'Ninguna carta', 'Nessuna carta'],
+  aucuneCarteNeCorrespond: ['Aucune carte ne correspond à ces filtres.', 'No card matches these filters.', 'Keine Karte passt zu diesen Filtern.', 'Ninguna carta coincide con estos filtros.', 'Nessuna carta corrisponde a questi filtri.'],
+  effacerLesFiltres: ['Effacer les filtres', 'Clear the filters', 'Filter zurücksetzen', 'Borrar los filtros', 'Cancella i filtri'],
+  chargement: ['Chargement…', 'Loading…', 'Wird geladen…', 'Cargando…', 'Caricamento…'],
+})
+type TFn = ReturnType<typeof useT>
 
 type Card = {
   id: string | number
@@ -40,6 +60,7 @@ export default function CommunityCardsSection({ playerName, initialCards, totalC
   playerName: string; initialCards: Card[]; totalCount: number; totalCollectors: number
   hasAuto: boolean; hasPatch: boolean; hasNum: boolean; hasVente: boolean
 }) {
+  const T = useT()
   const [myId, setMyId] = useState<string | null>(null)
   const [fRc, setFRc] = useState(false)
   const [fAuto, setFAuto] = useState(false)
@@ -115,10 +136,10 @@ export default function CommunityCardsSection({ playerName, initialCards, totalC
   return (
     <section style={{ marginBottom: 52 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
-        <h2 style={{ fontSize: 20, fontWeight: 900, color: 'var(--jp-text)', margin: 0 }}>Dans les collections</h2>
+        <h2 style={{ fontSize: 20, fontWeight: 900, color: 'var(--jp-text)', margin: 0 }}>{T('dansLesCollections')}</h2>
         <span style={{ fontSize: 13, color: 'var(--jp-muted)', fontWeight: 600 }}>
           {filteredTotal !== totalCount
-            ? `${filteredTotal} / ${totalCount} cartes`
+            ? T('cartes', { v0: filteredTotal, v1: totalCount })
             : `${totalCount} carte${totalCount > 1 ? 's' : ''}`
           }
           {' · '}{totalCollectors} collectionneur{totalCollectors > 1 ? 's' : ''}
@@ -126,7 +147,7 @@ export default function CommunityCardsSection({ playerName, initialCards, totalC
         <span style={{ display: 'flex', gap: 8 }}>
           <button onClick={() => setCollapsed(c => !c)}
             style={{ background: 'var(--jp-surface)', color: 'var(--jp-text2)', border: '1.5px solid var(--jp-border)', borderRadius: 6, padding: '4px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
-            {collapsed ? 'Afficher les cartes ▼' : 'Masquer les cartes ▲'}
+            {collapsed ? T('afficherLesCartes') : T('masquerLesCartes')}
           </button>
           <a href="#checklist-joueur"
             style={{ background: 'var(--jp-surface)', color: 'var(--jp-accent)', border: '1.5px solid var(--jp-border)', borderRadius: 6, padding: '4px 12px', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>
@@ -173,13 +194,13 @@ export default function CommunityCardsSection({ playerName, initialCards, totalC
             borderRadius: 20, padding: '5px 11px', fontSize: 11, fontWeight: 700,
             background: 'var(--jp-surface)', color: sort !== 'default' ? 'var(--jp-accent)' : 'var(--jp-muted)', cursor: 'pointer',
           }}>
-          <option value="default">— Trier —</option>
-          <option value="date_desc">Ajout récent</option>
-          <option value="rare">Rareté</option>
-          <option value="num_asc">Numérotation</option>
-          <option value="y_desc">Année ↓ (récent)</option>
-          <option value="y_asc">Année ↑ (ancien)</option>
-          <option value="name">Nom A→Z</option>
+          <option value="default">{T('trier')}</option>
+          <option value="date_desc">{T('ajoutRecent')}</option>
+          <option value="rare">{T('rarete')}</option>
+          <option value="num_asc">{T('numerotation')}</option>
+          <option value="y_desc">{T('anneeRecent')}</option>
+          <option value="y_asc">{T('anneeAncien')}</option>
+          <option value="name">{T('nomAZ')}</option>
         </select>
 
         {hasActive && (
@@ -194,11 +215,11 @@ export default function CommunityCardsSection({ playerName, initialCards, totalC
       {cards.length === 0 && !loading ? (
         <div style={{ textAlign: 'center', padding: '40px', color: 'var(--jp-muted)' }}>
           <div style={{ fontSize: 36, marginBottom: 10 }}>🔍</div>
-          <p style={{ fontWeight: 800, color: 'var(--jp-text)', marginBottom: 6 }}>Aucune carte</p>
-          <p style={{ fontSize: 13 }}>Aucune carte ne correspond à ces filtres.</p>
+          <p style={{ fontWeight: 800, color: 'var(--jp-text)', marginBottom: 6 }}>{T('aucuneCarte')}</p>
+          <p style={{ fontSize: 13 }}>{T('aucuneCarteNeCorrespond')}</p>
           <button onClick={clearAll}
             style={{ marginTop: 12, background: 'var(--jp-accent)', color: 'white', border: 'none', borderRadius: 20, padding: '7px 18px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>
-            Effacer les filtres
+            {T('effacerLesFiltres')}
           </button>
         </div>
       ) : (
@@ -256,7 +277,7 @@ export default function CommunityCardsSection({ playerName, initialCards, totalC
 
           {hasMore && (
             <div ref={sentinelRef} style={{ height: 40, marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: 'var(--jp-muted)' }}>
-              {loading ? 'Chargement…' : ''}
+              {loading ? T('chargement') : ''}
             </div>
           )}
         </>

@@ -12,6 +12,22 @@ import { suggestPlayers, suggestTeams } from '@/lib/wishSuggest'
 import CardTagBadges from '@/components/CardTagBadges'
 import { parsePrice } from '@/lib/marketplace'
 import { getTeamByName, teamLogoUrl } from '@/lib/sportsTeams'
+import { currentLocale } from '@/lib/uiLocale'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  recherche: ['Recherché', 'Wanted', 'Gesucht', 'Buscado', 'Cercato'],
+  chargement: ['Chargement', 'Loading', 'Wird geladen', 'Cargando', 'Caricamento'],
+  prixCible: ['🎯 Prix cible : {v0}', '🎯 Target price: {v0}', '🎯 Zielpreis: {v0}', '🎯 Precio objetivo: {v0}', '🎯 Prezzo obiettivo: {v0}'],
+  carteAjouteeSansL: ['Carte ajoutée sans l’équipe (mise à jour de la base à appliquer).', 'Card added without the team (database update pending).', 'Karte ohne Team hinzugefügt (Datenbank-Update steht aus).', 'Carta añadida sin el equipo (actualización de la base de datos pendiente).', 'Carta aggiunta senza la squadra (aggiornamento del database in sospeso).'],
+  carteAjouteeMaisLe: ['Carte ajoutée, mais le prix cible n’a pas pu être enregistré (mise à jour de la base à appliquer).', 'Card added, but the target price could not be saved (database update pending).', 'Karte hinzugefügt, aber der Zielpreis konnte nicht gespeichert werden (Datenbank-Update steht aus).', 'Carta añadida, pero no se pudo guardar el precio objetivo (actualización de la base de datos pendiente).', 'Carta aggiunta, ma non è stato possibile salvare il prezzo obiettivo (aggiornamento del database in sospeso).'],
+  partagerMaWishlist: ['🔗 Partager ma wishlist', '🔗 Share my wishlist', '🔗 Meine Wunschliste teilen', '🔗 Compartir mi wishlist', '🔗 Condividi la mia wishlist'],
+  equipeFacultatif: ['Équipe, facultatif', 'Team, optional', 'Team, optional', 'Equipo, opcional', 'Squadra, facoltativa'],
+  avecUnJoueurSeulement: ['Avec un joueur : seulement ses cartes dans cette équipe. Sans joueur : toutes les cartes de l’équipe (ajoute AUTO, RC ou PATCH pour préciser, ex. les autos des 76ers).', 'With a player: only their cards in this team. Without a player: all the team’s cards (add AUTO, RC or PATCH to narrow down, e.g. the 76ers’ autos).', 'Mit Spieler: nur seine Karten in diesem Team. Ohne Spieler: alle Karten des Teams (füge AUTO, RC oder PATCH hinzu, um einzugrenzen, z. B. die Autogramme der 76ers).', 'Con un jugador: solo sus cartas en este equipo. Sin jugador: todas las cartas del equipo (añade AUTO, RC o PATCH para precisar, p. ej. los autos de los 76ers).', 'Con un giocatore: solo le sue carte in questa squadra. Senza giocatore: tutte le carte della squadra (aggiungi AUTO, RC o PATCH per precisare, es. gli autografi dei 76ers).'],
+  prixCibleFacultatif: ['Prix cible (€), facultatif', 'Target price (€), optional', 'Zielpreis (€), optional', 'Precio objetivo (€), opcional', 'Prezzo obiettivo (€), facoltativo'],
+  tuEsPrevenuQuand: ['Tu es prévenu quand un membre met cette carte en vente à ce prix ou moins. Toi seul le vois.', 'You are notified when a member lists this card for sale at this price or less. Only you can see it.', 'Du wirst benachrichtigt, wenn ein Mitglied diese Karte zu diesem Preis oder günstiger anbietet. Nur du siehst das.', 'Se te avisa cuando un miembro pone esta carta en venta a este precio o menos. Solo tú lo ves.', 'Vieni avvisato quando un membro mette in vendita questa carta a questo prezzo o meno. Lo vedi solo tu.'],
+})
+type TFn = ReturnType<typeof useT>
 
 interface WishItem {
   id: string; nom: string; equipe?: string | null; annee: string; marque: string
@@ -26,6 +42,7 @@ const empty = { nom: '', equipe: '', prix_cible: '', annee: '', marque: '', coll
 function WishCard({ item, accent, isOwner, onRemove }: {
   item: WishItem; accent: string; isOwner?: boolean; onRemove: () => void
 }) {
+  const T = useT()
   const [collectors, setCollectors] = useState<Collector[] | null>(null)
   const [cardImg, setCardImg] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
@@ -89,7 +106,7 @@ function WishCard({ item, accent, isOwner, onRemove }: {
 
   return (
     <div className={`wanted-poster${dark ? ' dk' : ''}`}>
-      <div className="wp-head da-display">Recherché</div>
+      <div className="wp-head da-display">{T('recherche')}</div>
       {/* Card image area */}
       <div className="wp-pic">
         {teamOnly && teamLogo ? (
@@ -110,7 +127,7 @@ function WishCard({ item, accent, isOwner, onRemove }: {
             <img src={cardImg} alt={item.nom} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           )
         ) : collectors === null && !failed && !teamOnly ? (
-          <span className="wp-q da-display" style={{ opacity: 0.35 }} aria-label="Chargement">…</span>
+          <span className="wp-q da-display" style={{ opacity: 0.35 }} aria-label={T('chargement')}>…</span>
         ) : (
           <span className="wp-q da-display">?</span>
         )}
@@ -143,7 +160,7 @@ function WishCard({ item, accent, isOwner, onRemove }: {
         )}
 
         {isOwner && item.prix_cible != null && (
-          <div style={{ fontSize: 11, fontWeight: 800, marginTop: 2 }}>🎯 Prix cible : {Number(item.prix_cible).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 })}</div>
+          <div style={{ fontSize: 11, fontWeight: 800, marginTop: 2 }}>{T('prixCible', { v0: Number(item.prix_cible).toLocaleString(currentLocale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 }) })}</div>
         )}
 
         {item.notes && (
@@ -177,6 +194,7 @@ function WishCard({ item, accent, isOwner, onRemove }: {
 }
 
 export default function PublicWishlist({ userId, accent, isOwner }: { userId: string; accent: string; isOwner?: boolean }) {
+  const T = useT()
   const [items, setItems] = useState<WishItem[]>([])
   const [form, setForm] = useState(empty)
   const [showForm, setShowForm] = useState(false)
@@ -208,7 +226,7 @@ export default function PublicWishlist({ userId, accent, isOwner }: { userId: st
     // l'équipe n'est envoyée que si elle est remplie ; colonne absente (base pas à jour) : carte ajoutée sans l'équipe, et on le dit
     let first = await supabase.from('wishlist').insert({ ...rest, ...(equipe.trim() ? { equipe: equipe.trim() } : {}), user_id: userId }).select().single()
     if (first.error && equipe.trim()) {
-      toast.error('Carte ajoutée sans l’équipe (mise à jour de la base à appliquer).')
+      toast.error(T('carteAjouteeSansL'))
       first = await supabase.from('wishlist').insert({ ...rest, user_id: userId }).select().single()
     }
     const data = first.data as WishItem | null
@@ -217,7 +235,7 @@ export default function PublicWishlist({ userId, accent, isOwner }: { userId: st
       // le prix cible est rangé à part, dans une table que toi seul peux lire
       if (target !== null) {
         const { error: e2 } = await supabase.from('wishlist_prix_cible').insert({ wishlist_id: data.id, user_id: userId, prix: target })
-        if (e2) toast.error('Carte ajoutée, mais le prix cible n’a pas pu être enregistré (mise à jour de la base à appliquer).')
+        if (e2) toast.error(T('carteAjouteeMaisLe'))
         else saved = { ...data, prix_cible: target }
       }
       setItems(prev => [saved, ...prev])
@@ -248,7 +266,7 @@ export default function PublicWishlist({ userId, accent, isOwner }: { userId: st
       {isOwner && (
         <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
           <a href="/wishlist?salon=1" style={{ border: '2px solid var(--border, #ccc)', borderRadius: 10, padding: '8px 14px', fontWeight: 800, fontSize: 13, textDecoration: 'none', color: 'inherit' }}>📱 Mode salon</a>
-          <a href="/wishlist?salon=0" style={{ border: '2px solid var(--border, #ccc)', borderRadius: 10, padding: '8px 14px', fontWeight: 800, fontSize: 13, textDecoration: 'none', color: 'inherit' }}>🔗 Partager ma wishlist</a>
+          <a href="/wishlist?salon=0" style={{ border: '2px solid var(--border, #ccc)', borderRadius: 10, padding: '8px 14px', fontWeight: 800, fontSize: 13, textDecoration: 'none', color: 'inherit' }}>{T('partagerMaWishlist')}</a>
           <button onClick={() => setShowForm(!showForm)} style={{
             background: showForm ? 'var(--bg3, #eee)' : accent, color: showForm ? 'var(--text2, #333)' : 'white',
             border: 'none', borderRadius: 10, padding: '10px 20px',
@@ -268,9 +286,9 @@ export default function PublicWishlist({ userId, accent, isOwner }: { userId: st
               <SuggestInput value={form.nom} onChange={v => setForm(p => ({ ...p, nom: v }))} getSuggestions={suggestPlayers} placeholder="Ex: Shai Gilgeous-Alexander" />
             </div>
             <div style={{ gridColumn: '1/-1' }}>
-              <label style={{ fontSize: 10, fontWeight: 800, color: 'var(--text3, #888)', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Équipe, facultatif</label>
+              <label style={{ fontSize: 10, fontWeight: 800, color: 'var(--text3, #888)', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>{T('equipeFacultatif')}</label>
               <SuggestInput value={form.equipe} onChange={v => setForm(p => ({ ...p, equipe: v }))} getSuggestions={suggestTeams} minChars={1} placeholder="Ex: Philadelphia 76ers" />
-              <div style={{ fontSize: 11, color: 'var(--text3, #888)', marginTop: 4 }}>Avec un joueur : seulement ses cartes dans cette équipe. Sans joueur : toutes les cartes de l’équipe (ajoute AUTO, RC ou PATCH pour préciser, ex. les autos des 76ers).</div>
+              <div style={{ fontSize: 11, color: 'var(--text3, #888)', marginTop: 4 }}>{T('avecUnJoueurSeulement')}</div>
             </div>
             <div>
               <label style={{ fontSize: 10, fontWeight: 800, color: 'var(--text3, #888)', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>{t('gallery_year_label')}</label>
@@ -293,9 +311,9 @@ export default function PublicWishlist({ userId, accent, isOwner }: { userId: st
               <input value={form.num} onChange={e => setForm(p => ({ ...p, num: e.target.value }))} placeholder="/99" />
             </div>
             <div style={{ gridColumn: '1/-1' }}>
-              <label style={{ fontSize: 10, fontWeight: 800, color: 'var(--text3, #888)', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Prix cible (€), facultatif</label>
+              <label style={{ fontSize: 10, fontWeight: 800, color: 'var(--text3, #888)', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>{T('prixCibleFacultatif')}</label>
               <input inputMode="decimal" value={form.prix_cible} onChange={e => setForm(p => ({ ...p, prix_cible: e.target.value }))} placeholder="Ex : 60" />
-              <div style={{ fontSize: 11, color: 'var(--text3, #888)', marginTop: 4 }}>Tu es prévenu quand un membre met cette carte en vente à ce prix ou moins. Toi seul le vois.</div>
+              <div style={{ fontSize: 11, color: 'var(--text3, #888)', marginTop: 4 }}>{T('tuEsPrevenuQuand')}</div>
             </div>
             <div style={{ gridColumn: '1/-1' }}>
               <label style={{ fontSize: 10, fontWeight: 800, color: 'var(--text3, #888)', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>{t('wishlist_notes_label')}</label>

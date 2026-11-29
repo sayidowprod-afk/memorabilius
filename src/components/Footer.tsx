@@ -19,6 +19,14 @@ const COLS: Record<string, { social: string; legal: string; community: string }>
   it: { social: 'Social', legal: 'Legale', community: 'Community' },
 }
 
+const LINKS: Record<string, { mentions: string; privacy: string; terms: string; support: string; play: string }> = {
+  fr: { mentions: 'Mentions légales', privacy: 'Confidentialité', terms: 'CGU', support: '🏆 Soutenir le projet', play: 'Disponible sur Google Play' },
+  en: { mentions: 'Legal notice', privacy: 'Privacy', terms: 'Terms', support: '🏆 Support the project', play: 'Get it on Google Play' },
+  de: { mentions: 'Impressum', privacy: 'Datenschutz', terms: 'AGB', support: '🏆 Projekt unterstützen', play: 'Jetzt bei Google Play' },
+  es: { mentions: 'Aviso legal', privacy: 'Privacidad', terms: 'Condiciones', support: '🏆 Apoya el proyecto', play: 'Disponible en Google Play' },
+  it: { mentions: 'Note legali', privacy: 'Privacy', terms: 'Termini', support: '🏆 Sostieni il progetto', play: 'Disponibile su Google Play' },
+}
+
 // Pied de page en trois colonnes (Réseaux sociaux, Légal, Communauté), avec le droit d'auteur et le badge Google Play à gauche ; mise en forme : da.css « 289 ».
 export default function Footer() {
   const { dark } = useTheme()
@@ -26,6 +34,7 @@ export default function Footer() {
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const year = new Date().getFullYear()
   const cols = COLS[lang] || COLS.fr
+  const lk = LINKS[lang] || LINKS.fr
   const linkStyle = { color: '#666', textDecoration: 'none', fontSize: 13, fontWeight: 600 }
   return (
     <>
@@ -35,7 +44,7 @@ export default function Footer() {
         <div className="da-footer-brand">
           <span style={{ color: '#999', fontSize: 13 }}>© {year} Memorabilius</span>
           <a
-            href="https://play.google.com/store/apps/details?id=fr.memorabilius.app&hl=fr"
+            href={`https://play.google.com/store/apps/details?id=fr.memorabilius.app&hl=${lang}`}
             target="_blank"
             rel="noopener noreferrer"
             style={{ display: 'inline-flex', alignItems: 'center' }}
@@ -43,7 +52,7 @@ export default function Footer() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/google-play-badge.png"
-              alt="Disponible sur Google Play"
+              alt={lk.play}
               height={40}
               style={{ height: 40, width: 'auto', background: 'none', animation: 'none' }}
             />
@@ -58,9 +67,9 @@ export default function Footer() {
 
         <nav className="da-footer-col" aria-label={cols.legal}>
           <h4>{cols.legal}</h4>
-          <Link href="/mentions-legales" style={linkStyle}>Mentions légales</Link>
-          <Link href="/confidentialite" style={linkStyle}>Confidentialité</Link>
-          <Link href="/cgu" style={linkStyle}>CGU</Link>
+          <Link href="/mentions-legales" style={linkStyle}>{lk.mentions}</Link>
+          <Link href="/confidentialite" style={linkStyle}>{lk.privacy}</Link>
+          <Link href="/cgu" style={linkStyle}>{lk.terms}</Link>
           <a href={`/api/presskit?lang=${lang}`} download style={linkStyle}>{PRESSKIT_LABEL[lang] || PRESSKIT_LABEL.fr}</a>
         </nav>
 
@@ -75,7 +84,7 @@ export default function Footer() {
             rel="noopener noreferrer"
             className="support-btn"
           >
-            🏆 Soutenir le projet
+            {lk.support}
           </a>
         </nav>
       </div>

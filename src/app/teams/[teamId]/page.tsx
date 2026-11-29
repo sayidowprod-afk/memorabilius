@@ -13,6 +13,17 @@ import EmptyState from '@/components/EmptyState'
 import CardPicker from '@/components/CardPicker'
 import OnlineIndicator from '@/components/OnlineIndicator'
 import Breadcrumb from '@/components/Breadcrumb'
+import { makeUseT } from '@/lib/i18nFeature'
+import { currentLocale } from '@/lib/uiLocale'
+
+const useT = makeUseT({
+  sharedCard: ['🃏 Carte partagée', '🃏 Shared card', '🃏 Geteilte Karte', '🃏 Carta compartida', '🃏 Carta condivisa'],
+  msgDeleted: ['Message supprimé', 'Message deleted', 'Nachricht gelöscht', 'Mensaje eliminado', 'Messaggio eliminato'],
+  reply: ['Répondre', 'Reply', 'Antworten', 'Responder', 'Rispondi'],
+  typingMany: ['sont en train d’écrire…', 'are typing…', 'schreiben…', 'están escribiendo…', 'stanno scrivendo…'],
+  typingOne: ['est en train d’écrire…', 'is typing…', 'schreibt…', 'está escribiendo…', 'sta scrivendo…'],
+})
+type TFn = ReturnType<typeof useT>
 
 const ACCENT = '#003DA6'
 const EMOJIS = ['👍', '❤️', '🔥', '😂', '😮', '🏀', '💎', '🐐']
@@ -20,6 +31,7 @@ const EMOJIS = ['👍', '❤️', '🔥', '😂', '😮', '🏀', '💎', '🐐'
 const DIR_BD = '1px solid rgba(120, 140, 200, 0.22)'
 
 export default function TeamPage({ params }: { params: Promise<{ teamId: string }> }) {
+  const T = useT()
   const { teamId } = use(params)
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -916,7 +928,7 @@ export default function TeamPage({ params }: { params: Promise<{ teamId: string 
                     </td>
                     {[m.stats?.total, m.stats?.rc, m.stats?.auto, m.stats?.patch, m.stats?.num].map((val, vi) => (
                       <td key={vi} style={{ padding: '12px 16px', borderBottom: DIR_BD }}>
-                        <span className="da-display dir-num" style={{ fontSize: 28, lineHeight: 1, color: vi === 0 ? (dark ? '#fff' : '#06122e') : (dark ? ['', '#F97316', '#3B82F6', '#EF4444', '#A855F7'] : ['', '#ea580c', '#2563eb', '#dc2626', '#9333ea'])[vi] }}>{(val || 0).toLocaleString('fr-FR')}</span>
+                        <span className="da-display dir-num" style={{ fontSize: 28, lineHeight: 1, color: vi === 0 ? (dark ? '#fff' : '#06122e') : (dark ? ['', '#F97316', '#3B82F6', '#EF4444', '#A855F7'] : ['', '#ea580c', '#2563eb', '#dc2626', '#9333ea'])[vi] }}>{(val || 0).toLocaleString(currentLocale())}</span>
                       </td>
                     ))}
                     {isChef && (
@@ -1069,7 +1081,7 @@ export default function TeamPage({ params }: { params: Promise<{ teamId: string 
                         style={{ borderLeft: `3px solid ${ACCENT}`, background: 'var(--bg3, #f5f5f5)', borderRadius: '6px 6px 0 0', padding: '4px 10px', marginBottom: -4, cursor: 'pointer', opacity: 0.85 }}>
                         <p style={{ fontSize: 10, fontWeight: 700, color: ACCENT, margin: 0 }}>↩ {repliedMsg?.profiles?.display_name || '...'}</p>
                         <p style={{ fontSize: 11, color: 'var(--text3, #999)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {repliedMsg ? (repliedMsg.contenu || '🃏 Carte partagée') : 'Message supprimé'}
+                          {repliedMsg ? (repliedMsg.contenu || T('sharedCard')) : T('msgDeleted')}
                         </p>
                       </div>
                     )}
@@ -1102,7 +1114,7 @@ export default function TeamPage({ params }: { params: Promise<{ teamId: string 
                       </div>
                       <button onClick={e => { e.stopPropagation(); setReplyingTo(msg) }}
                         style={{ padding: '2px 6px', borderRadius: 12, border: '1.5px solid var(--border, #e0e0e0)', background: 'var(--card-bg, #fff)', cursor: 'pointer', fontSize: 11, color: 'var(--text3, #bbb)' }}
-                        title="Répondre">↩</button>
+                        title={T('reply')}>↩</button>
                     </div>
                     <p style={{ fontSize: 10, color: 'var(--text3, #bbb)', margin: '2px 0 0', textAlign: isMe ? 'right' : 'left' }}>
                       {new Date(msg.created_at).toLocaleTimeString(localeFor(lang), { hour: '2-digit', minute: '2-digit' })}
@@ -1115,7 +1127,7 @@ export default function TeamPage({ params }: { params: Promise<{ teamId: string 
           </div>
           {Object.keys(typingUsers).length > 0 && (
             <p style={{ padding: '2px 20px', margin: 0, fontSize: 11, fontStyle: 'italic', color: 'var(--text3, #999)' }}>
-              {Object.values(typingUsers).join(', ')} {Object.keys(typingUsers).length > 1 ? 'sont en train d\'écrire…' : 'est en train d\'écrire…'}
+              {Object.values(typingUsers).join(', ')} {Object.keys(typingUsers).length > 1 ? T('typingMany') : T('typingOne')}
             </p>
           )}
           {/* Réponse en cours */}
@@ -1125,7 +1137,7 @@ export default function TeamPage({ params }: { params: Promise<{ teamId: string 
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ fontSize: 11, fontWeight: 700, color: ACCENT, margin: 0 }}>{replyingTo.profiles?.display_name}</p>
                 <p style={{ fontSize: 12, color: 'var(--text3, #999)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {replyingTo.contenu || '🃏 Carte partagée'}
+                  {replyingTo.contenu || T('sharedCard')}
                 </p>
               </div>
               <button onClick={() => setReplyingTo(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#e74c3c', fontWeight: 700 }}>✕</button>

@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { currentLocale } from '@/lib/uiLocale'
 
 // Étiquette de prix verticale « à couture », suspendue par une ficelle au haut de la carte (styles : .price-tag dans da.css).
 // Sur ordinateur, elle se balance quand on passe la souris dessus : l'animation est jouée en entier une fois lancée
@@ -8,7 +9,7 @@ export default function PriceTag({ price, title }: { price: number; title?: stri
   const [play, setPlay] = useState(false)
   const eur = Math.floor(price)
   const cts = Math.round((price - eur) * 100)
-  const eurText = eur.toLocaleString('fr-FR')
+  const eurText = eur.toLocaleString(currentLocale())
   // L'étiquette s'élargit avec le montant (« 1 250 », « 3 500 000 ») autour de sa ficelle : on recule le point d'accroche
   // pour qu'elle ne déborde pas du bord gauche de la carte (largeur estimée en % de la carte, chiffre ≈ 5,4 %, espace ≈ 2,4 %).
   const digits = eurText.replace(/\D/g, '').length

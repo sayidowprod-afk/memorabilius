@@ -21,6 +21,24 @@ import CardScanner from '@/components/CardScanner'
 import CollectionTagSelect from '@/components/CollectionTagSelect'
 import { SELECTABLE_FORMATS, getFormat } from '@/lib/cardFormats'
 import { askConfirm } from '@/components/ConfirmHost'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  exAutoInPerson: ['Ex : auto in person, achetée 40€ le 12/03...', 'E.g.: auto in person, bought for €40 on 12/03...', 'Z. B.: Autogramm persönlich, für 40 € am 12.03. gekauft...', 'Ej.: autógrafo en persona, comprada por 40 € el 12/03...', 'Es.: autografo di persona, acquistata a 40 € il 12/03...'],
+  publiqueVisibleSurLa: ['Publique — visible sur la fiche de la carte. Cliquer pour rendre privée.', 'Public — visible on the card page. Click to make private.', 'Öffentlich – auf der Kartenseite sichtbar. Klicken, um privat zu machen.', 'Pública: visible en la ficha de la carta. Haz clic para hacerla privada.', 'Pubblica: visibile sulla scheda della carta. Clicca per renderla privata.'],
+  priveeVisibleSeulementPar: ['Privée — visible seulement par toi. Cliquer pour rendre publique.', 'Private — visible only to you. Click to make public.', 'Privat – nur für dich sichtbar. Klicken, um öffentlich zu machen.', 'Privada: solo visible para ti. Haz clic para hacerla pública.', 'Privata: visibile solo a te. Clicca per renderla pubblica.'],
+  publiqueVisibleSurLa2: ['🌍 Publique — visible sur la fiche de la carte.', '🌍 Public — visible on the card page.', '🌍 Öffentlich – auf der Kartenseite sichtbar.', '🌍 Pública: visible en la ficha de la carta.', '🌍 Pubblica: visibile sulla scheda della carta.'],
+  priveeVisibleSeulementPar2: ['🔒 Privée — visible seulement par toi.', '🔒 Private — visible only to you.', '🔒 Privat – nur für dich sichtbar.', '🔒 Privada: solo visible para ti.', '🔒 Privata: visibile solo a te.'],
+  erreurUpload: ['Erreur upload : ', 'Upload error: ', 'Fehler beim Hochladen: ', 'Error al subir: ', 'Errore di caricamento: '],
+  erreur: ['Erreur {v0}', 'Error {v0}', 'Fehler {v0}', 'Error {v0}', 'Errore {v0}'],
+  nonConnecte: ['Non connecté', 'Not signed in', 'Nicht angemeldet', 'No has iniciado sesión', 'Non connesso'],
+  connexionInstableLesModifications: ['Connexion instable : les modifications n’ont pas été enregistrées, réessaie dans un instant.', 'Unstable connection: the changes were not saved, try again in a moment.', 'Instabile Verbindung: Die Änderungen wurden nicht gespeichert, versuche es gleich noch einmal.', 'Conexión inestable: los cambios no se guardaron, inténtalo de nuevo en un momento.', 'Connessione instabile: le modifiche non sono state salvate, riprova tra un momento.'],
+  erreur2: ['Erreur : ', 'Error: ', 'Fehler: ', 'Error: ', 'Errore: '],
+  modificationGroupee: ['Modification groupée', 'Bulk edit', 'Sammelbearbeitung', 'Edición en grupo', 'Modifica multipla'],
+  ajoutezLes4Photos: ['Ajoutez les 4 photos (couvertures + intérieurs)', 'Add the 4 photos (covers + interiors)', 'Füge die 4 Fotos hinzu (Cover + Innenseiten)', 'Añade las 4 fotos (portadas + interiores)', 'Aggiungi le 4 foto (copertine + interni)'],
+  memeCarteEnPlusieurs: ['même carte en plusieurs exemplaires : une seule fiche', 'same card in several copies: a single entry', 'dieselbe Karte in mehreren Exemplaren: ein einziger Eintrag', 'la misma carta en varios ejemplares: una sola ficha', 'stessa carta in più esemplari: una sola scheda'],
+})
+type TFn = ReturnType<typeof useT>
 
 // Réduit une photo importée à ~1600px avant traitement (évite les crashs mémoire
 // mobile causés par les photos 12 Mpx décodées en plusieurs bitmaps pleine résolution).
@@ -91,13 +109,14 @@ function EyeIcon({ open }: { open: boolean }) {
 function NotesPersoField({ value, isPublic, onChange, onTogglePublic }: {
   value: string; isPublic: boolean; onChange: (v: string) => void; onTogglePublic: () => void
 }) {
+  const T = useT()
   return (
     <div>
       <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>Notes personnelles</label>
       <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
-        <input value={value} onChange={e => onChange(e.target.value)} placeholder="Ex : auto in person, achetée 40€ le 12/03..." style={{ flex: 1, minWidth: 0 }} />
+        <input value={value} onChange={e => onChange(e.target.value)} placeholder={T('exAutoInPerson')} style={{ flex: 1, minWidth: 0 }} />
         <button type="button" onClick={onTogglePublic}
-          title={isPublic ? 'Publique — visible sur la fiche de la carte. Cliquer pour rendre privée.' : 'Privée — visible seulement par toi. Cliquer pour rendre publique.'}
+          title={isPublic ? T('publiqueVisibleSurLa') : T('priveeVisibleSeulementPar')}
           style={{
             flexShrink: 0, width: 40, borderRadius: 8, border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -107,13 +126,14 @@ function NotesPersoField({ value, isPublic, onChange, onTogglePublic }: {
         </button>
       </div>
       <p style={{ fontSize: 11, color: '#999', marginTop: 4 }}>
-        {isPublic ? '🌍 Publique — visible sur la fiche de la carte.' : '🔒 Privée — visible seulement par toi.'}
+        {isPublic ? T('publiqueVisibleSurLa2') : T('priveeVisibleSeulementPar2')}
       </p>
     </div>
   )
 }
 
 export default function EditerCarte({ params }: { params: Promise<{ userId: string; id: string }> }) {
+  const T = useT()
   const { userId, id } = use(params)
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -365,7 +385,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
     const path = `cartes/${user.id}/${Date.now()}_${side}.jpg`
     const file = new File([blob], `${Date.now()}_${side}.jpg`, { type: 'image/jpeg' })
     const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, cacheControl: '31536000' })
-    if (error) { toast.error('Erreur upload : ' + error.message); setUploadingRecto(false); setUploadingVerso(false); setUploadingIL(false); setUploadingIR(false); return }
+    if (error) { toast.error(T('erreurUpload') + error.message); setUploadingRecto(false); setUploadingVerso(false); setUploadingIL(false); setUploadingIR(false); return }
 
     const { data } = supabase.storage.from('avatars').getPublicUrl(path)
     const url = data.publicUrl
@@ -413,7 +433,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
         body: JSON.stringify({ imageBase64: base64, mimeType: 'image/jpeg' }),
       })
       const card = await resp.json()
-      if (!resp.ok || card.error) { setScanError(card.error || `Erreur ${resp.status}`); return }
+      if (!resp.ok || card.error) { setScanError(card.error || T('erreur', { v0: resp.status })); return }
       setForm(f => ({
         ...f,
         nom:        (fillMissingOnly && f.nom)        ? f.nom        : card.nom        || f.nom,
@@ -436,7 +456,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
     setScanning(true); setScanError(null)
     try {
       const { data: { session: scanSession } } = await supabase.auth.getSession()
-      if (!scanSession) { setScanError('Non connecté'); return }
+      if (!scanSession) { setScanError(T('nonConnecte')); return }
 
       const toBase64 = (url: string): Promise<string> =>
         fetch(url).then(r => r.blob()).then(blob => new Promise<string>(res => {
@@ -469,7 +489,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
         body: JSON.stringify({ imageBase64: rectoBase64, imageBase64Verso: versoBase64, mimeType: 'image/jpeg', ebayHints }),
       })
       const card = await resp.json()
-      if (!resp.ok || card.error) { setScanError(card.error || `Erreur ${resp.status}`); return }
+      if (!resp.ok || card.error) { setScanError(card.error || T('erreur', { v0: resp.status })); return }
 
       setForm(f => ({
         ...f,
@@ -591,7 +611,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
     setSaving(true)
 
     const { user, unreachable } = await checkUser()
-    if (!user && unreachable) { toast.error('Connexion instable : les modifications n’ont pas été enregistrées, réessaie dans un instant.'); setSaving(false); return }
+    if (!user && unreachable) { toast.error(T('connexionInstableLesModifications')); setSaving(false); return }
     if (!user || user.id !== (await resolveRouteUserId(userId))) { router.push('/connexion'); return }
 
     const patchRow: Record<string, unknown> = {
@@ -626,7 +646,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
     let { error } = await supabase.from('cartes_manuelles').update(patchRow).eq('id', id).eq('user_id', user.id)
     if (error && /image_recto_thumb/.test(error.message)) { delete patchRow.image_recto_thumb; ({ error } = await supabase.from('cartes_manuelles').update(patchRow).eq('id', id).eq('user_id', user.id)) }
 
-    if (error) { toast.error('Erreur : ' + error.message); setSaving(false); return }
+    if (error) { toast.error(T('erreur2') + error.message); setSaving(false); return }
     // prix privé (ou valeur estimée d'une carte en vente) : valeur de la carte, visible par le propriétaire seul ; champ vidé = valeur retirée
     if (form.image_recto) {
       const amt = parsePrice(form.prix_vente)
@@ -703,7 +723,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
         <div style={{ background: '#003DA6', color: 'white', borderRadius: 12, padding: '12px 18px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: 160 }}>
             <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, opacity: 0.75, marginBottom: 2 }}>
-              Modification groupée
+              {T('modificationGroupee')}
             </div>
             <div style={{ fontWeight: 900, fontSize: 16 }}>
               Carte {queueCurrent} / {queueTotal}
@@ -755,7 +775,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
             }}>
             📖 BOOKLET
           </button>
-          {form.booklet && <span style={{ fontSize: 12, color: '#888' }}>Ajoutez les 4 photos (couvertures + intérieurs)</span>}
+          {form.booklet && <span style={{ fontSize: 12, color: '#888' }}>{T('ajoutezLes4Photos')}</span>}
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 24 }}>
@@ -979,7 +999,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
             <label htmlFor="qte" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888' }}>Exemplaires</label>
             <input id="qte" type="number" inputMode="numeric" min={1} max={999} value={form.quantite} onChange={e => setForm(f => ({ ...f, quantite: e.target.value }))}
               style={{ width: 80, padding: '8px 10px', borderRadius: 8, border: '1.5px solid #ddd', fontSize: 14 }} />
-            <span style={{ fontSize: 12, color: '#888' }}>même carte en plusieurs exemplaires : une seule fiche</span>
+            <span style={{ fontSize: 12, color: '#888' }}>{T('memeCarteEnPlusieurs')}</span>
           </div>
           <PriceFormField value={form.prix_vente} onChange={v => setForm(f => ({ ...f, prix_vente: v }))} isPublic={form.disponible_vente} onPublicChange={v => setForm(f => ({ ...f, disponible_vente: v }))} />
           {form.disponible_vente && (

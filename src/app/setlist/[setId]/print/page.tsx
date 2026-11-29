@@ -336,7 +336,7 @@ export default function SetPrintPage({ params }: { params: Promise<{ setId: stri
         ctx.fillText(set!.name, textX, topBottomPad + headerH * 0.44)
         ctx.fillStyle = '#666'
         ctx.font = `${9 * scale}px Arial, sans-serif`
-        const meta = `${SPORT_LABEL[set!.sport] || set!.sport}${set!.year ? ` · ${set!.year}` : ''}${set!.brand ? ` · ${set!.brand}` : ''} · ${set!.total_cards.toLocaleString()} cartes${userId ? ` · ${ownedCount} / ${entries.length} possédées` : ''}`
+        const meta = `${SPORT_LABEL[set!.sport] || set!.sport}${set!.year ? ` · ${set!.year}` : ''}${set!.brand ? ` · ${set!.brand}` : ''} · ${set!.total_cards.toLocaleString()} ${t('setlistdetail_cards')}${userId ? ` · ${ownedCount} / ${entries.length} ${t('setlistdetail_owned')}` : ''}`
         ctx.fillText(meta, textX, topBottomPad + headerH * 0.8)
         ctx.strokeStyle = '#111'
         ctx.lineWidth = 2 * scale

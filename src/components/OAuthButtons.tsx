@@ -1,4 +1,5 @@
 'use client'
+import { makeUseT } from '@/lib/i18nFeature'
 import { useEffect, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { supabase } from '@/lib/supabase'
@@ -67,7 +68,15 @@ interface OAuthButtonsProps {
   mode: 'connexion' | 'inscription'
 }
 
+const useT = makeUseT({
+  orSignIn: ['ou se connecter avec', 'or sign in with', 'oder anmelden mit', 'o inicia sesión con', 'oppure accedi con'],
+  orContinue: ['ou continuer avec', 'or continue with', 'oder weiter mit', 'o continúa con', 'oppure continua con'],
+  redirecting: ['Redirection…', 'Redirecting…', 'Weiterleitung…', 'Redirigiendo…', 'Reindirizzamento…'],
+  continueWith: ['Continuer avec {p}', 'Continue with {p}', 'Weiter mit {p}', 'Continuar con {p}', 'Continua con {p}'],
+})
+
 export default function OAuthButtons({ mode }: OAuthButtonsProps) {
+  const T = useT()
   const { dark } = useTheme()
   const isNative = useIsNative()
   const [loading, setLoading] = useState<Provider | null>(null)
@@ -142,7 +151,7 @@ export default function OAuthButtons({ mode }: OAuthButtonsProps) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '24px 0' }}>
         <div style={{ flex: 1, height: 1, background: dividerColor }} />
         <span style={{ fontSize: 12, color: dividerTxt, fontWeight: 600, whiteSpace: 'nowrap' }}>
-          {mode === 'connexion' ? 'ou se connecter avec' : 'ou continuer avec'}
+          {mode === 'connexion' ? T('orSignIn') : T('orContinue')}
         </span>
         <div style={{ flex: 1, height: 1, background: dividerColor }} />
       </div>
@@ -171,7 +180,7 @@ export default function OAuthButtons({ mode }: OAuthButtonsProps) {
               ? <span style={{ width: 18, height: 18, border: `2px solid ${p.color}`, borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'oauthSpin 0.7s linear infinite' }} />
               : p.logo
             }
-            {loading === p.id ? 'Redirection…' : `Continuer avec ${p.label}`}
+            {loading === p.id ? T('redirecting') : T('continueWith', { p: p.label })}
           </button>
         ))}
       </div>

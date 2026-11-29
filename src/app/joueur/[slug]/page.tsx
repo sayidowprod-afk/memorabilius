@@ -16,6 +16,7 @@ import PlayerRank from './PlayerRank'
 import PlayerSetsSection from './PlayerSetsSection'
 import PlayerChecklistSection from './PlayerChecklistSection'
 import LazySection from '@/components/LazySection'
+import Tr from '@/components/Tr'
 import ScrollTopButton from '@/components/ScrollTopButton'
 import Breadcrumb from '@/components/Breadcrumb'
 import { createServerClient } from '@/lib/supabaseServer'
@@ -878,7 +879,7 @@ export default async function JoueurPage({ params }: { params: Promise<{ slug: s
     return (
       <div style={{ maxWidth: 700, margin: '0 auto', padding: '80px 16px', textAlign: 'center', fontFamily: 'Inter, sans-serif' }}>
         <h1 style={{ fontSize: 28, fontWeight: 900, marginBottom: 12 }}>{stripDiacritics(playerName)}</h1>
-        <p style={{ color: '#999', fontSize: 15, marginBottom: 24 }}>Aucune carte trouvée pour ce joueur dans notre base.</p>
+        <p style={{ color: '#999', fontSize: 15, marginBottom: 24 }}><Tr t={['Aucune carte trouvée pour ce joueur dans notre base.', 'No card found for this player in our database.', 'Keine Karte für diesen Spieler in unserer Datenbank gefunden.', 'No se ha encontrado ninguna carta de este jugador en nuestra base.', 'Nessuna carta trovata per questo giocatore nel nostro database.']} /></p>
         <Link href="/setlist" style={{ color: '#003DA6', fontWeight: 700, textDecoration: 'none' }}>← Voir le Setlist</Link>
       </div>
     )
@@ -1107,7 +1108,7 @@ export default async function JoueurPage({ params }: { params: Promise<{ slug: s
           {topVariations.length > 0 && (
             <div style={{ marginBottom: 40 }}>
               <h2 style={{ fontSize: 13, fontWeight: 800, color: 'var(--jp-muted)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 12 }}>
-                Parallèles les plus collectés
+                <Tr t={['Parallèles les plus collectés', 'Most collected parallels', 'Meistgesammelte Parallels', 'Paralelas más coleccionadas', 'Parallele più collezionate']} />
               </h2>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {topVariations.map(([v, count]: [string, number]) => (
@@ -1136,7 +1137,7 @@ export default async function JoueurPage({ params }: { params: Promise<{ slug: s
           )}
 
           {/* Checklist personnelle */}
-          <LazySection id="checklist-joueur" title="Checklist" hint="cliquer pour ouvrir"><PlayerChecklistSection playerName={playerName} /></LazySection>
+          <LazySection id="checklist-joueur" title={['Checklist', 'Checklist', 'Checkliste', 'Checklist', 'Checklist']} hint={['cliquer pour ouvrir', 'click to open', 'zum Öffnen klicken', 'haz clic para abrir', 'clicca per aprire']}><PlayerChecklistSection playerName={playerName} /></LazySection>
           <ScrollTopButton />
 
           {/* Sets groupés par année -- pagine au defilement (voir PlayerSetsSection),

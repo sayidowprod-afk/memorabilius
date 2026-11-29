@@ -26,6 +26,58 @@ import RencontreTab from '@/components/RencontreTab'
 import OfferModal from '@/components/OfferModal'
 import PriceOffersTab from '@/components/PriceOffersTab'
 import { listDrafts, clearDraft, type TradeDraft } from '@/lib/tradeDrafts'
+import { makeUseT } from '@/lib/i18nFeature'
+import { currentLocale } from '@/lib/uiLocale'
+
+const useT = makeUseT({
+  myTrades: ['Mes échanges', 'My trades', 'Meine Tauschgeschäfte', 'Mis intercambios', 'I miei scambi'],
+  sBasket: ['Basket', 'Basketball', 'Basketball', 'Baloncesto', 'Basket'],
+  sFoot: ['Football', 'Soccer', 'Fußball', 'Fútbol', 'Calcio'],
+  sFootUs: ['Football US', 'US football', 'American Football', 'Fútbol americano', 'Football americano'],
+  relanceEnvoyee: ['Relance envoyée !', 'Reminder sent!', 'Erinnerung gesendet!', '¡Recordatorio enviado!', 'Promemoria inviato!'],
+  accepter: ['Accepter', 'Accept', 'Annehmen', 'Aceptar', 'Accetta'],
+  refuser: ['Refuser', 'Decline', 'Ablehnen', 'Rechazar', 'Rifiuta'],
+  annulerLOffre: ['Annuler l’offre', 'Cancel the offer', 'Angebot abbrechen', 'Cancelar la oferta', 'Annulla l’offerta'],
+  annonces: ['Annonces', 'Listings', 'Anzeigen', 'Anuncios', 'Annunci'],
+  analyseDesCollections: ['Analyse des collections…', 'Analyzing collections…', 'Sammlungen werden analysiert…', 'Analizando colecciones…', 'Analisi delle collezioni…'],
+  relancerLaRecherche: ['Relancer la recherche', 'Search again', 'Suche wiederholen', 'Repetir la búsqueda', 'Ripeti la ricerca'],
+  chercherLesMeilleursPartenaires: ['Chercher les meilleurs partenaires', 'Find the best partners', 'Beste Partner suchen', 'Buscar los mejores compañeros', 'Cerca i migliori partner'],
+  membresAnalyses: ['{v0} membres analysés', '{v0} members analyzed', '{v0} Mitglieder analysiert', '{v0} miembros analizados', '{v0} membri analizzati'],
+  parcourtLesCartesA: ['Parcourt les cartes à vendre / échanger de tous les membres pour trouver les meilleurs échanges avec toi.', 'Goes through the cards for sale / trade of all members to find the best trades for you.', 'Durchsucht die Verkaufs-/Tauschkarten aller Mitglieder, um die besten Tausche für dich zu finden.', 'Recorre las cartas en venta / intercambio de todos los miembros para encontrar los mejores intercambios para ti.', 'Scorre le carte in vendita / scambio di tutti i membri per trovare i migliori scambi per te.'],
+  laRechercheAEchoue: ['La recherche a échoué (ou trop de relances). Réessaie dans quelques minutes.', 'The search failed (or too many retries). Try again in a few minutes.', 'Die Suche ist fehlgeschlagen (oder zu viele Wiederholungen). Versuche es in ein paar Minuten erneut.', 'La búsqueda ha fallado (o demasiados reintentos). Inténtalo de nuevo en unos minutos.', 'La ricerca non è riuscita (o troppi tentativi). Riprova tra qualche minuto.'],
+  aucunEchangePossiblePour: ['Aucun échange possible pour l’instant. Ajoute des cartes à ta wishlist, ou marque des cartes « à vendre / échanger ».', 'No trade possible for now. Add cards to your wishlist, or mark cards “for sale / trade”.', 'Im Moment ist kein Tausch möglich. Füge Karten zu deiner Wunschliste hinzu oder markiere Karten als „zu verkaufen / tauschen“.', 'Ningún intercambio posible por ahora. Añade cartas a tu wishlist, o marca cartas como «en venta / intercambio».', 'Nessuno scambio possibile per ora. Aggiungi carte alla tua wishlist, oppure segna carte come «in vendita / scambio».'],
+  scoreDInteretDe: ['Score d’intérêt de l’échange (sur 100)', 'Trade interest score (out of 100)', 'Interessenwert des Tauschs (von 100)', 'Puntuación de interés del intercambio (sobre 100)', 'Punteggio di interesse dello scambio (su 100)'],
+  echangeParfait: ['⭐ Échange parfait', '⭐ Perfect trade', '⭐ Perfekter Tausch', '⭐ Intercambio perfecto', '⭐ Scambio perfetto'],
+  valeursEquilibrees: ['Valeurs équilibrées', 'Balanced values', 'Ausgeglichene Werte', 'Valores equilibrados', 'Valori equilibrati'],
+  dontAVendreEchanger: ['dont {v0} à vendre / échanger chez lui · {v1} chez toi', 'of which {v0} for sale / trade with them · {v1} with you', 'davon {v0} zum Verkauf / Tausch bei ihm · {v1} bei dir', 'de los cuales {v0} en venta / intercambio con él · {v1} contigo', 'di cui {v0} in vendita / scambio da lui · {v1} da te'],
+  ilAEtTu: ['Il a et tu cherches', 'They have and you want', 'Er hat, du suchst', 'Él tiene y tú buscas', 'Lui ha e tu cerchi'],
+  tuAsEtIl: ['Tu as et il cherche', 'You have and they want', 'Du hast, er sucht', 'Tú tienes y él busca', 'Tu hai e lui cerca'],
+  aVendreEchanger: ['À vendre / échanger', 'For sale / trade', 'Zu verkaufen / tauschen', 'En venta / intercambio', 'In vendita / scambio'],
+  equipe: ['Équipe', 'Team', 'Team', 'Equipo', 'Squadra'],
+  annee: ['Année', 'Year', 'Jahr', 'Año', 'Anno'],
+  moinsDeFiltres: ['Moins de filtres ▲', 'Fewer filters ▲', 'Weniger Filter ▲', 'Menos filtros ▲', 'Meno filtri ▲'],
+  annonces2: ['{v0} annonces', '{v0} listings', '{v0} Anzeigen', '{v0} anuncios', '{v0} annunci'],
+  offre: ['Offre', 'Offer', 'Angebot', 'Oferta', 'Offerta'],
+  recherche: ['Recherche', 'Wanted', 'Gesucht', 'Búsqueda', 'Ricerca'],
+  ceMembre: ['ce membre', 'this member', 'dieses Mitglied', 'este miembro', 'questo membro'],
+  brouillonsDOffres: ['📝 Brouillons d’offres', '📝 Offer drafts', '📝 Angebotsentwürfe', '📝 Borradores de ofertas', '📝 Bozze di offerte'],
+  supprimerLeBrouillon: ['Supprimer le brouillon', 'Delete the draft', 'Entwurf löschen', 'Eliminar el borrador', 'Elimina la bozza'],
+  offresDePrix: ['💶 Offres de prix', '💶 Price offers', '💶 Preisangebote', '💶 Ofertas de precio', '💶 Offerte di prezzo'],
+  tuOffres: ['Tu offres', 'You offer', 'Du bietest', 'Tú ofreces', 'Tu offri'],
+  aucune: ['Aucune', 'None', 'Keine', 'Ninguna', 'Nessuna'],
+  tuDemandes: ['Tu demandes', 'You ask for', 'Du suchst', 'Tú pides', 'Tu chiedi'],
+  echangeN: ['Échange n° {v0}', 'Trade no. {v0}', 'Tausch Nr. {v0}', 'Intercambio n.º {v0}', 'Scambio n. {v0}'],
+  relancePossibleDansJ: ['Relance possible dans {v0} j', 'Reminder possible in {v0} d', 'Erinnerung möglich in {v0} T.', 'Recordatorio posible en {v0} d', 'Sollecito possibile tra {v0} g'],
+  fermer: ['Fermer', 'Close', 'Schließen', 'Cerrar', 'Chiudi'],
+  rechercherSurEbay: ['🔍 Rechercher sur eBay →', '🔍 Search on eBay →', '🔍 Bei eBay suchen →', '🔍 Buscar en eBay →', '🔍 Cerca su eBay →'],
+  envoyerUnMessage: ['💬 Envoyer un message', '💬 Send a message', '💬 Nachricht senden', '💬 Enviar un mensaje', '💬 Invia un messaggio'],
+  voirDansMaGalerie: ['🖼️ Voir dans ma galerie', '🖼️ View in my gallery', '🖼️ In meiner Galerie ansehen', '🖼️ Ver en mi galería', '🖼️ Vedi nella mia galleria'],
+  retirerDeLaVente: ['✕ Retirer de la vente', '✕ Remove from sale', '✕ Aus dem Verkauf nehmen', '✕ Retirar de la venta', '✕ Togli dalla vendita'],
+  modifierLAnnonce: ['✏️ Modifier l\'annonce', '✏️ Edit the listing', '✏️ Anzeige bearbeiten', '✏️ Modificar el anuncio', '✏️ Modifica l’annuncio'],
+  supprimer: ['Supprimer', 'Delete', 'Löschen', 'Eliminar', 'Elimina'],
+  supprimerLAnnonce: ['🗑️ Supprimer l\'annonce', '🗑️ Delete the listing', '🗑️ Anzeige löschen', '🗑️ Eliminar el anuncio', '🗑️ Elimina l’annuncio'],
+})
+type TFn = ReturnType<typeof useT>
 
 const Viewer3D = dynamic(() => import('@/components/Viewer3D'), { ssr: false })
 
@@ -43,6 +95,7 @@ const toViewerCard = (m: any) => ({
 
 // ── Image zoom (forum annonces) ───────────────────────────────────────────────
 function ImageZoom({ src, alt }: { src: string; alt: string }) {
+  const T = useT()
   const { t } = useLang()
   const [zoomed, setZoomed] = useState(false)
   const [pos, setPos] = useState({ x: 50, y: 50 })
@@ -91,6 +144,7 @@ function CardThumb({ card }: { card: any }) {
 
 // ── Composant principal ───────────────────────────────────────────────────────
 export default function Trades() {
+  const T = useT()
   const router = useRouter()
   const searchParams = useSearchParams()
   const { t, lang } = useLang()
@@ -393,14 +447,14 @@ export default function Trades() {
       if (!session) return
       const res = await fetch(`/api/trades/${tradeId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ action: 'nudge' }) })
       const json = await res.json().catch(() => ({}))
-      if (res.ok) toast.success('Relance envoyée !')
+      if (res.ok) toast.success(T('relanceEnvoyee'))
       else toast.error(json.error || t('trades_offer_action_error'))
     } catch { toast.error(t('trades_offer_action_error')) }
     finally { await loadTradeOffers(); setActing(null) }
   }
 
   const actOnOffer = async (tradeId: string, action: 'accept' | 'refuse' | 'cancel') => {
-    if (!(await askConfirm(t(OFFER_CONFIRM_KEY[action]), { danger: action !== 'accept', confirmLabel: action === 'accept' ? 'Accepter' : action === 'refuse' ? 'Refuser' : 'Annuler l’offre' }))) return
+    if (!(await askConfirm(t(OFFER_CONFIRM_KEY[action]), { danger: action !== 'accept', confirmLabel: action === 'accept' ? T('accepter') : action === 'refuse' ? T('refuser') : T('annulerLOffre') }))) return
     setActing(tradeId + action)
     const { data: { session } } = await supabase.auth.getSession()
     if (!session) { setActing(null); return }
@@ -570,11 +624,11 @@ export default function Trades() {
       {/* Tabs principaux */}
       <div className="tr-tabs">
         {([
-          { key: 'annonces', label: 'Annonces' },
+          { key: 'annonces', label: T('annonces') },
           { key: 'matches', label: `${t('trades_for_you')}${matches && matches.length > 0 ? ` (${matches.length})` : ''}` },
           { key: 'swipe', label: 'Swipe' },
           { key: 'rencontre', label: 'Rencontre' },
-          { key: 'echanges', label: `Mes échanges${pendingOffers.length > 0 ? ` (${pendingOffers.length})` : ''}` },
+          { key: 'echanges', label: `${T('myTrades')}${pendingOffers.length > 0 ? ` (${pendingOffers.length})` : ''}` },
         ] as const).map(tab => (
           <button key={tab.key} onClick={() => setMainTab(tab.key)} className={mainTab === tab.key ? 'on' : ''}>{tab.label}</button>
         ))}
@@ -592,39 +646,39 @@ export default function Trades() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <button onClick={() => searchPartners(partners !== null)} disabled={partnersState === 'loading'}
                 style={{ background: '#f39c12', color: '#1a1200', border: 'none', borderRadius: 10, padding: '10px 18px', fontWeight: 900, fontSize: 13, cursor: partnersState === 'loading' ? 'wait' : 'pointer' }}>
-                🔍 {partnersState === 'loading' ? 'Analyse des collections…' : partners ? 'Relancer la recherche' : 'Chercher les meilleurs partenaires'}
+                🔍 {partnersState === 'loading' ? T('analyseDesCollections') : partners ? T('relancerLaRecherche') : T('chercherLesMeilleursPartenaires')}
               </button>
               <span style={{ fontSize: 12, color: 'var(--text3, #888)' }}>
-                {partners ? `${partners.scanned} membres analysés` : 'Parcourt les cartes à vendre / échanger de tous les membres pour trouver les meilleurs échanges avec toi.'}
+                {partners ? T('membresAnalyses', { v0: partners.scanned }) : T('parcourtLesCartesA')}
               </span>
             </div>
-            {partnersState === 'error' && <p style={{ color: '#d6293e', fontSize: 13, margin: '10px 0 0' }}>La recherche a échoué (ou trop de relances). Réessaie dans quelques minutes.</p>}
-            {partners && partners.list.length === 0 && <p style={{ fontSize: 13, margin: '10px 0 0' }}>Aucun échange possible pour l’instant. Ajoute des cartes à ta wishlist, ou marque des cartes « à vendre / échanger ».</p>}
+            {partnersState === 'error' && <p style={{ color: '#d6293e', fontSize: 13, margin: '10px 0 0' }}>{T('laRechercheAEchoue')}</p>}
+            {partners && partners.list.length === 0 && <p style={{ fontSize: 13, margin: '10px 0 0' }}>{T('aucunEchangePossiblePour')}</p>}
             {partners && partners.list.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
                 {partners.list.map((m: any) => (
                   <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', border: '1px solid var(--border, #eee)', borderRadius: 12, padding: 10 }}>
-                    <div title="Score d’intérêt de l’échange (sur 100)" style={{ width: 52, height: 52, border: '3px solid #f39c12', display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: 20, color: '#b9770e', flex: 'none' }}>{m.score}</div>
+                    <div title={T('scoreDInteretDe')} style={{ width: 52, height: 52, border: '3px solid #f39c12', display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: 20, color: '#b9770e', flex: 'none' }}>{m.score}</div>
                     <img loading="lazy" src={m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}&background=003DA6&color=fff`} style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} alt="" />
                     <div style={{ flex: 1, minWidth: 160 }}>
                       <Link href={`/galerie/${m.id}`} style={{ fontWeight: 800, color: 'inherit', textDecoration: 'none' }}>{m.name}</Link>
-                      {m.perfect && <span style={{ marginLeft: 8, background: '#f39c12', color: '#fff', fontSize: 10, fontWeight: 900, padding: '2px 8px', borderRadius: 20 }}>⭐ Échange parfait</span>}
-                      {m.balanced && <span style={{ marginLeft: 6, background: '#1e9e57', color: '#fff', fontSize: 10, fontWeight: 900, padding: '2px 8px', borderRadius: 20 }}>Valeurs équilibrées</span>}
+                      {m.perfect && <span style={{ marginLeft: 8, background: '#f39c12', color: '#fff', fontSize: 10, fontWeight: 900, padding: '2px 8px', borderRadius: 20 }}>{T('echangeParfait')}</span>}
+                      {m.balanced && <span style={{ marginLeft: 6, background: '#1e9e57', color: '#fff', fontSize: 10, fontWeight: 900, padding: '2px 8px', borderRadius: 20 }}>{T('valeursEquilibrees')}</span>}
                       <div style={{ fontSize: 12, color: 'var(--text3, #888)', marginTop: 2 }}>
                         Il a {m.theyHave.length} carte{m.theyHave.length > 1 ? 's' : ''} que tu cherches{m.theyHaveValue > 0 ? ` (≈ ${Math.round(m.theyHaveValue)} €)` : ''} · tu en as {m.theyWantFromMe.length} qu’il cherche{m.theyWantValue > 0 ? ` (≈ ${Math.round(m.theyWantValue)} €)` : ''}
                       </div>
                       {(m.theyHaveForTrade > 0 || m.theyWantForTrade > 0) && (
                         <div style={{ fontSize: 11, color: '#1e9e57', fontWeight: 700, marginTop: 2 }}>
                           <span style={{ display: 'inline-block', background: '#1e9e57', color: '#fff', borderRadius: '50%', width: 13, height: 13, textAlign: 'center', fontSize: 8, lineHeight: '13px', marginRight: 4 }}>€</span>
-                          dont {m.theyHaveForTrade} à vendre / échanger chez lui · {m.theyWantForTrade} chez toi
+                          {T('dontAVendreEchanger', { v0: m.theyHaveForTrade, v1: m.theyWantForTrade })}
                         </div>
                       )}
                     </div>
                     {/* Les cartes concernées : de chaque côté, les 8 premières (touche une carte pour la voir dans la galerie du membre) */}
                     <div style={{ flexBasis: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
                       {[
-                        { title: 'Il a et tu cherches', cards: m.theyHave, owner: m.id },
-                        { title: 'Tu as et il cherche', cards: m.theyWantFromMe, owner: null },
+                        { title: T('ilAEtTu'), cards: m.theyHave, owner: m.id },
+                        { title: T('tuAsEtIl'), cards: m.theyWantFromMe, owner: null },
                       ].map(col => col.cards.length > 0 && (
                         <div key={col.title}>
                           <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', color: 'var(--text3, #888)', marginBottom: 6 }}>{col.title}</div>
@@ -634,7 +688,7 @@ export default function Trades() {
                                 <>
                                   <div style={{ position: 'relative', aspectRatio: '2.5/3.5', overflow: 'hidden', background: 'var(--bg3, #f4f4f4)' }}>
                                     {c.image_recto && <img loading="lazy" src={c.image_recto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
-                                    {c.disponible_vente && <span title="À vendre / échanger" style={{ position: 'absolute', right: 2, bottom: 2, background: '#1e9e57', color: '#fff', fontSize: 8, fontWeight: 900, width: 14, height: 14, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 1.5px #fff' }}>€</span>}
+                                    {c.disponible_vente && <span title={T('aVendreEchanger')} style={{ position: 'absolute', right: 2, bottom: 2, background: '#1e9e57', color: '#fff', fontSize: 8, fontWeight: 900, width: 14, height: 14, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 1.5px #fff' }}>€</span>}
                                   </div>
                                   <div style={{ fontSize: 10, fontWeight: 700, marginTop: 3, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nom}</div>
                                   <div style={{ fontSize: 9, color: 'var(--text3, #888)', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{(c.jeu ? [c.collection, c.etat, c.langue, c.edition] : [c.annee, c.collection || c.marque]).filter(Boolean).join(' · ')}</div>
@@ -784,7 +838,7 @@ export default function Trades() {
                 <h4>{t('trades_sport_label')}</h4>
                 <div className="tr-pills">
                   {Object.entries(SPORTS).map(([key, emoji]) => {
-                    const labels: Record<string, string> = { basket: 'Basket', foot: 'Football', football_us: 'Football US', baseball: 'Baseball', hockey: 'Hockey', pokemon: 'Pokémon', tcg: 'TCG' }
+                    const labels: Record<string, string> = { basket: T('sBasket'), foot: T('sFoot'), football_us: T('sFootUs'), baseball: 'Baseball', hockey: 'Hockey', pokemon: 'Pokémon', tcg: 'TCG' }
                     return (
                       <button key={key} onClick={() => { setFSport(fSport === key ? '' : key); setSportBounceKey(key); setTimeout(() => setSportBounceKey(k => k === key ? null : k), 400) }} title={labels[key]} className={`tr-pill${fSport === key ? ' on' : ''}`}>
                         <span className={sportBounceKey === key ? 'sport-emoji-bounce' : undefined}>{emoji}</span>
@@ -802,11 +856,11 @@ export default function Trades() {
                 </div>
               </div>
               <div className="tr-grp tr-o-team">
-                <h4>Équipe</h4>
+                <h4>{T('equipe')}</h4>
                 <input value={fEquipe} onChange={e => setFEquipe(e.target.value)} placeholder={t('trades_filter_team_placeholder')} className="tr-inp" />
               </div>
               <div className="tr-grp tr-o-year tr-fold">
-                <h4>Année</h4>
+                <h4>{T('annee')}</h4>
                 <input value={fAnnee} onChange={e => setFAnnee(e.target.value)} placeholder={t('trades_filter_year_placeholder')} className="tr-inp" />
               </div>
               <div className="tr-grp tr-o-sort tr-fold">
@@ -818,12 +872,12 @@ export default function Trades() {
                 </select>
               </div>
               <Link href="/trades/nouveau" className="tr-post tr-o-post tr-fold">{t('trades_post')}</Link>
-              <button type="button" className="tr-filter-toggle tr-o-toggle" onClick={() => setRailOpen(o => !o)} aria-expanded={railOpen}>{railOpen ? 'Moins de filtres ▲' : `Plus de filtres${((fTags.rc ? 1 : 0) + (fTags.auto ? 1 : 0) + (fTags.patch ? 1 : 0) + (fTags.num ? 1 : 0) + (filter !== 'tous' ? 1 : 0) + (showFavoritesOnly ? 1 : 0) + (fSport ? 1 : 0) + (fAnnee ? 1 : 0)) > 0 ? ` · ${(fTags.rc ? 1 : 0) + (fTags.auto ? 1 : 0) + (fTags.patch ? 1 : 0) + (fTags.num ? 1 : 0) + (filter !== 'tous' ? 1 : 0) + (showFavoritesOnly ? 1 : 0) + (fSport ? 1 : 0) + (fAnnee ? 1 : 0)}` : ''} ▼`}</button>
+              <button type="button" className="tr-filter-toggle tr-o-toggle" onClick={() => setRailOpen(o => !o)} aria-expanded={railOpen}>{railOpen ? T('moinsDeFiltres') : `Plus de filtres${((fTags.rc ? 1 : 0) + (fTags.auto ? 1 : 0) + (fTags.patch ? 1 : 0) + (fTags.num ? 1 : 0) + (filter !== 'tous' ? 1 : 0) + (showFavoritesOnly ? 1 : 0) + (fSport ? 1 : 0) + (fAnnee ? 1 : 0)) > 0 ? ` · ${(fTags.rc ? 1 : 0) + (fTags.auto ? 1 : 0) + (fTags.patch ? 1 : 0) + (fTags.num ? 1 : 0) + (filter !== 'tous' ? 1 : 0) + (showFavoritesOnly ? 1 : 0) + (fSport ? 1 : 0) + (fAnnee ? 1 : 0)}` : ''} ▼`}</button>
             </aside>
             <div className="tr-main">
               {/* Bandeau de tags (comme dans la galerie) + choix de l'affichage */}
               <div className="tr-tagbar">
-                <span className="tr-count">{filteredForum.length} annonces</span>
+                <span className="tr-count">{T('annonces2', { v0: filteredForum.length })}</span>
               </div>
           {loadingForum ? (
             <div className="trades-forum-grid">
@@ -847,7 +901,7 @@ export default function Trades() {
                   const isSale = (trade as any)._source === 'galerie'
                   const price = isSale && (trade as any).prix_vente != null ? Number((trade as any).prix_vente) : null
                   const kind = isSale ? 'galerie' : trade.type === 'offre' ? 'offre' : 'recherche'
-                  const kindLabel = isSale ? 'Vente/Trade' : trade.type === 'offre' ? 'Offre' : 'Recherche'
+                  const kindLabel = isSale ? 'Vente/Trade' : trade.type === 'offre' ? T('offre') : T('recherche')
                   const canOffer = price != null && userId && (trade as any).user_id && (trade as any).user_id !== userId
                   return (
                     <div key={trade.id} className={`tr-card tfc tk`} data-kind={kind} onClick={() => { setPopup(trade); setPopupShowVerso(false) }}>
@@ -872,9 +926,9 @@ export default function Trades() {
                         <div className="tr-seller">
                           <img loading="lazy" src={trade.profiles?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(trade.profiles?.display_name || 'U')}&background=003DA6&color=fff`} alt="" />
                           <span>{trade.profiles?.display_name}</span>
-                          {price != null && <b className="tr-price">{price.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} €</b>}
+                          {price != null && <b className="tr-price">{price.toLocaleString(currentLocale(), { maximumFractionDigits: 2 })} €</b>}
                           {canOffer && (
-                            <button type="button" className="tr-offer" onClick={e => { e.stopPropagation(); setOfferFor({ sellerId: (trade as any).user_id, name: trade.profiles?.display_name || 'ce membre', cardId: String((trade as any).id) }) }}>Offre</button>
+                            <button type="button" className="tr-offer" onClick={e => { e.stopPropagation(); setOfferFor({ sellerId: (trade as any).user_id, name: trade.profiles?.display_name || T('ceMembre'), cardId: String((trade as any).id) }) }}>{T('offre')}</button>
                           )}
                         </div>
                       </div>
@@ -901,12 +955,12 @@ export default function Trades() {
         <div style={{ maxWidth: 640, margin: '0 auto' }}>
           {drafts.length > 0 && (
             <div style={{ marginBottom: 16, border: '1.5px dashed var(--border, #ccc)', borderRadius: 12, padding: 12 }}>
-              <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', color: 'var(--text2, #888)', marginBottom: 8 }}>📝 Brouillons d’offres</div>
+              <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', color: 'var(--text2, #888)', marginBottom: 8 }}>{T('brouillonsDOffres')}</div>
               {drafts.map(d => (
                 <div key={d.userId} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0' }}>
                   <span style={{ flex: 1, fontSize: 13, fontWeight: 700 }}>{d.name} <span style={{ fontWeight: 400, color: 'var(--text3, #888)' }}>· {d.myIds.length}↔{d.targetIds.length}</span></span>
                   <button onClick={() => setTradeModal({ userId: d.userId, name: d.name, targetIds: [], myIds: [] })} style={{ border: 'none', borderRadius: 8, padding: '6px 12px', background: '#003DA6', color: 'white', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Reprendre</button>
-                  <button onClick={() => { clearDraft(d.userId); setDrafts(listDrafts()) }} aria-label="Supprimer le brouillon" style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 16, color: 'var(--text3, #999)' }}>×</button>
+                  <button onClick={() => { clearDraft(d.userId); setDrafts(listDrafts()) }} aria-label={T('supprimerLeBrouillon')} style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 16, color: 'var(--text3, #999)' }}>×</button>
                 </div>
               ))}
             </div>
@@ -919,7 +973,7 @@ export default function Trades() {
                 background: offerTab === sub ? '#003DA6' : 'var(--bg3, #f0f0f0)',
                 color: offerTab === sub ? '#fff' : 'var(--text2, #555)',
               }}>
-                {sub === 'pending' ? `${t('trades_in_progress')} (${pendingOffers.length})` : sub === 'history' ? `Historique (${historyOffers.length})` : '💶 Offres de prix'}
+                {sub === 'pending' ? `${t('trades_in_progress')} (${pendingOffers.length})` : sub === 'history' ? `Historique (${historyOffers.length})` : T('offresDePrix')}
               </button>
             ))}
           </div>
@@ -972,7 +1026,7 @@ export default function Trades() {
                     {/* Cartes */}
                     <div className="tt-row" style={{ marginBottom: 12 }}>
                       <div className="tt-side">
-                        <div style={{ fontSize: 11, color: 'var(--text3, #888)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Tu offres</div>
+                        <div style={{ fontSize: 11, color: 'var(--text3, #888)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>{T('tuOffres')}</div>
                         <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                           {myCards.map((c: any, i: number) => {
                             const q = [c.nom || c.card_nom, c.annee, c.marque, c.rc ? 'RC' : '', c.auto ? 'auto' : '', c.patch ? 'patch' : ''].filter(Boolean).join(' ')
@@ -983,13 +1037,13 @@ export default function Trades() {
                               </div>
                             )
                           })}
-                          {myCards.length === 0 && <span style={{ color: 'var(--text3, #bbb)', fontSize: 13 }}>Aucune</span>}
+                          {myCards.length === 0 && <span style={{ color: 'var(--text3, #bbb)', fontSize: 13 }}>{T('aucune')}</span>}
                         </div>
                         {myCards.length > 0 && <div style={{ fontSize: 11, color: 'var(--text3, #888)', marginTop: 4 }}>{myCards.map((c: any) => c.nom || c.card_nom || '').filter(Boolean).join(', ')}</div>}
                       </div>
                       <div title={t('trades_swap_title')} className="tt-mid"><span>⇄</span></div>
                       <div className="tt-side">
-                        <div style={{ fontSize: 11, color: 'var(--text3, #888)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Tu demandes</div>
+                        <div style={{ fontSize: 11, color: 'var(--text3, #888)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>{T('tuDemandes')}</div>
                         <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                           {theirCards.map((c: any, i: number) => {
                             const q = [c.nom || c.card_nom, c.annee, c.marque, c.rc ? 'RC' : '', c.auto ? 'auto' : '', c.patch ? 'patch' : ''].filter(Boolean).join(' ')
@@ -1000,11 +1054,11 @@ export default function Trades() {
                               </div>
                             )
                           })}
-                          {theirCards.length === 0 && <span style={{ color: 'var(--text3, #bbb)', fontSize: 13 }}>Aucune</span>}
+                          {theirCards.length === 0 && <span style={{ color: 'var(--text3, #bbb)', fontSize: 13 }}>{T('aucune')}</span>}
                         </div>
                         {theirCards.length > 0 && <div style={{ fontSize: 11, color: 'var(--text3, #888)', marginTop: 4 }}>{theirCards.map((c: any) => c.nom || c.card_nom || '').filter(Boolean).join(', ')}</div>}
                       </div>
-                      <div className="tt-stub">Échange n° {String(trade.id).slice(-4).toUpperCase()}</div>
+                      <div className="tt-stub">{T('echangeN', { v0: String(trade.id).slice(-4).toUpperCase() })}</div>
                     </div>
 
                     {/* Valeur estimee des deux cotes (cartes de galerie ayant une valeur) */}
@@ -1065,7 +1119,7 @@ export default function Trades() {
                             {acting === trade.id + 'nudge' ? '…' : '👋 Relancer'}
                           </button>
                         ) : (
-                          <span style={{ alignSelf: 'center', fontSize: 12, color: 'var(--text3, #888)' }}>Relance possible dans {daysLeft} j</span>
+                          <span style={{ alignSelf: 'center', fontSize: 12, color: 'var(--text3, #888)' }}>{T('relancePossibleDansJ', { v0: daysLeft })}</span>
                         )
                       })()}
                       {trade.status === 'pending' && isSender && (
@@ -1198,7 +1252,7 @@ export default function Trades() {
                   <span style={{ width: 20, height: 20, borderRadius: '50%', background: 'rgba(255,255,255,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11 }}>
                     {popup._source === 'galerie' ? '🏷️' : popup.type === 'offre' ? '📤' : '📥'}
                   </span>
-                  {popup._source === 'galerie' ? 'Vente/Trade' : popup.type === 'offre' ? 'Offre' : 'Recherche'}
+                  {popup._source === 'galerie' ? 'Vente/Trade' : popup.type === 'offre' ? T('offre') : T('recherche')}
                 </div>
                 {popup._source === 'galerie' && popup.image_verso && (
                   // Bas-gauche : les 3 autres coins sont pris (badge type en
@@ -1211,7 +1265,7 @@ export default function Trades() {
                     element du panneau d'infos en dessous -- position plus
                     conventionnelle pour un bouton fermer de modale (coin
                     haut-droite), et evite qu'elle pousse le titre vers le bas. */}
-                <button onClick={() => setPopup(null)} aria-label="Fermer" className="tp-close" style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(0,0,0,0.6)', color: 'white', border: 'none', width: 32, height: 32, borderRadius: '50%', fontSize: 18, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
+                <button onClick={() => setPopup(null)} aria-label={T('fermer')} className="tp-close" style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(0,0,0,0.6)', color: 'white', border: 'none', width: 32, height: 32, borderRadius: '50%', fontSize: 18, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
               </div>
               <div className="trade-popup-info tp-info" style={{ padding: 24, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14, flex: 1 }}>
                 <h2 className="tp-title" style={{ fontWeight: 900, fontSize: 22, margin: 0 }}>{popup.titre}</h2>
@@ -1237,7 +1291,7 @@ export default function Trades() {
                   return q ? (
                     <a href={`https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent(q)}`} target="_blank" rel="noopener noreferrer" className="tp-ebay"
                       style={{ display: 'block', background: '#f0f5ff', borderRadius: 10, padding: '10px 14px', fontSize: 13, fontWeight: 700, color: '#0064d2', textDecoration: 'none' }}>
-                      🔍 Rechercher sur eBay →
+                      {T('rechercherSurEbay')}
                     </a>
                   ) : null
                 })()}
@@ -1303,7 +1357,7 @@ export default function Trades() {
                       background: '#003DA6', color: 'white', padding: '12px',
                       borderRadius: 10, fontWeight: 700, fontSize: 14, textAlign: 'center', textDecoration: 'none',
                     }}>
-                      💬 Envoyer un message
+                      {T('envoyerUnMessage')}
                     </Link>
                   )}
                   {userId === popup.user_id && popup._source === 'galerie' && (
@@ -1312,10 +1366,10 @@ export default function Trades() {
                         background: 'var(--bg3, #f0f0f0)', color: 'var(--text, #333)', padding: '12px',
                         borderRadius: 10, fontWeight: 700, fontSize: 14, textAlign: 'center', textDecoration: 'none',
                       }}>
-                        🖼️ Voir dans ma galerie
+                        {T('voirDansMaGalerie')}
                       </Link>
                       <button onClick={() => removeSale(popup.id)} style={{ background: '#fff5f5', color: '#e67e22', padding: '12px', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
-                        ✕ Retirer de la vente
+                        {T('retirerDeLaVente')}
                       </button>
                     </div>
                   )}
@@ -1325,18 +1379,18 @@ export default function Trades() {
                         background: 'var(--bg3, #f0f0f0)', color: 'var(--text, #333)', padding: '12px',
                         borderRadius: 10, fontWeight: 700, fontSize: 14, textAlign: 'center', textDecoration: 'none',
                       }}>
-                        ✏️ Modifier l'annonce
+                        {T('modifierLAnnonce')}
                       </Link>
                       <button onClick={() => closeTrade(popup.id)} style={{ background: '#fff5f5', color: '#e67e22', padding: '12px', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
                         ✓ Marquer comme conclu
                       </button>
                       <button onClick={async () => {
-                        if (!(await askConfirm(t('trades_delete_confirm'), { danger: true, confirmLabel: 'Supprimer' }))) return
+                        if (!(await askConfirm(t('trades_delete_confirm'), { danger: true, confirmLabel: T('supprimer') }))) return
                         await supabase.from('trades').delete().eq('id', popup.id)
                         setTrades(prev => prev.filter(t => t.id !== popup.id))
                         setPopup(null)
                       }} style={{ background: '#fff5f5', color: '#e74c3c', padding: '12px', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
-                        🗑️ Supprimer l'annonce
+                        {T('supprimerLAnnonce')}
                       </button>
                     </div>
                   )}

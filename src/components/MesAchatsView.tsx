@@ -5,8 +5,137 @@ import { ActivityLog, Clock, DetailsPanel, EXTRA_CSS, Lightbox, MesAchatsSkeleto
 import { groupOrders, orderTotals } from '@/lib/achatsOrders'
 import DataTable, { type Col } from '@/components/DataTable'
 import { askConfirm } from '@/components/ConfirmHost'
-import { findMatch, indexCartes, matchesQuery, rappels, statutOf, STATUT_COLOR, STATUT_LABEL, trackingUrl, type CarteLite, type Statut } from '@/lib/achatsUi'
+import { findMatch, indexCartes, matchesQuery, rappels, statutOf, STATUT_COLOR, statutLabel, trackingUrl, type CarteLite, type Statut } from '@/lib/achatsUi'
 import type { AlertPrefs } from '@/lib/achatsAlertPrefs'
+import { makeUseT } from '@/lib/i18nFeature'
+import { useLang } from '@/lib/LangContext'
+import { currentLocale } from '@/lib/uiLocale'
+
+const useT = makeUseT({
+  agoNever: ['jamais', 'never', 'nie', 'nunca', 'mai'],
+  agoNow: ['à l’instant', 'just now', 'gerade eben', 'ahora mismo', 'proprio ora'],
+  agoMin: ['il y a {m} min', '{m} min ago', 'vor {m} Min.', 'hace {m} min', '{m} min fa'],
+  agoH: ['il y a {h} h', '{h} h ago', 'vor {h} Std.', 'hace {h} h', '{h} h fa'],
+  agoD: ['il y a {d} j', '{d} d ago', 'vor {d} T.', 'hace {d} d', '{d} g fa'],
+  purchase1: ['Achat', 'Purchase', 'Kauf', 'Compra', 'Acquisto'],
+  articleP: ['Article {v0}', 'Item {v0}', 'Artikel {v0}', 'Artículo {v0}', 'Articolo {v0}'],
+  sellerColon: ['Vendeur : {v0}', 'Seller: {v0}', 'Verkäufer: {v0}', 'Vendedor: {v0}', 'Venditore: {v0}'],
+  estimated: ['Estimé', 'Estimated', 'Geschätzt', 'Estimado', 'Stimato'],
+  stepBought: ['Acheté', 'Bought', 'Gekauft', 'Comprado', 'Acquistato'],
+  stepPaid: ['Payé', 'Paid', 'Bezahlt', 'Pagado', 'Pagato'],
+  stepReceived: ['Reçu', 'Received', 'Erhalten', 'Recibido', 'Ricevuto'],
+  ebayLine: ['eBay · {v0} · mis à jour {v1}', 'eBay · {v0} · updated {v1}', 'eBay · {v0} · aktualisiert {v1}', 'eBay · {v0} · actualizado {v1}', 'eBay · {v0} · aggiornato {v1}'],
+  linkedAccount: ['compte relié', 'linked account', 'verknüpftes Konto', 'cuenta vinculada', 'account collegato'],
+  auctionOngoing: ['enchère en cours', 'auction in progress', 'laufende Auktion', 'subasta en curso', 'asta in corso'],
+  auctionsOngoing: ['enchères en cours', 'auctions in progress', 'laufende Auktionen', 'subastas en curso', 'aste in corso'],
+  orderImported: ['commande importée', 'order imported', 'Bestellung importiert', 'pedido importado', 'ordine importato'],
+  ordersImported: ['commandes importées', 'orders imported', 'Bestellungen importiert', 'pedidos importados', 'ordini importati'],
+  searchEverywhere: ['Rechercher partout : carte, joueur, vendeur, étiquette, note…', 'Search everywhere: card, player, seller, tag, note…', 'Überall suchen: Karte, Spieler, Verkäufer, Tag, Notiz…', 'Buscar en todo: carta, jugador, vendedor, etiqueta, nota…', 'Cerca ovunque: carta, giocatore, venditore, etichetta, nota…'],
+  searchAria: ['Rechercher dans mes achats, enchères et articles suivis', 'Search my purchases, auctions and followed items', 'In meinen Käufen, Auktionen und beobachteten Artikeln suchen', 'Buscar en mis compras, subastas y artículos seguidos', 'Cerca nei miei acquisti, aste e articoli seguiti'],
+  searchCount: ['{a} achat(s) · {b} enchère(s) · {c} article(s) suivi(s)', '{a} purchase(s) · {b} auction(s) · {c} followed item(s)', '{a} Käufe · {b} Auktionen · {c} beobachtete Artikel', '{a} compra(s) · {b} subasta(s) · {c} artículo(s) seguido(s)', '{a} acquisti · {b} aste · {c} articoli seguiti'],
+  bids1: ['{v0} enchère', '{v0} bid', '{v0} Gebot', '{v0} puja', '{v0} offerta'],
+  bidsN: ['{v0} enchères', '{v0} bids', '{v0} Gebote', '{v0} pujas', '{v0} offerte'],
+  limitLine: ['{v0} % de ta limite ({v1})', '{v0}% of your limit ({v1})', '{v0} % deines Limits ({v1})', '{v0} % de tu límite ({v1})', '{v0}% del tuo limite ({v1})'],
+  limitWarn: [' · attention', ' · careful', ' · Vorsicht', ' · atención', ' · attenzione'],
+  limitReached: [' · limite atteinte', ' · limit reached', ' · Limit erreicht', ' · límite alcanzado', ' · limite raggiunto'],
+  setLimit: ['Fixer ma limite (alerte à 90 %)', 'Set my limit (alert at 90%)', 'Mein Limit festlegen (Warnung bei 90 %)', 'Fijar mi límite (alerta al 90 %)', 'Imposta il mio limite (avviso al 90%)'],
+  exAmount300: ['Ex. 300', 'E.g. 300', 'z. B. 300', 'Ej. 300', 'Es. 300'],
+  exAmount250: ['Ex. 250', 'E.g. 250', 'z. B. 250', 'Ej. 250', 'Es. 250'],
+  alertBelow: ['🔔 M’alerter sous un prix', '🔔 Alert me below a price', '🔔 Bei einem Preis darunter benachrichtigen', '🔔 Avisarme por debajo de un precio', '🔔 Avvisami sotto un prezzo'],
+  noMatchQ: ['Aucun achat ne correspond à « {v0} ».', 'No purchase matches “{v0}”.', 'Kein Kauf passt zu „{v0}“.', 'Ninguna compra coincide con «{v0}».', 'Nessun acquisto corrisponde a «{v0}».'],
+  noMatchFilters: ['Aucun achat ne correspond à ces filtres.', 'No purchase matches these filters.', 'Kein Kauf passt zu diesen Filtern.', 'Ninguna compra coincide con estos filtros.', 'Nessun acquisto corrisponde a questi filtri.'],
+  bulkActions: ['Actions groupées', 'Bulk actions', 'Sammelaktionen', 'Acciones en lote', 'Azioni di gruppo'],
+  selected1: ['{v0} sélectionné', '{v0} selected', '{v0} ausgewählt', '{v0} seleccionado', '{v0} selezionato'],
+  selectedN: ['{v0} sélectionnés', '{v0} selected', '{v0} ausgewählt', '{v0} seleccionados', '{v0} selezionati'],
+  tagPh: ['# étiquette', '# tag', '# Tag', '# etiqueta', '# etichetta'],
+  tagAria: ['Étiquette à ajouter', 'Tag to add', 'Hinzuzufügendes Tag', 'Etiqueta que añadir', 'Etichetta da aggiungere'],
+  eraseAll: ['Tout effacer', 'Erase everything', 'Alles löschen', 'Borrarlo todo', 'Cancella tutto'],
+  modifier: ['{v0} : {v1} · modifier', '{v0}: {v1} · edit', '{v0}: {v1} · ändern', '{v0}: {v1} · editar', '{v0}: {v1} · modifica'],
+  montantInvalide: ['Montant invalide', 'Invalid amount', 'Ungültiger Betrag', 'Importe no válido', 'Importo non valido'],
+  commandeDeArticles: ['Commande de {v0} articles', 'Order of {v0} items', 'Bestellung mit {v0} Artikeln', 'Pedido de {v0} artículos', 'Ordine di {v0} articoli'],
+  statut: ['Statut', 'Status', 'Status', 'Estado', 'Stato'],
+  vendeur: ['Vendeur', 'Seller', 'Verkäufer', 'Vendedor', 'Venditore'],
+  total: ['Total', 'Total', 'Gesamt', 'Total', 'Totale'],
+  commandeDeArticles2: ['commande de {v0} articles', 'order of {v0} items', 'Bestellung mit {v0} Artikeln', 'pedido de {v0} artículos', 'ordine di {v0} articoli'],
+  achat: ['Achat : {v0}', 'Purchase: {v0}', 'Kauf: {v0}', 'Compra: {v0}', 'Acquisto: {v0}'],
+  paye: ['Payé : {v0}', 'Paid: {v0}', 'Bezahlt: {v0}', 'Pagado: {v0}', 'Pagato: {v0}'],
+  expedie: ['Expédié : {v0}', 'Shipped: {v0}', 'Versendet: {v0}', 'Enviado: {v0}', 'Spedito: {v0}'],
+  recu: ['Reçu : {v0}', 'Received: {v0}', 'Erhalten: {v0}', 'Recibido: {v0}', 'Ricevuto: {v0}'],
+  cartesAjouteesATa: ['Cartes ajoutées à ta collection.', 'Cards added to your collection.', 'Karten zu deiner Sammlung hinzugefügt.', 'Cartas añadidas a tu colección.', 'Carte aggiunte alla tua collezione.'],
+  carteAjouteeATa: ['Carte ajoutée à ta collection.', 'Card added to your collection.', 'Karte zu deiner Sammlung hinzugefügt.', 'Carta añadida a tu colección.', 'Carta aggiunta alla tua collezione.'],
+  peutEtreDejaDans: ['⚠ Peut-être déjà dans ta collection :', '⚠ Possibly already in your collection:', '⚠ Möglicherweise schon in deiner Sammlung:', '⚠ Quizá ya esté en tu colección:', '⚠ Forse già nella tua collezione:'],
+  dansTaWishlist: ['♥ Dans ta wishlist : {v0}', '♥ In your wishlist: {v0}', '♥ In deiner Wunschliste: {v0}', '♥ En tu wishlist: {v0}', '♥ Nella tua wishlist: {v0}'],
+  ouvrir: ['Ouvrir', 'Open', 'Öffnen', 'Abrir', 'Apri'],
+  voirLAnnonce: ['Voir l’annonce', 'View the listing', 'Anzeige ansehen', 'Ver el anuncio', 'Vedi l’annuncio'],
+  suivreLeColis: ['Suivre le colis', 'Track the parcel', 'Paket verfolgen', 'Seguir el paquete', 'Segui il pacco'],
+  marqueCommeRecu: ['Marqué comme reçu.', 'Marked as received.', 'Als erhalten markiert.', 'Marcado como recibido.', 'Segnato come ricevuto.'],
+  marquerRecu: ['Marquer reçu', 'Mark received', 'Als erhalten markieren', 'Marcar como recibido', 'Segna come ricevuto'],
+  maCollection: ['+ Ma collection ({v0})', '+ My collection ({v0})', '+ Meine Sammlung ({v0})', '+ Mi colección ({v0})', '+ La mia collezione ({v0})'],
+  maCollection2: ['+ Ma collection', '+ My collection', '+ Meine Sammlung', '+ Mi colección', '+ La mia collezione'],
+  fermer: ['Fermer', 'Close', 'Schließen', 'Cerrar', 'Chiudi'],
+  details: ['Détails', 'Details', 'Details', 'Detalles', 'Dettagli'],
+  supprimerCetAchatVinted: ['Supprimer cet achat Vinted ?', 'Delete this Vinted purchase?', 'Diesen Vinted-Kauf löschen?', '¿Eliminar esta compra de Vinted?', 'Eliminare questo acquisto Vinted?'],
+  supprimer: ['Supprimer', 'Delete', 'Löschen', 'Eliminar', 'Elimina'],
+  dontDePortUne: ['dont {v0} de port (une seule fois)', 'of which {v0} shipping (once)', 'davon {v0} Versand (einmalig)', 'de los cuales {v0} de envío (una sola vez)', 'di cui {v0} di spedizione (una sola volta)'],
+  remiseDeLotSur: ['Remise de lot : −{v0} sur le prix des annonces', 'Bundle discount: −{v0} off the listing prices', 'Bundle-Rabatt: −{v0} auf die Anzeigenpreise', 'Descuento por lote: −{v0} sobre el precio de los anuncios', 'Sconto lotto: −{v0} sul prezzo degli annunci'],
+  dontDouaneTaxesFrais: ['dont douane / taxes / frais : {v0}', 'of which customs / taxes / fees: {v0}', 'davon Zoll / Steuern / Gebühren: {v0}', 'de los cuales aduana / impuestos / gastos: {v0}', 'di cui dogana / tasse / spese: {v0}'],
+  dePort: [' + {v0} de port', ' + {v0} shipping', ' + {v0} Versand', ' + {v0} de envío', ' + {v0} di spedizione'],
+  acheteLe: [' · acheté le {v0}', ' · bought on {v0}', ' · gekauft am {v0}', ' · comprado el {v0}', ' · acquistato il {v0}'],
+  etAutres: ['… et {v0} autres', '… and {v0} more', '… und {v0} weitere', '… y {v0} más', '… e altri {v0}'],
+  expedie2: ['Expédié', 'Shipped', 'Versendet', 'Enviado', 'Spedito'],
+  enAttenteDExpedition: ['En attente d’expédition', 'Awaiting shipment', 'Wartet auf Versand', 'En espera de envío', 'In attesa di spedizione'],
+  expedition: ['Expédition', 'Shipping', 'Versand', 'Envío', 'Spedizione'],
+  colisArrive: ['colis arrivé', 'parcel arrived', 'Paket angekommen', 'paquete llegado', 'pacco arrivato'],
+  colis: ['Colis', 'Parcel', 'Paket', 'Paquete', 'Pacco'],
+  numeroDeSuiviCopie: ['Numéro de suivi copié.', 'Tracking number copied.', 'Sendungsnummer kopiert.', 'Número de seguimiento copiado.', 'Numero di tracciamento copiato.'],
+  copier: ['Copier', 'Copy', 'Kopieren', 'Copiar', 'Copia'],
+  mesAchats: ['Mes achats', 'My purchases', 'Meine Käufe', 'Mis compras', 'I miei acquisti'],
+  achatVinted: ['+ Achat Vinted', '+ Vinted purchase', '+ Vinted-Kauf', '+ Compra de Vinted', '+ Acquisto Vinted'],
+  actualiserEbay: ['Actualiser eBay', 'Refresh eBay', 'eBay aktualisieren', 'Actualizar eBay', 'Aggiorna eBay'],
+  deconnecterEbay: ['Déconnecter eBay', 'Disconnect eBay', 'eBay trennen', 'Desconectar eBay', 'Disconnetti eBay'],
+  taConnexionAEbay: ['Ta connexion à eBay a expiré. Reconnecte ton compte pour reprendre la mise à jour.', 'Your eBay connection has expired. Reconnect your account to resume updating.', 'Deine eBay-Verbindung ist abgelaufen. Verbinde dein Konto erneut, um die Aktualisierung fortzusetzen.', 'Tu conexión con eBay ha caducado. Vuelve a conectar tu cuenta para reanudar la actualización.', 'La tua connessione a eBay è scaduta. Ricollega il tuo account per riprendere l’aggiornamento.'],
+  derniereActualisation: ['Dernière actualisation : {v0}', 'Last refresh: {v0}', 'Letzte Aktualisierung: {v0}', 'Última actualización: {v0}', 'Ultimo aggiornamento: {v0}'],
+  retrouveToutCeQue: ['Retrouve tout ce que tu achètes sur eBay', 'Find everything you buy on eBay', 'Finde alles, was du bei eBay kaufst', 'Encuentra todo lo que compras en eBay', 'Trova tutto ciò che acquisti su eBay'],
+  relieTonCompteEbay: ['Relie ton compte eBay : tes enchères en cours, tes achats et les articles que tu suis arrivent ici tout seuls, avec les photos, le suivi des commandes et des alertes avant la fin d’une enchère.', 'Link your eBay account: your ongoing auctions, your purchases and the items you follow arrive here on their own, with photos, order tracking and alerts before an auction ends.', 'Verbinde dein eBay-Konto: Deine laufenden Auktionen, deine Käufe und die Artikel, die du beobachtest, erscheinen hier von selbst, mit Fotos, Bestellverfolgung und Benachrichtigungen vor dem Ende einer Auktion.', 'Vincula tu cuenta de eBay: tus subastas en curso, tus compras y los artículos que sigues llegan aquí solos, con fotos, seguimiento de pedidos y alertas antes del final de una subasta.', 'Collega il tuo account eBay: le tue aste in corso, i tuoi acquisti e gli articoli che segui arrivano qui da soli, con foto, tracciamento degli ordini e avvisi prima della fine di un’asta.'],
+  redirectionVersEbay: ['Redirection vers eBay…', 'Redirecting to eBay…', 'Weiterleitung zu eBay…', 'Redirigiendo a eBay…', 'Reindirizzamento a eBay…'],
+  connecterMonCompteEbay: ['Connecter mon compte eBay', 'Connect my eBay account', 'Mein eBay-Konto verbinden', 'Conectar mi cuenta de eBay', 'Collega il mio account eBay'],
+  tuTeConnectesDirectement: ['Tu te connectes directement chez eBay : on ne voit jamais ton mot de passe.', 'You connect directly on eBay: we never see your password.', 'Du meldest dich direkt bei eBay an: Wir sehen dein Passwort nie.', 'Te conectas directamente en eBay: nunca vemos tu contraseña.', 'Ti colleghi direttamente su eBay: non vediamo mai la tua password.'],
+  lectureSeuleMemorabiliusNe: ['Lecture seule : Memorabilius ne place aucune enchère et n’achète rien à ta place.', 'Read-only: Memorabilius places no bids and buys nothing for you.', 'Nur Lesezugriff: Memorabilius gibt keine Gebote ab und kauft nichts für dich.', 'Solo lectura: Memorabilius no hace ninguna puja ni compra nada por ti.', 'Sola lettura: Memorabilius non fa nessuna offerta e non acquista nulla al posto tuo.'],
+  tuPeuxTeDeconnecter: ['Tu peux te déconnecter et effacer tes données à tout moment.', 'You can disconnect and erase your data at any time.', 'Du kannst die Verbindung jederzeit trennen und deine Daten löschen.', 'Puedes desconectarte y borrar tus datos en cualquier momento.', 'Puoi scollegarti e cancellare i tuoi dati in qualsiasi momento.'],
+  depensesCeMoisCi: ['dépensés ce mois-ci', 'spent this month', 'diesen Monat ausgegeben', 'gastado este mes', 'speso questo mese'],
+  aSurveiller: ['À surveiller', 'To watch', 'Im Blick behalten', 'A vigilar', 'Da tenere d’occhio'],
+  voir: ['Voir', 'View', 'Ansehen', 'Ver', 'Vedi'],
+  encheresEnCours: ['Enchères en cours', 'Ongoing auctions', 'Laufende Auktionen', 'Subastas en curso', 'Aste in corso'],
+  enTete: ['En tête', 'Leading', 'Führend', 'En cabeza', 'In testa'],
+  surencheri: ['Surenchéri', 'Outbid', 'Überboten', 'Superado', 'Superata'],
+  achats: ['Achats', 'Purchases', 'Käufe', 'Compras', 'Acquisti'],
+  cartes: ['▦ Cartes', '▦ Cards', '▦ Karten', '▦ Cartas', '▦ Carte'],
+  terminer: ['Terminer', 'Done', 'Fertig', 'Terminar', 'Fine'],
+  selectionner: ['Sélectionner', 'Select', 'Auswählen', 'Seleccionar', 'Seleziona'],
+  aucunAchatPourL: ['Aucun achat pour l’instant', 'No purchases yet', 'Noch keine Käufe', 'Aún no hay compras', 'Ancora nessun acquisto'],
+  ebayNeDonneQue: ['eBay ne donne que les 60 derniers jours à la première connexion : l’historique se construit ensuite au fil du temps. Tu peux aussi ajouter un achat Vinted.', 'eBay only provides the last 60 days on the first connection: the history then builds up over time. You can also add a Vinted purchase.', 'eBay liefert bei der ersten Verbindung nur die letzten 60 Tage: Der Verlauf baut sich danach mit der Zeit auf. Du kannst auch einen Vinted-Kauf hinzufügen.', 'eBay solo da los últimos 60 días en la primera conexión: el historial se va construyendo con el tiempo. También puedes añadir una compra de Vinted.', 'eBay fornisce solo gli ultimi 60 giorni alla prima connessione: la cronologia si costruisce poi nel tempo. Puoi anche aggiungere un acquisto Vinted.'],
+  connecteEbayPourImporter: ['Connecte eBay pour importer tes achats automatiquement, ou ajoute un achat Vinted depuis une capture.', 'Connect eBay to import your purchases automatically, or add a Vinted purchase from a screenshot.', 'Verbinde eBay, um deine Käufe automatisch zu importieren, oder füge einen Vinted-Kauf per Screenshot hinzu.', 'Conecta eBay para importar tus compras automáticamente, o añade una compra de Vinted desde una captura.', 'Collega eBay per importare automaticamente i tuoi acquisti, oppure aggiungi un acquisto Vinted da uno screenshot.'],
+  connecterEbay: ['Connecter eBay', 'Connect eBay', 'eBay verbinden', 'Conectar eBay', 'Collega eBay'],
+  tout: ['Tout', 'All', 'Alle', 'Todo', 'Tutto'],
+  aRecevoir: ['À recevoir', 'To receive', 'Zu erhalten', 'Por recibir', 'Da ricevere'],
+  aPayer: ['À payer', 'To pay', 'Zu bezahlen', 'Por pagar', 'Da pagare'],
+  terminees: ['Terminées', 'Completed', 'Abgeschlossen', 'Finalizadas', 'Completati'],
+  toutesSources: ['Toutes sources', 'All sources', 'Alle Quellen', 'Todas las fuentes', 'Tutte le fonti'],
+  trier: ['Trier', 'Sort', 'Sortieren', 'Ordenar', 'Ordina'],
+  dateRecent: ['Date (récent)', 'Date (recent)', 'Datum (neueste)', 'Fecha (reciente)', 'Data (recente)'],
+  prixDecroissant: ['Prix décroissant', 'Price descending', 'Preis absteigend', 'Precio descendente', 'Prezzo decrescente'],
+  sousTonSeuil: ['Sous ton seuil', 'Below your threshold', 'Unter deiner Schwelle', 'Por debajo de tu umbral', 'Sotto la tua soglia'],
+  journalDActivite: ['Journal d’activité', 'Activity log', 'Aktivitätsprotokoll', 'Registro de actividad', 'Registro attività'],
+  toutSelectionner: ['Tout sélectionner', 'Select all', 'Alle auswählen', 'Seleccionar todo', 'Seleziona tutto'],
+  etiquetteAjoutee: ['Étiquette ajoutée.', 'Tag added.', 'Tag hinzugefügt.', 'Etiqueta añadida.', 'Etichetta aggiunta.'],
+  etiqueter: ['Étiqueter', 'Tag', 'Taggen', 'Etiquetar', 'Etichetta'],
+  maCollection3: ['→ Ma collection', '→ My collection', '→ Meine Sammlung', '→ Mi colección', '→ La mia collezione'],
+  annuler: ['Annuler', 'Cancel', 'Abbrechen', 'Cancelar', 'Annulla'],
+  deconnecterEbay2: ['Déconnecter eBay ?', 'Disconnect eBay?', 'eBay trennen?', '¿Desconectar eBay?', 'Disconnettere eBay?'],
+  memorabiliusNAuraPlus: ['Memorabilius n’aura plus accès à ton compte eBay. Tu peux garder l’historique de tes achats ou tout effacer.', 'Memorabilius will no longer have access to your eBay account. You can keep your purchase history or erase everything.', 'Memorabilius hat dann keinen Zugriff mehr auf dein eBay-Konto. Du kannst deinen Kaufverlauf behalten oder alles löschen.', 'Memorabilius ya no tendrá acceso a tu cuenta de eBay. Puedes conservar el historial de tus compras o borrarlo todo.', 'Memorabilius non avrà più accesso al tuo account eBay. Puoi conservare la cronologia dei tuoi acquisti o cancellare tutto.'],
+  deconnecterGarderLHistorique: ['Déconnecter, garder l’historique', 'Disconnect, keep history', 'Trennen, Verlauf behalten', 'Desconectar y conservar el historial', 'Disconnetti, conserva la cronologia'],
+})
+type TFn = ReturnType<typeof useT>
 
 // Affichage de « Mes achats » (sans logique réseau) : utilisé par /mes-achats et par la page de démonstration locale.
 export type Conn = { statut: 'en_attente' | 'connecte' | 'expire'; ebay_user_id: string | null; derniere_synchro_at: string | null; derniere_erreur: string | null }
@@ -23,7 +152,7 @@ export type Row = {
 }
 
 const money = (v: number | null, devise: string | null) =>
-  v === null ? '—' : v.toLocaleString('fr-FR', { style: 'currency', currency: devise && devise.length === 3 ? devise : 'EUR' })
+  v === null ? '—' : v.toLocaleString(currentLocale(), { style: 'currency', currency: devise && devise.length === 3 ? devise : 'EUR' })
 // Taux : euros pour 1 unité de la devise (ex. USD -> 0.92). Sans taux connu, on garde le prix d'origine.
 export type Rates = Record<string, number> | null
 const toEur = (v: number, devise: string | null, rates: Rates): number | null =>
@@ -38,16 +167,16 @@ function fmt(v: number | null, devise: string | null, rates: Rates): { main: str
 const annonceUrl = (r: Row, tld: string) => (r.item_id ? `https://www.ebay.${tld}/itm/${r.item_id}` : r.lien)
 const commandeUrl = (r: Row, tld: string) =>
   r.item_id && r.transaction_id ? `https://www.ebay.${tld}/vod/FetchOrderDetails?itemid=${r.item_id}&transid=${r.transaction_id}` : r.lien_commande
-const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '')
-const ago = (iso: string | null, now: number) => {
-  if (!iso) return 'jamais'
+const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' }) : '')
+const ago = (iso: string | null, now: number, T: TFn) => {
+  if (!iso) return T('agoNever')
   const m = Math.floor((now - new Date(iso).getTime()) / 60000)
-  if (m < 1) return 'à l’instant'
-  if (m < 60) return `il y a ${m} min`
+  if (m < 1) return T('agoNow')
+  if (m < 60) return T('agoMin', { m })
   const h = Math.floor(m / 60)
-  return h < 24 ? `il y a ${h} h` : `il y a ${Math.floor(h / 24)} j`
+  return h < 24 ? T('agoH', { h }) : T('agoD', { d: Math.floor(h / 24) })
 }
-const clip = (t: string | null, n = 60) => (t && t.length > n ? t.slice(0, n - 1) + '…' : t || 'Achat')
+const clip = (t: string | null, n = 60, T: TFn) => (t && t.length > n ? t.slice(0, n - 1) + '…' : t || T('purchase1'))
 
 function Photo({ r, onZoom }: { r: Row; onZoom?: () => void }) {
   const [src, setSrc] = useState(r.photo_url || r.photo_mini)
@@ -62,7 +191,7 @@ function SrcTag({ r }: { r: Row }) {
   const v = r.source === 'vinted'
   return <span className={`ma-src ${v ? 'vi' : 'eb'}`}>{v ? 'Vinted' : 'eBay'}</span>
 }
-const StatutTag = ({ s }: { s: Statut }) => <span className="ma-tag" style={{ background: STATUT_COLOR[s] }}>{STATUT_LABEL[s]}</span>
+const StatutTag = ({ s }: { s: Statut }) => <span className="ma-tag" style={{ background: STATUT_COLOR[s] }}>{statutLabel(s)}</span>
 
 function Step({ done, label, sub }: { done: boolean; label: string; sub?: string }) {
   return (
@@ -75,13 +204,14 @@ function Step({ done, label, sub }: { done: boolean; label: string; sub?: string
 
 // Petit champ « montant » replié : limite perso d'une enchère, seuil d'alerte d'un article suivi.
 function InlineAmount({ label, current, placeholder, onSave }: { label: string; current: number | null; placeholder: string; onSave: (v: number | null) => Promise<string | null> }) {
+  const T = useT()
   const [open, setOpen] = useState(false)
   const [v, setV] = useState('')
   const [err, setErr] = useState<string | null>(null)
-  if (!open) return <button type="button" className="ma-linkbtn" onClick={() => { setV(current !== null ? String(current) : ''); setErr(null); setOpen(true) }}>{current !== null ? `${label} : ${money(current, 'EUR')} · modifier` : label}</button>
+  if (!open) return <button type="button" className="ma-linkbtn" onClick={() => { setV(current !== null ? String(current) : ''); setErr(null); setOpen(true) }}>{current !== null ? T('modifier', { v0: label, v1: money(current, 'EUR') }) : label}</button>
   const save = async () => {
     const n = v.trim() === '' ? null : Number(v.replace(',', '.'))
-    if (n !== null && (!Number.isFinite(n) || n < 0)) { setErr('Montant invalide'); return }
+    if (n !== null && (!Number.isFinite(n) || n < 0)) { setErr(T('montantInvalide')); return }
     const e = await onSave(n)
     if (e) setErr(e); else setOpen(false)
   }
@@ -136,6 +266,8 @@ export default function MesAchatsView({
   budgets = NO_BUDGETS, onSaveBudgets, onAddVinted, onDeleteVinted, userId, cartes = [], wishlist = [], notifs = [], prefs, onSavePrefs,
   onPatch, onAddTags, onCollection, onCompare, loading = false,
 }: MesAchatsViewProps) {
+  const T = useT()
+  const { lang } = useLang()
   const connected = conn?.statut === 'connecte'
   const hasData = connected || rows.length > 0
   const P = (v: number | null, d: string | null) => fmt(v, d, rates)
@@ -191,10 +323,10 @@ export default function MesAchatsView({
 
   const achatsCols: Col<Row[]>[] = [
     { key: 'date', label: 'Date', sort: g => g[0].achete_at || null, render: g => (g[0].achete_at ? day(g[0].achete_at) : '—') },
-    { key: 'titre', label: 'Article', sort: g => (g[0].titre || '').toLowerCase(), render: g => <span>{g.length > 1 ? `Commande de ${g.length} articles` : (g[0].titre || '—')} <small style={{ opacity: .7 }}>· {g[0].source === 'vinted' ? 'Vinted' : 'eBay'}</small></span> },
-    { key: 'statut', label: 'Statut', sort: g => STATUT_LABEL[statutOfRow(g[0])], render: g => STATUT_LABEL[statutOfRow(g[0])] },
-    { key: 'vendeur', label: 'Vendeur', sort: g => (g[0].vendeur || '').toLowerCase() || null, render: g => g[0].vendeur || '—' },
-    { key: 'total', label: 'Total', align: 'right', sort: g => gAmount(g), render: g => money(gAmount(g), 'EUR'), total: rows => money(rows.reduce((a, g) => a + gAmount(g), 0), 'EUR') },
+    { key: 'titre', label: 'Article', sort: g => (g[0].titre || '').toLowerCase(), render: g => <span>{g.length > 1 ? T('commandeDeArticles', { v0: g.length }) : (g[0].titre || '—')} <small style={{ opacity: .7 }}>· {g[0].source === 'vinted' ? 'Vinted' : 'eBay'}</small></span> },
+    { key: 'statut', label: T('statut'), sort: g => statutLabel(statutOfRow(g[0])), render: g => statutLabel(statutOfRow(g[0])) },
+    { key: 'vendeur', label: T('vendeur'), sort: g => (g[0].vendeur || '').toLowerCase() || null, render: g => g[0].vendeur || '—' },
+    { key: 'total', label: T('total'), align: 'right', sort: g => gAmount(g), render: g => money(gAmount(g), 'EUR'), total: rows => money(rows.reduce((a, g) => a + gAmount(g), 0), 'EUR') },
   ]
 
   // doublons avec la collection et correspondances avec la wishlist (recherche par mots, sans réseau)
@@ -213,17 +345,17 @@ export default function MesAchatsView({
     return m
   }, [rows, wIdx])
 
-  const reminders = useMemo(() => rappels(rows, now), [rows, now])
+  const reminders = useMemo(() => rappels(rows, now), [rows, now, lang])
 
   // journal d'activité : événements des commandes + alertes reçues
   const events = ((): LogEvent[] => {
     const ev: LogEvent[] = []
     for (const g of groupOrders(achatsAll)) {
-      const r = g[0], t = g.length > 1 ? `commande de ${g.length} articles` : clip(r.titre, 50)
-      if (r.achete_at) ev.push({ t: new Date(r.achete_at).getTime(), icon: '🛒', texte: `Achat : ${t}` })
-      if (r.paye_at && r.paye_at !== r.achete_at && Math.abs(new Date(r.paye_at).getTime() - new Date(r.achete_at || r.paye_at).getTime()) > 60000) ev.push({ t: new Date(r.paye_at).getTime(), icon: '💳', texte: `Payé : ${t}` })
-      if (r.expedie_at) ev.push({ t: new Date(r.expedie_at).getTime(), icon: '📦', texte: `Expédié : ${t}` })
-      if (r.recu_at) ev.push({ t: new Date(r.recu_at).getTime(), icon: '🏠', texte: `Reçu : ${t}` })
+      const r = g[0], t = g.length > 1 ? T('commandeDeArticles2', { v0: g.length }) : clip(r.titre, 50, T)
+      if (r.achete_at) ev.push({ t: new Date(r.achete_at).getTime(), icon: '🛒', texte: T('achat', { v0: t }) })
+      if (r.paye_at && r.paye_at !== r.achete_at && Math.abs(new Date(r.paye_at).getTime() - new Date(r.achete_at || r.paye_at).getTime()) > 60000) ev.push({ t: new Date(r.paye_at).getTime(), icon: '💳', texte: T('paye', { v0: t }) })
+      if (r.expedie_at) ev.push({ t: new Date(r.expedie_at).getTime(), icon: '📦', texte: T('expedie', { v0: t }) })
+      if (r.recu_at) ev.push({ t: new Date(r.recu_at).getTime(), icon: '🏠', texte: T('recu', { v0: t }) })
     }
     for (const n of notifs) {
       const m = n.message
@@ -237,7 +369,7 @@ export default function MesAchatsView({
     try { const err = await fn(); setNote(err ? { text: err, ko: true } : { text: ok }) } finally { setWorking(null) }
   }
   const patch = (ids: string[], p: Record<string, unknown>) => (onPatch ? onPatch(ids, p) : Promise.resolve<string | null>('Indisponible.'))
-  const addToCollection = (ids: string[]) => { if (onCollection) run('col-' + ids[0], () => onCollection(ids), ids.length > 1 ? 'Cartes ajoutées à ta collection.' : 'Carte ajoutée à ta collection.') }
+  const addToCollection = (ids: string[]) => { if (onCollection) run('col-' + ids[0], () => onCollection(ids), ids.length > 1 ? T('cartesAjouteesATa') : T('carteAjouteeATa')) }
 
   const openLb = (list: Row[], start: number) => {
     const items = list.map(r => ({ src: r.photo_url || r.photo_mini || '', title: r.titre || '' })).filter(i => i.src)
@@ -262,8 +394,8 @@ export default function MesAchatsView({
     const d = dups.get(r.id), w = wishes.get(r.id)
     return (
       <>
-        {d && userId && <div className={`ma-note ${tone}`}>⚠ Peut-être déjà dans ta collection : <a href={`/galerie/${userId}/editer/${d.id}`}>{d.nom}{d.annee ? ` (${d.annee})` : ''}</a></div>}
-        {w && <div className="ma-note wish">♥ Dans ta wishlist : {w.nom}</div>}
+        {d && userId && <div className={`ma-note ${tone}`}>{T('peutEtreDejaDans')} <a href={`/galerie/${userId}/editer/${d.id}`}>{d.nom}{d.annee ? ` (${d.annee})` : ''}</a></div>}
+        {w && <div className="ma-note wish">{T('dansTaWishlist', { v0: w.nom })}</div>}
       </>
     )
   }
@@ -278,22 +410,22 @@ export default function MesAchatsView({
     const gn = gain(g)
     const inColl = g.filter(x => x.carte_id).length
     const price = P(multi ? t!.total : (r.total_paye ?? r.prix), r.devise)
-    const title = multi ? `Commande de ${g.length} articles` : r.titre
+    const title = multi ? T('commandeDeArticles', { v0: g.length }) : r.titre
     const track = r.suivi_numero ? trackingUrl(r.transporteur || null, r.suivi_numero) : null
     const orderLink = commandeUrl(r, tld)
     // aussi en « préparation » : le vendeur n'a pas toujours déclaré l'expédition sur eBay alors que le colis est bien arrivé
     const canReceive = (s === 'transit' || s === 'preparation') && !!onPatch
     const links = (
       <>
-        {!multi && annonceUrl(r, tld) && <a href={annonceUrl(r, tld)!} target="_blank" rel="noopener noreferrer">{vue === 'liste' ? 'Ouvrir' : 'Voir l’annonce'}</a>}
+        {!multi && annonceUrl(r, tld) && <a href={annonceUrl(r, tld)!} target="_blank" rel="noopener noreferrer">{vue === 'liste' ? T('ouvrir') : T('voirLAnnonce')}</a>}
         {s === 'recu' ? null : track ? <a href={track.url} target="_blank" rel="noopener noreferrer">Suivre chez {track.label}</a>
-          : orderLink && (r.expedie_at || r.paye_at) && <a href={orderLink} target="_blank" rel="noopener noreferrer">Suivre le colis</a>}
-        {canReceive && <button type="button" className="ma-linkbtn" disabled={working === 'rec-' + r.id} onClick={() => run('rec-' + r.id, () => patch(ids, { recu: true }), 'Marqué comme reçu.')}>Marquer reçu</button>}
+          : orderLink && (r.expedie_at || r.paye_at) && <a href={orderLink} target="_blank" rel="noopener noreferrer">{T('suivreLeColis')}</a>}
+        {canReceive && <button type="button" className="ma-linkbtn" disabled={working === 'rec-' + r.id} onClick={() => run('rec-' + r.id, () => patch(ids, { recu: true }), T('marqueCommeRecu'))}>{T('marquerRecu')}</button>}
         {onCollection && (inColl === g.length && userId
           ? <a href={`/galerie/${userId}/editer/${g[0].carte_id}`}>✓ En collection</a>
-          : <button type="button" className="ma-linkbtn" disabled={working === 'col-' + ids[0]} onClick={() => addToCollection(ids.filter((_, i) => !g[i].carte_id))}>{working === 'col-' + ids[0] ? 'Ajout…' : multi ? `+ Ma collection (${g.length - inColl})` : '+ Ma collection'}</button>)}
-        {onPatch && <button type="button" className="ma-linkbtn" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.id)}>{isOpen ? 'Fermer' : 'Détails'}</button>}
-        {!multi && r.source === 'vinted' && onDeleteVinted && <button className="ma-del" onClick={async () => { if (await askConfirm('Supprimer cet achat Vinted ?', { danger: true, confirmLabel: 'Supprimer' })) onDeleteVinted(r.id) }}>Supprimer</button>}
+          : <button type="button" className="ma-linkbtn" disabled={working === 'col-' + ids[0]} onClick={() => addToCollection(ids.filter((_, i) => !g[i].carte_id))}>{working === 'col-' + ids[0] ? 'Ajout…' : multi ? T('maCollection', { v0: g.length - inColl }) : T('maCollection2')}</button>)}
+        {onPatch && <button type="button" className="ma-linkbtn" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.id)}>{isOpen ? T('fermer') : T('details')}</button>}
+        {!multi && r.source === 'vinted' && onDeleteVinted && <button className="ma-del" onClick={async () => { if (await askConfirm(T('supprimerCetAchatVinted'), { danger: true, confirmLabel: T('supprimer') })) onDeleteVinted(r.id) }}>{T('supprimer')}</button>}
       </>
     )
     const tags = (g.flatMap(x => x.tags || []).filter((x, i, a) => a.indexOf(x) === i))
@@ -301,7 +433,7 @@ export default function MesAchatsView({
       <DetailsPanel key={r.id} row={r} ids={ids} onPatch={patch} onClose={() => setOpen(null)} onCompare={onCompare}
         priceEur={multi ? null : (toEur(r.prix ?? 0, r.devise, rates) ?? r.prix)} />
     )
-    const selBox = selMode && <input type="checkbox" className="ma-sel" aria-label="Sélectionner" checked={checked} onChange={() => toggleSel(g)} />
+    const selBox = selMode && <input type="checkbox" className="ma-sel" aria-label={T('selectionner')} checked={checked} onChange={() => toggleSel(g)} />
     const lbList = g.filter(x => x.photo_url || x.photo_mini)
 
     if (vue === 'liste') {
@@ -342,36 +474,36 @@ export default function MesAchatsView({
           </div>
           {multi ? (
             <>
-              {t!.port !== null && <div className="ma-meta">dont {P(t!.port, r.devise).main} de port (une seule fois)</div>}
-              {t!.remise !== null && <div className="ma-meta" style={{ color: '#1e9e57', fontWeight: 700 }}>Remise de lot : −{P(t!.remise, r.devise).main} sur le prix des annonces</div>}
-              {t!.extra !== null && <div className="ma-meta">dont douane / taxes / frais : {P(t!.extra, r.devise).main}</div>}
+              {t!.port !== null && <div className="ma-meta">{T('dontDePortUne', { v0: P(t!.port, r.devise).main })}</div>}
+              {t!.remise !== null && <div className="ma-meta" style={{ color: '#1e9e57', fontWeight: 700 }}>{T('remiseDeLotSur', { v0: P(t!.remise, r.devise).main })}</div>}
+              {t!.extra !== null && <div className="ma-meta">{T('dontDouaneTaxesFrais', { v0: P(t!.extra, r.devise).main })}</div>}
             </>
           ) : (
             <>
-              <div className="ma-meta">{r.prix !== null && r.total_paye != null && r.total_paye !== r.prix ? `Article ${P(r.prix, r.devise).main}` : ''}{r.frais_port !== null && r.frais_port > 0 ? ` + ${P(r.frais_port, r.devise).main} de port` : ''}</div>
-              {r.autres_frais != null && r.autres_frais > 0 && <div className="ma-meta">dont douane / taxes / frais : {P(r.autres_frais, r.devise).main}</div>}
+              <div className="ma-meta">{r.prix !== null && r.total_paye != null && r.total_paye !== r.prix ? T('articleP', { v0: P(r.prix, r.devise).main }) : ''}{r.frais_port !== null && r.frais_port > 0 ? T('dePort', { v0: P(r.frais_port, r.devise).main }) : ''}</div>
+              {r.autres_frais != null && r.autres_frais > 0 && <div className="ma-meta">{T('dontDouaneTaxesFrais', { v0: P(r.autres_frais, r.devise).main })}</div>}
             </>
           )}
-          <div className="ma-meta">{r.vendeur ? <>Vendeur : {r.vendeur}{r.vendeur_note !== null ? ` (${r.vendeur_note.toLocaleString('fr-FR')})` : ''}</> : null}{r.achete_at ? ` · acheté le ${day(r.achete_at)}` : ''}</div>
+          <div className="ma-meta">{r.vendeur ? <>{T('sellerColon', { v0: r.vendeur })}{r.vendeur_note !== null ? ` (${r.vendeur_note.toLocaleString(currentLocale())})` : ''}</> : null}{r.achete_at ? T('acheteLe', { v0: day(r.achete_at) }) : ''}</div>
           {multi && (
             <ul className="ma-items">
               {g.slice(0, 12).map(x => <li key={x.id}>{annonceUrl(x, tld) ? <a href={annonceUrl(x, tld)!} target="_blank" rel="noopener noreferrer">{x.titre}</a> : x.titre}</li>)}
-              {g.length > 12 && <li>… et {g.length - 12} autres</li>}
+              {g.length > 12 && <li>{T('etAutres', { v0: g.length - 12 })}</li>}
             </ul>
           )}
-          {gn && <div className={`ma-gain ${gn.diff >= 0 ? 'up' : 'down'}`}>Estimé {money(gn.est, 'EUR')} · {gn.diff >= 0 ? '▲ +' : '▼ −'}{money(Math.abs(gn.diff), 'EUR')} ({gn.pct > 0 ? '+' : ''}{gn.pct} %)</div>}
+          {gn && <div className={`ma-gain ${gn.diff >= 0 ? 'up' : 'down'}`}>{T('estimated')} {money(gn.est, 'EUR')} · {gn.diff >= 0 ? '▲ +' : '▼ −'}{money(Math.abs(gn.diff), 'EUR')} ({gn.pct > 0 ? '+' : ''}{gn.pct} %)</div>}
           {tags.length > 0 && <div className="ma-tags">{tags.map(x => <span key={x} className="ma-chip on">#{x}</span>)}</div>}
           {!multi && r.notes && <div className="ma-meta ma-notetxt">📝 {r.notes}</div>}
           {note$(r)}
           <div className="ma-steps">
-            <Step done={!!r.achete_at} label="Acheté" sub={day(r.achete_at)} />
-            <Step done={!!r.paye_at} label="Payé" sub={day(r.paye_at)} />
-            <Step done={!!r.expedie_at || s === 'recu'} label={r.expedie_at || s === 'recu' ? 'Expédié' : r.paye_at ? 'En attente d’expédition' : 'Expédition'} sub={[day(r.expedie_at), r.transporteur].filter(Boolean).join(' · ')} />
-            <Step done={s === 'recu'} label="Reçu" sub={r.recu_at ? day(r.recu_at) : s === 'recu' ? 'colis arrivé' : undefined} />
+            <Step done={!!r.achete_at} label={T('stepBought')} sub={day(r.achete_at)} />
+            <Step done={!!r.paye_at} label={T('stepPaid')} sub={day(r.paye_at)} />
+            <Step done={!!r.expedie_at || s === 'recu'} label={r.expedie_at || s === 'recu' ? T('expedie2') : r.paye_at ? T('enAttenteDExpedition') : T('expedition')} sub={[day(r.expedie_at), r.transporteur].filter(Boolean).join(' · ')} />
+            <Step done={s === 'recu'} label={T('stepReceived')} sub={r.recu_at ? day(r.recu_at) : s === 'recu' ? T('colisArrive') : undefined} />
           </div>
           {r.suivi_numero && (
-            <div className="ma-meta">📦 {r.transporteur || 'Colis'} · <b>{r.suivi_numero}</b>{' '}
-              <button type="button" className="ma-linkbtn" onClick={() => { try { navigator.clipboard?.writeText(r.suivi_numero!) ; setNote({ text: 'Numéro de suivi copié.' }) } catch { /* presse-papiers indisponible */ } }}>Copier</button></div>
+            <div className="ma-meta">📦 {r.transporteur || T('colis')} · <b>{r.suivi_numero}</b>{' '}
+              <button type="button" className="ma-linkbtn" onClick={() => { try { navigator.clipboard?.writeText(r.suivi_numero!) ; setNote({ text: T('numeroDeSuiviCopie') }) } catch { /* presse-papiers indisponible */ } }}>{T('copier')}</button></div>
           )}
           <div className="ma-links">{links}</div>
         </div>
@@ -418,7 +550,7 @@ export default function MesAchatsView({
       <div className="ma-wrap">
         <style>{CSS}</style>
         <style>{EXTRA_CSS}</style>
-        <h1 style={{ margin: '0 0 20px', fontSize: 38 }}>Mes achats</h1>
+        <h1 style={{ margin: '0 0 20px', fontSize: 38 }}>{T('mesAchats')}</h1>
         <MesAchatsSkeleton />
       </div>
     )
@@ -430,36 +562,35 @@ export default function MesAchatsView({
       <style>{EXTRA_CSS}</style>
       <div className="ma-head">
         <div>
-          <h1 style={{ margin: 0, fontSize: 38 }}>Mes achats</h1>
-          {connected && <div className="ma-sub">eBay · {conn?.ebay_user_id || 'compte relié'} · mis à jour {ago(conn?.derniere_synchro_at || null, now)}</div>}
+          <h1 style={{ margin: 0, fontSize: 38 }}>{T('mesAchats')}</h1>
+          {connected && <div className="ma-sub">{T('ebayLine', { v0: conn?.ebay_user_id || T('linkedAccount'), v1: ago(conn?.derniere_synchro_at || null, now, T) })}</div>}
         </div>
         <div className="ma-actions">
-          {onAddVinted && <button className="ma-btn" onClick={onAddVinted}>+ Achat Vinted</button>}
-          {connected && <button className="ma-btn" disabled={busy !== null} onClick={onSync}>{busy === 'sync' ? 'Actualisation…' : 'Actualiser eBay'}</button>}
+          {onAddVinted && <button className="ma-btn" onClick={onAddVinted}>{T('achatVinted')}</button>}
+          {connected && <button className="ma-btn" disabled={busy !== null} onClick={onSync}>{busy === 'sync' ? 'Actualisation…' : T('actualiserEbay')}</button>}
           {prefs && onSavePrefs && <button className="ma-btn ghost" onClick={() => setPrefsOpen(true)}>🔔 Alertes</button>}
-          {connected && <button className="ma-btn ghost" disabled={busy !== null} onClick={onAskDisconnect}>Déconnecter eBay</button>}
+          {connected && <button className="ma-btn ghost" disabled={busy !== null} onClick={onAskDisconnect}>{T('deconnecterEbay')}</button>}
         </div>
       </div>
 
       {msg && <div className="ma-alert">{msg}</div>}
       {note && <div className={`ma-alert${note.ko ? '' : ' ok'}`} role="status">{note.text}</div>}
-      {conn?.statut === 'expire' && <div className="ma-alert">Ta connexion à eBay a expiré. Reconnecte ton compte pour reprendre la mise à jour.</div>}
-      {connected && conn?.derniere_erreur && !msg && <div className="ma-alert">Dernière actualisation : {conn.derniere_erreur}</div>}
+      {conn?.statut === 'expire' && <div className="ma-alert">{T('taConnexionAEbay')}</div>}
+      {connected && conn?.derniere_erreur && !msg && <div className="ma-alert">{T('derniereActualisation', { v0: conn.derniere_erreur })}</div>}
 
       {!connected && (
         <div className="ma-hero">
-          <h2 style={{ margin: '0 0 8px', fontSize: 26 }}>Retrouve tout ce que tu achètes sur eBay</h2>
+          <h2 style={{ margin: '0 0 8px', fontSize: 26 }}>{T('retrouveToutCeQue')}</h2>
           <p style={{ margin: '0 0 18px', color: 'var(--text2)', lineHeight: 1.55 }}>
-            Relie ton compte eBay : tes enchères en cours, tes achats et les articles que tu suis arrivent ici tout seuls,
-            avec les photos, le suivi des commandes et des alertes avant la fin d’une enchère.
+            {T('relieTonCompteEbay')}
           </p>
           <button className="ma-btn primary" disabled={busy === 'connect'} onClick={onConnect}>
-            {busy === 'connect' ? 'Redirection vers eBay…' : conn?.statut === 'expire' ? 'Reconnecter eBay' : 'Connecter mon compte eBay'}
+            {busy === 'connect' ? T('redirectionVersEbay') : conn?.statut === 'expire' ? 'Reconnecter eBay' : T('connecterMonCompteEbay')}
           </button>
           <ul className="ma-points">
-            <li>Tu te connectes directement chez eBay : on ne voit jamais ton mot de passe.</li>
-            <li>Lecture seule : Memorabilius ne place aucune enchère et n’achète rien à ta place.</li>
-            <li>Tu peux te déconnecter et effacer tes données à tout moment.</li>
+            <li>{T('tuTeConnectesDirectement')}</li>
+            <li>{T('lectureSeuleMemorabiliusNe')}</li>
+            <li>{T('tuPeuxTeDeconnecter')}</li>
           </ul>
         </div>
       )}
@@ -469,24 +600,24 @@ export default function MesAchatsView({
       {hasData && !firstLoad && (
         <>
           <div className="ma-stats">
-            <div><span className="da-num">{nbEncheresAll}</span><small>enchère{nbEncheresAll > 1 ? 's' : ''} en cours</small></div>
-            <div><span className="da-num">{nbCmd}</span><small>commande{nbCmd > 1 ? 's' : ''} importée{nbCmd > 1 ? 's' : ''}</small></div>
-            <div><span className="da-num">{spentLabel}</span><small>dépensés ce mois-ci</small>{trend !== null && <small className={`ma-trend ${trend > 0 ? 'up' : trend < 0 ? 'down' : ''}`}>{trend > 0 ? '▲ +' : trend < 0 ? '▼ −' : '= '}{Math.abs(trend)} % vs mois dernier</small>}</div>
+            <div><span className="da-num">{nbEncheresAll}</span><small>{T(nbEncheresAll > 1 ? 'auctionsOngoing' : 'auctionOngoing')}</small></div>
+            <div><span className="da-num">{nbCmd}</span><small>{T(nbCmd > 1 ? 'ordersImported' : 'orderImported')}</small></div>
+            <div><span className="da-num">{spentLabel}</span><small>{T('depensesCeMoisCi')}</small>{trend !== null && <small className={`ma-trend ${trend > 0 ? 'up' : trend < 0 ? 'down' : ''}`}>{trend > 0 ? '▲ +' : trend < 0 ? '▼ −' : '= '}{Math.abs(trend)} % vs mois dernier</small>}</div>
           </div>
 
-          <input className="ma-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher partout : carte, joueur, vendeur, étiquette, note…" aria-label="Rechercher dans mes achats, enchères et articles suivis" />
-          {q.trim() && <div className="ma-meta" style={{ margin: '-4px 0 12px' }}>{achatsQ.length} achat{achatsQ.length > 1 ? 's' : ''} · {encheres.length} enchère{encheres.length > 1 ? 's' : ''} · {suivis.length} article{suivis.length > 1 ? 's' : ''} suivi{suivis.length > 1 ? 's' : ''}</div>}
+          <input className="ma-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={T('searchEverywhere')} aria-label={T('searchAria')} />
+          {q.trim() && <div className="ma-meta" style={{ margin: '-4px 0 12px' }}>{T('searchCount', { a: achatsQ.length, b: encheres.length, c: suivis.length })}</div>}
 
           {!q.trim() && reminders.length > 0 && (
             <section>
-              <h2 className="ma-h2">À surveiller</h2>
+              <h2 className="ma-h2">{T('aSurveiller')}</h2>
               <div className="ma-remind">
                 {reminders.slice(0, 6).map(m => (
                   <div key={m.id} className={`ma-rem ${m.kind}`}>
                     <span aria-hidden="true" className="ma-rem-ico">{m.kind === 'paiement' ? '💳' : m.kind === 'nonexp' ? '📭' : '🚚'}</span>
                     <div className="ma-rem-t"><b>{m.texte}</b><small>{m.sous}</small></div>
-                    {m.kind === 'transit' && onPatch && <button type="button" className="ma-linkbtn" onClick={() => run('rem-' + m.id, () => patch([m.row.id], { recu: true }), 'Marqué comme reçu.')}>Marquer reçu</button>}
-                    {commandeUrl(m.row, tld) && <a className="ma-linkbtn" href={commandeUrl(m.row, tld)!} target="_blank" rel="noopener noreferrer">Voir</a>}
+                    {m.kind === 'transit' && onPatch && <button type="button" className="ma-linkbtn" onClick={() => run('rem-' + m.id, () => patch([m.row.id], { recu: true }), T('marqueCommeRecu'))}>{T('marquerRecu')}</button>}
+                    {commandeUrl(m.row, tld) && <a className="ma-linkbtn" href={commandeUrl(m.row, tld)!} target="_blank" rel="noopener noreferrer">{T('voir')}</a>}
                   </div>
                 ))}
                 {reminders.length > 6 && <div className="ma-meta">… et {reminders.length - 6} autre{reminders.length - 6 > 1 ? 's' : ''}</div>}
@@ -498,7 +629,7 @@ export default function MesAchatsView({
 
           {encheres.length > 0 && (
             <section>
-              <h2 className="ma-h2">Enchères en cours</h2>
+              <h2 className="ma-h2">{T('encheresEnCours')}</h2>
               <div className="ma-grid">
                 {encheres.map(r => {
                   const lim = r.limite_perso ?? r.ma_mise_max
@@ -511,24 +642,24 @@ export default function MesAchatsView({
                         <div className="ma-title"><SrcTag r={r} />{r.titre}</div>
                         <div className="ma-line">
                           <span className="da-num ma-price">{P(r.prix_actuel, r.devise).main}</span>{P(r.prix_actuel, r.devise).sub && <span className="ma-meta">{P(r.prix_actuel, r.devise).sub}</span>}
-                          {r.en_tete === true && <span className="ma-tag ok">En tête</span>}
-                          {r.en_tete === false && <span className="ma-tag ko">Surenchéri</span>}
+                          {r.en_tete === true && <span className="ma-tag ok">{T('enTete')}</span>}
+                          {r.en_tete === false && <span className="ma-tag ko">{T('surencheri')}</span>}
                         </div>
                         <div className="ma-meta">
                           {r.ma_mise_max !== null && <>Ma mise max : {P(r.ma_mise_max, r.devise).main} ·</>}
-                          {r.nb_encheres !== null && <>{r.nb_encheres} enchère{r.nb_encheres > 1 ? 's' : ''}</>}
+                          {r.nb_encheres !== null && <>{T(r.nb_encheres > 1 ? 'bidsN' : 'bids1', { v0: r.nb_encheres })}</>}
                         </div>
                         {r.fin_at && <Clock fin={r.fin_at} now={now} />}
                         {limPct !== null && lim && (
                           <div className={`ma-lim${limPct >= 1 ? ' over' : limPct >= 0.9 ? ' warn' : ''}`}>
                             <div className="ma-timebar"><i className={limPct >= 1 ? 'r' : limPct >= 0.9 ? 'o' : 'b'} style={{ width: `${Math.min(100, limPct * 100)}%` }} /></div>
-                            <div className="ma-meta">{Math.round(limPct * 100)} % de ta limite ({P(lim, r.devise).main}){limPct >= 0.9 && limPct < 1 ? ' · attention' : limPct >= 1 ? ' · limite atteinte' : ''}</div>
+                            <div className="ma-meta">{T('limitLine', { v0: Math.round(limPct * 100), v1: P(lim, r.devise).main })}{limPct >= 0.9 && limPct < 1 ? T('limitWarn') : limPct >= 1 ? T('limitReached') : ''}</div>
                           </div>
                         )}
                         {note$(r)}
                         <div className="ma-links">
-                          {annonceUrl(r, tld) && <a href={annonceUrl(r, tld)!} target="_blank" rel="noopener noreferrer">Voir l’annonce</a>}
-                          {onPatch && <InlineAmount label="Fixer ma limite (alerte à 90 %)" current={r.limite_perso ?? null} placeholder="Ex. 300" onSave={v => patch([r.id], { limite_perso: v })} />}
+                          {annonceUrl(r, tld) && <a href={annonceUrl(r, tld)!} target="_blank" rel="noopener noreferrer">{T('voirLAnnonce')}</a>}
+                          {onPatch && <InlineAmount label={T('setLimit')} current={r.limite_perso ?? null} placeholder={T('exAmount300')} onSave={v => patch([r.id], { limite_perso: v })} />}
                         </div>
                       </div>
                     </article>
@@ -540,15 +671,15 @@ export default function MesAchatsView({
 
           <section>
             <div className="ma-sec-head">
-              <h2 className="ma-h2" style={{ margin: 0 }}>Achats</h2>
+              <h2 className="ma-h2" style={{ margin: 0 }}>{T('achats')}</h2>
               {achatsAll.length > 0 && (
                 <div className="ma-toolbar">
                   <div className="ma-seg" role="group" aria-label="Affichage">
-                    <button type="button" className={vue === 'cartes' ? 'on' : ''} aria-pressed={vue === 'cartes'} onClick={() => setVue('cartes')}>▦ Cartes</button>
+                    <button type="button" className={vue === 'cartes' ? 'on' : ''} aria-pressed={vue === 'cartes'} onClick={() => setVue('cartes')}>{T('cartes')}</button>
                     <button type="button" className={vue === 'liste' ? 'on' : ''} aria-pressed={vue === 'liste'} onClick={() => setVue('liste')}>☰ Liste</button>
                     <button type="button" className={vue === 'tableau' ? 'on' : ''} aria-pressed={vue === 'tableau'} onClick={() => setVue('tableau')}>☷ Tableau</button>
                   </div>
-                  {(onCollection || onAddTags) && <button type="button" className={`ma-btn${selMode ? ' primary' : ' ghost'}`} style={{ padding: '7px 12px' }} onClick={() => (selMode ? leaveSel() : setSelMode(true))}>{selMode ? 'Terminer' : 'Sélectionner'}</button>}
+                  {(onCollection || onAddTags) && <button type="button" className={`ma-btn${selMode ? ' primary' : ' ghost'}`} style={{ padding: '7px 12px' }} onClick={() => (selMode ? leaveSel() : setSelMode(true))}>{selMode ? T('terminer') : T('selectionner')}</button>}
                 </div>
               )}
             </div>
@@ -556,33 +687,33 @@ export default function MesAchatsView({
             {achatsAll.length === 0 ? (
               <div className="ma-empty ma-empty-rich">
                 <div className="ma-empty-ico" aria-hidden="true">📦</div>
-                <b>Aucun achat pour l’instant</b>
-                <p>{connected ? 'eBay ne donne que les 60 derniers jours à la première connexion : l’historique se construit ensuite au fil du temps. Tu peux aussi ajouter un achat Vinted.' : 'Connecte eBay pour importer tes achats automatiquement, ou ajoute un achat Vinted depuis une capture.'}</p>
+                <b>{T('aucunAchatPourL')}</b>
+                <p>{connected ? T('ebayNeDonneQue') : T('connecteEbayPourImporter')}</p>
                 <div className="ma-actions" style={{ justifyContent: 'center' }}>
-                  {!connected && <button className="ma-btn primary" onClick={onConnect}>Connecter eBay</button>}
-                  {connected && <button className="ma-btn" disabled={busy !== null} onClick={onSync}>Actualiser eBay</button>}
-                  {onAddVinted && <button className="ma-btn" onClick={onAddVinted}>+ Achat Vinted</button>}
+                  {!connected && <button className="ma-btn primary" onClick={onConnect}>{T('connecterEbay')}</button>}
+                  {connected && <button className="ma-btn" disabled={busy !== null} onClick={onSync}>{T('actualiserEbay')}</button>}
+                  {onAddVinted && <button className="ma-btn" onClick={onAddVinted}>{T('achatVinted')}</button>}
                 </div>
               </div>
             ) : (
               <>
                 <div className="ma-filters">
-                  {([['tout', 'Tout'], ['arecevoir', 'À recevoir'], ['apayer', 'À payer'], ['terminees', 'Terminées']] as const).map(([k, l]) => (
+                  {([['tout', T('tout')], ['arecevoir', T('aRecevoir')], ['apayer', T('aPayer')], ['terminees', T('terminees')]] as const).map(([k, l]) => (
                     <button key={k} type="button" className={`ma-fchip${filtre === k ? ' on' : ''}`} aria-pressed={filtre === k} onClick={() => setFiltre(k)}>{l} · {counts[k]}</button>
                   ))}
                   <span className="ma-fsep" />
                   {(['all', 'ebay', 'vinted'] as const).map(k => (
-                    <button key={k} type="button" className={`ma-fchip${srcF === k ? ' on' : ''}`} aria-pressed={srcF === k} onClick={() => setSrcF(k)}>{k === 'all' ? 'Toutes sources' : k === 'ebay' ? 'eBay' : 'Vinted'}</button>
+                    <button key={k} type="button" className={`ma-fchip${srcF === k ? ' on' : ''}`} aria-pressed={srcF === k} onClick={() => setSrcF(k)}>{k === 'all' ? T('toutesSources') : k === 'ebay' ? 'eBay' : 'Vinted'}</button>
                   ))}
-                  <label className="ma-sort">Trier
+                  <label className="ma-sort">{T('trier')}
                     <select value={tri} onChange={e => setTri(e.target.value as typeof tri)}>
-                      <option value="date">Date (récent)</option><option value="prix">Prix décroissant</option><option value="vendeur">Vendeur</option>
+                      <option value="date">{T('dateRecent')}</option><option value="prix">{T('prixDecroissant')}</option><option value="vendeur">{T('vendeur')}</option>
                     </select>
                   </label>
                 </div>
-                {groups.length === 0 && <div className="ma-empty">Aucun achat ne correspond{q.trim() ? ` à « ${q} »` : ' à ces filtres'}.</div>}
+                {groups.length === 0 && <div className="ma-empty">{q.trim() ? T('noMatchQ', { v0: q }) : T('noMatchFilters')}</div>}
                 {vue === 'tableau'
-                  ? (groups.length > 0 && <DataTable<Row[]> caption="Mes achats" rows={groups} rowKey={g => g[0].id} defaultSort={{ key: 'date', dir: 'desc' }} cols={achatsCols} />)
+                  ? (groups.length > 0 && <DataTable<Row[]> caption={T('mesAchats')} rows={groups} rowKey={g => g[0].id} defaultSort={{ key: 'date', dir: 'desc' }} cols={achatsCols} />)
                   : <div className={vue === 'liste' ? 'ma-list' : 'ma-grid'}>{groups.map(purchase)}</div>}
               </>
             )}
@@ -602,13 +733,13 @@ export default function MesAchatsView({
                         <div className="ma-title"><SrcTag r={r} />{r.titre}</div>
                         <div className="ma-line">
                           <span className="da-num ma-price">{P(r.prix_actuel, r.devise).main}</span>{P(r.prix_actuel, r.devise).sub && <span className="ma-meta">{P(r.prix_actuel, r.devise).sub}</span>}
-                          {under && <span className="ma-tag ok">Sous ton seuil</span>}
+                          {under && <span className="ma-tag ok">{T('sousTonSeuil')}</span>}
                         </div>
                         {r.fin_at && <Clock fin={r.fin_at} now={now} />}
                         {note$(r)}
                         <div className="ma-links">
-                          {annonceUrl(r, tld) && <a href={annonceUrl(r, tld)!} target="_blank" rel="noopener noreferrer">Voir l’annonce</a>}
-                          {onPatch && <InlineAmount label="🔔 M’alerter sous un prix" current={r.seuil_alerte ?? null} placeholder="Ex. 250" onSave={v => patch([r.id], { seuil_alerte: v })} />}
+                          {annonceUrl(r, tld) && <a href={annonceUrl(r, tld)!} target="_blank" rel="noopener noreferrer">{T('voirLAnnonce')}</a>}
+                          {onPatch && <InlineAmount label={T('alertBelow')} current={r.seuil_alerte ?? null} placeholder={T('exAmount250')} onSave={v => patch([r.id], { seuil_alerte: v })} />}
                         </div>
                       </div>
                     </article>
@@ -619,24 +750,24 @@ export default function MesAchatsView({
           )}
 
           <section>
-            <h2 className="ma-h2">Journal d’activité</h2>
+            <h2 className="ma-h2">{T('journalDActivite')}</h2>
             <ActivityLog events={events} />
           </section>
         </>
       )}
 
       {selMode && (
-        <div className="ma-bulk" role="region" aria-label="Actions groupées">
-          <b>{selCount} sélectionné{selCount > 1 ? 's' : ''}</b>
-          <button type="button" className="ma-linkbtn" onClick={() => setSel(new Set(groups.flatMap(g => g.map(r => r.id))))}>Tout sélectionner</button>
+        <div className="ma-bulk" role="region" aria-label={T('bulkActions')}>
+          <b>{T(selCount > 1 ? 'selectedN' : 'selected1', { v0: selCount })}</b>
+          <button type="button" className="ma-linkbtn" onClick={() => setSel(new Set(groups.flatMap(g => g.map(r => r.id))))}>{T('toutSelectionner')}</button>
           {onAddTags && (
             <>
-              <input className="ma-det-in" style={{ width: 130 }} value={bulkTag} maxLength={24} placeholder="# étiquette" aria-label="Étiquette à ajouter" onChange={e => setBulkTag(e.target.value)} />
-              <button type="button" className="ma-btn" disabled={!selCount || !bulkTag.trim() || working === 'bulk-tag'} onClick={() => run('bulk-tag', () => onAddTags(selIds, [bulkTag]), 'Étiquette ajoutée.').then(() => setBulkTag(''))}>Étiqueter</button>
+              <input className="ma-det-in" style={{ width: 130 }} value={bulkTag} maxLength={24} placeholder={T('tagPh')} aria-label={T('tagAria')} onChange={e => setBulkTag(e.target.value)} />
+              <button type="button" className="ma-btn" disabled={!selCount || !bulkTag.trim() || working === 'bulk-tag'} onClick={() => run('bulk-tag', () => onAddTags(selIds, [bulkTag]), T('etiquetteAjoutee')).then(() => setBulkTag(''))}>{T('etiqueter')}</button>
             </>
           )}
-          {onCollection && <button type="button" className="ma-btn primary" disabled={!selCount || working === 'bulk-col'} onClick={() => run('bulk-col', () => onCollection(selIds.filter(id => !rows.find(r => r.id === id)?.carte_id)), 'Cartes ajoutées à ta collection.')}>→ Ma collection</button>}
-          <button type="button" className="ma-btn ghost" onClick={leaveSel}>Annuler</button>
+          {onCollection && <button type="button" className="ma-btn primary" disabled={!selCount || working === 'bulk-col'} onClick={() => run('bulk-col', () => onCollection(selIds.filter(id => !rows.find(r => r.id === id)?.carte_id)), T('cartesAjouteesATa'))}>{T('maCollection3')}</button>}
+          <button type="button" className="ma-btn ghost" onClick={leaveSel}>{T('annuler')}</button>
         </div>
       )}
 
@@ -646,12 +777,12 @@ export default function MesAchatsView({
       {confirmOut && (
         <div className="ma-modal" role="dialog" aria-modal="true" onClick={onCancelDisconnect}>
           <div className="ma-modal-box" onClick={e => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 8px', fontSize: 22 }}>Déconnecter eBay ?</h3>
-            <p style={{ margin: '0 0 16px', color: 'var(--text2)', lineHeight: 1.5 }}>Memorabilius n’aura plus accès à ton compte eBay. Tu peux garder l’historique de tes achats ou tout effacer.</p>
+            <h3 style={{ margin: '0 0 8px', fontSize: 22 }}>{T('deconnecterEbay2')}</h3>
+            <p style={{ margin: '0 0 16px', color: 'var(--text2)', lineHeight: 1.5 }}>{T('memorabiliusNAuraPlus')}</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button className="ma-btn" disabled={busy !== null} onClick={() => onDisconnect(false)}>Déconnecter, garder l’historique</button>
-              <button className="ma-btn danger" disabled={busy !== null} onClick={() => onDisconnect(true)}>Tout effacer</button>
-              <button className="ma-btn ghost" onClick={onCancelDisconnect}>Annuler</button>
+              <button className="ma-btn" disabled={busy !== null} onClick={() => onDisconnect(false)}>{T('deconnecterGarderLHistorique')}</button>
+              <button className="ma-btn danger" disabled={busy !== null} onClick={() => onDisconnect(true)}>{T('eraseAll')}</button>
+              <button className="ma-btn ghost" onClick={onCancelDisconnect}>{T('annuler')}</button>
             </div>
           </div>
         </div>

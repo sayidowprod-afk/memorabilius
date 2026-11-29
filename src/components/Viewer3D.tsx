@@ -28,6 +28,40 @@ import ParallelsPanel from '@/components/ParallelsPanel'
 import PlacementHelp from '@/components/PlacementHelp'
 import { fmtPrice } from '@/lib/marketplace'
 import { candidatesForCard, type MSet, type MEntry, type MCard } from '@/lib/setMatcher'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  proposeTrade: ['🔄 Proposer un échange', '🔄 Propose a trade', '🔄 Tausch vorschlagen', '🔄 Proponer un intercambio', '🔄 Proponi uno scambio'],
+  erreurDb: ['Erreur DB: {v0}', 'DB error: {v0}', 'DB-Fehler: {v0}', 'Error de BD: {v0}', 'Errore DB: {v0}'],
+  erreurLaSauvegardeA: ['Erreur: la sauvegarde a échoué (permissions?). Vérifie ta connexion.', 'Error: the save failed (permissions?). Check your connection.', 'Fehler: Das Speichern ist fehlgeschlagen (Berechtigungen?). Prüfe deine Verbindung.', 'Error: falló el guardado (¿permisos?). Comprueba tu conexión.', 'Errore: salvataggio non riuscito (permessi?). Controlla la connessione.'],
+  fermerCetteCarte: ['Fermer cette Carte', 'Close this card', 'Diese Karte schließen', 'Cerrar esta carta', 'Chiudi questa carta'],
+  cartePrecedente: ['Carte précédente', 'Previous card', 'Vorherige Karte', 'Carta anterior', 'Carta precedente'],
+  carteSuivante: ['Carte suivante', 'Next card', 'Nächste Karte', 'Carta siguiente', 'Carta successiva'],
+  carteSeule: ['🃏 Carte seule', '🃏 Single card', '🃏 Einzelne Karte', '🃏 Carta suelta', '🃏 Carta singola'],
+  glisserScrollPourZoomer: ['Glisser · Scroll pour zoomer · Double-clic pour reset', 'Drag · Scroll to zoom · Double-click to reset', 'Ziehen · Scrollen zum Zoomen · Doppelklick zum Zurücksetzen', 'Arrastrar · Rueda para hacer zoom · Doble clic para restablecer', 'Trascina · Scorri per zoomare · Doppio clic per reimpostare'],
+  annee: ['Année', 'Year', 'Jahr', 'Año', 'Anno'],
+  numerotation: ['Numérotation', 'Numbering', 'Nummerierung', 'Numeración', 'Numerazione'],
+  signePar: ['✍️ Signé par', '✍️ Signed by', '✍️ Signiert von', '✍️ Firmada por', '✍️ Firmata da'],
+  noteDuCollectionneur: ['📝 Note du collectionneur', '📝 Collector’s note', '📝 Notiz des Sammlers', '📝 Nota del coleccionista', '📝 Nota del collezionista'],
+  mesCollections: ['Mes collections', 'My collections', 'Meine Sammlungen', 'Mis colecciones', 'Le mie collezioni'],
+  placerDansUnSet: ['+ Placer dans un set', '+ Place in a set', '+ In ein Set einordnen', '+ Colocar en un set', '+ Inserisci in un set'],
+  nomDuSet: ['Nom du set…', 'Set name…', 'Set-Name…', 'Nombre del set…', 'Nome del set…'],
+  tapePourChercherTous: ['↑ tape pour chercher tous les sets', '↑ type to search all sets', '↑ tippen, um alle Sets zu durchsuchen', '↑ escribe para buscar todos los sets', '↑ digita per cercare tutti i set'],
+  aucunResultat: ['Aucun résultat', 'No results', 'Keine Ergebnisse', 'Sin resultados', 'Nessun risultato'],
+  tapeLeNomOu: ['Tape le nom ou l\'année du set…', 'Type the name or year of the set…', 'Gib den Namen oder das Jahr des Sets ein…', 'Escribe el nombre o el año del set…', 'Digita il nome o l’anno del set…'],
+  placerDansCeSet: ['Placer dans ce set', 'Place in this set', 'In dieses Set einordnen', 'Colocar en este set', 'Inserisci in questo set'],
+  cartes: ['{v0} cartes', '{v0} cards', '{v0} Karten', '{v0} cartas', '{v0} carte'],
+  chercherJoueurNumero: ['Chercher joueur, numéro…', 'Search player, number…', 'Spieler, Nummer suchen…', 'Buscar jugador, número…', 'Cerca giocatore, numero…'],
+  chargement: ['Chargement…', 'Loading…', 'Wird geladen…', 'Cargando…', 'Caricamento…'],
+  aucunResultatPourLdquo: ['Aucun résultat pour &ldquo;{v0}&rdquo;', 'No results for “{v0}”', 'Keine Ergebnisse für „{v0}“', 'Ningún resultado para «{v0}»', 'Nessun risultato per «{v0}»'],
+  ceSetACartes: ['Ce set a {v0} cartes —', 'This set has {v0} cards —', 'Dieses Set hat {v0} Karten –', 'Este set tiene {v0} cartas —', 'Questo set ha {v0} carte —'],
+  utiliseLaRecherchePour: ['utilise la recherche pour trouver ta variation', 'use the search to find your variation', 'nutze die Suche, um deine Variante zu finden', 'usa la búsqueda para encontrar tu variante', 'usa la ricerca per trovare la tua variante'],
+  aucuneCarteChargee: ['Aucune carte chargée', 'No cards loaded', 'Keine Karten geladen', 'Ninguna carta cargada', 'Nessuna carta caricata'],
+  recherchePourAffiner: ['{v0} / {v1} — recherche pour affiner', '{v0} / {v1} — search to narrow down', '{v0} / {v1} – suche, um einzugrenzen', '{v0} / {v1}: busca para afinar', '{v0} / {v1}: cerca per affinare'],
+  valeurEst: ['Valeur est.', 'Est. value', 'Gesch. Wert', 'Valor est.', 'Valore stim.'],
+  prive: ['Privé', 'Private', 'Privat', 'Privado', 'Privato'],
+})
+type TFn = ReturnType<typeof useT>
 
 interface SetPlacementData {
   entry_id: number; set_id: number; set_name: string
@@ -143,6 +177,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
   onLike?: () => void
   onDeleteCard?: () => void
 }) {
+  const T = useT()
   const { dark } = useTheme()
   const bg = dark ? '#1a1a1a' : '#fff'
   // 852 · section « Parallèles » : visible pour tous les membres connectés (volet fermé de base)
@@ -522,7 +557,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
       { onConflict: 'user_id,entry_id' }
     ).select('id')
     if (uscErr || !uscData?.length) {
-      setSetPickerError(uscErr ? `Erreur DB: ${uscErr.message}` : 'Erreur: la sauvegarde a échoué (permissions?). Vérifie ta connexion.')
+      setSetPickerError(uscErr ? T('erreurDb', { v0: uscErr.message }) : T('erreurLaSauvegardeA'))
       setSetPickerSaving(null)
       return
     }
@@ -1126,7 +1161,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
           whiteSpace: 'nowrap', transition: 'all 0.18s',
         }}
       >
-        {closeHover ? 'Fermer cette Carte' : '×'}
+        {closeHover ? T('fermerCetteCarte') : '×'}
       </button>
 
       <div ref={layoutRef} className={`viewer-layout${sheetFull ? ' viewer-layout--info-expanded' : ''}`}>
@@ -1151,7 +1186,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
         >
           {/* Flèches carte précédente / suivante : fines, discrètes */}
           {([['prev', onPrev], ['next', onNext]] as const).map(([k, fn]) => fn && (
-            <button key={k} aria-label={k === 'prev' ? 'Carte précédente' : 'Carte suivante'} title={k === 'prev' ? 'Carte précédente' : 'Carte suivante'}
+            <button key={k} aria-label={k === 'prev' ? T('cartePrecedente') : T('carteSuivante')} title={k === 'prev' ? T('cartePrecedente') : T('carteSuivante')}
               onClick={e => { e.stopPropagation(); fn() }}
               onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()} onTouchEnd={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}
               style={{
@@ -1174,7 +1209,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
               fontWeight: 800, fontSize: 11, cursor: 'pointer', backdropFilter: 'blur(4px)',
               transition: '0.2s',
             }}>
-              {slabMode ? '🃏 Carte seule' : `🏅 Slab ${gradeInfo.company}`}
+              {slabMode ? T('carteSeule') : `🏅 Slab ${gradeInfo.company}`}
             </button>
           )}
           {/* Rotation 90° — petit bouton discret directement sur le panel, a la place
@@ -1683,7 +1718,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
             </div>{/* /card-idle */}
           </div>
           <p className="viewer-hint" style={{ position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)', fontSize: 10, color: '#bbb', whiteSpace: 'nowrap', pointerEvents: 'none' }}>
-            Glisser · Scroll pour zoomer · Double-clic pour reset
+            {T('glisserScrollPourZoomer')}
           </p>
         </div>
         )}
@@ -1712,9 +1747,9 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
           {popup.jeu && <TcgInfoBlock card={popup} metaColor={metaColor} textColor={textColor} borderColor={borderColor} />}
           <div className="v3d-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, borderTop: `1px solid ${borderColor}`, marginTop: 10, paddingTop: 10, ...(teamColorOf(popup.t) ? {} : { ['--v3d-bar' as string]: accent, ['--v3d-bar2' as string]: accent }) }}>
             {[
-              ...(popup.jeu ? [] : [['Année', popup.y], ['Numérotation', popup.num || 'N/A']]),
+              ...(popup.jeu ? [] : [[T('annee'), popup.y], [T('numerotation'), popup.num || 'N/A']]),
               [isMemo ? 'Taille' : 'Grade', isMemo ? (popup.g || '—') : popup.g],
-              ...(popup.jeu ? [['Année', popup.y]] : [['Collection', `${popup.br} ${popup.s}`]]),
+              ...(popup.jeu ? [[T('annee'), popup.y]] : [['Collection', `${popup.br} ${popup.s}`]]),
               ...((popup.quantite || 1) > 1 ? [['Exemplaires', `×${popup.quantite}`]] : []),
             ].map(([l, v]) => (
               <div key={l}>
@@ -1730,13 +1765,13 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
             )}
             {isMemo && popup.cert_number?.trim() && (
               <div>
-                <label style={{ display: 'block', fontSize: 9, fontWeight: 800, color: metaColor, textTransform: 'uppercase' }}>✍️ Signé par</label>
+                <label style={{ display: 'block', fontSize: 9, fontWeight: 800, color: metaColor, textTransform: 'uppercase' }}>{T('signePar')}</label>
                 <span className="viewer-info-value" style={{ fontSize: 12, fontWeight: 700, color: textColor }}>{popup.cert_number}</span>
               </div>
             )}
             {popup.notes_perso_public && popup.notes_perso?.trim() && (
               <div style={{ gridColumn: '1 / -1' }}>
-                <label style={{ display: 'block', fontSize: 9, fontWeight: 800, color: metaColor, textTransform: 'uppercase' }}>📝 Note du collectionneur</label>
+                <label style={{ display: 'block', fontSize: 9, fontWeight: 800, color: metaColor, textTransform: 'uppercase' }}>{T('noteDuCollectionneur')}</label>
                 <span className="viewer-info-value" style={{ fontSize: 12, fontWeight: 700, color: textColor }}>{popup.notes_perso}</span>
               </div>
             )}
@@ -1762,7 +1797,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
           {isOwner && userId && (onCollectionsChange || onCollectionTagChange) && (
             <div style={{ marginTop: 10, borderTop: `1px solid ${borderColor}`, paddingTop: 10 }}>
               <button type="button" className="v3d-fold" onClick={() => setColOpen(o => !o)} aria-expanded={colOpen} style={{ color: textColor }}>
-                <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: metaColor }}>Mes collections</span>
+                <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: metaColor }}>{T('mesCollections')}</span>
                 <span className="v3d-fold-v" style={{ color: textColor }}>{(popup.collections && popup.collections.length) ? popup.collections.join(', ') : (tagInput || '—')}</span>
                 <i style={{ fontStyle: 'normal', color: metaColor }}>{colOpen ? '▴' : '▾'}</i>
               </button>
@@ -1811,7 +1846,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
               ) : (
                 <button onClick={openPicker}
                   style={{ fontSize: 11, padding: '5px 10px', borderRadius: 8, border: `1.5px dashed ${borderColor}`, background: 'none', color: metaColor, cursor: 'pointer', width: '100%', textAlign: 'left' }}>
-                  + Placer dans un set
+                  {T('placerDansUnSet')}
                 </button>
               )}
 
@@ -1838,7 +1873,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                     <>
                       {/* Barre de recherche */}
                       <div style={{ display: 'flex', gap: 6, padding: '10px 10px 8px', borderBottom: `1px solid ${borderColor}` }}>
-                        <input type="text" placeholder="Année"
+                        <input type="text" placeholder={T('annee')}
                           value={setPickerYear}
                           onChange={e => {
                             setSetPickerYear(e.target.value)
@@ -1847,7 +1882,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                           }}
                           style={{ width: 54, padding: '5px 7px', borderRadius: 6, border: `1px solid ${borderColor}`, fontSize: 11, background: dark ? '#2a2a2a' : 'white', color: textColor }}
                         />
-                        <input type="text" placeholder="Nom du set…"
+                        <input type="text" placeholder={T('nomDuSet')}
                           value={setPickerSearch} autoFocus
                           onChange={e => {
                             setSetPickerSearch(e.target.value)
@@ -1877,7 +1912,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                             </button>
                           ))}
                           <div style={{ fontSize: 10, color: metaColor, padding: '6px 10px', textAlign: 'center' }}>
-                            ↑ tape pour chercher tous les sets
+                            {T('tapePourChercherTous')}
                           </div>
                         </div>
                       )}
@@ -1885,7 +1920,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                       {/* Résultats de recherche */}
                       {(setPickerSearch.length >= 2 || setPickerYear.length >= 4) && (
                         setPickerResults.length === 0 ? (
-                          <div style={{ fontSize: 11, color: metaColor, textAlign: 'center', padding: '12px 0' }}>Aucun résultat</div>
+                          <div style={{ fontSize: 11, color: metaColor, textAlign: 'center', padding: '12px 0' }}>{T('aucunResultat')}</div>
                         ) : (
                           <div style={{ maxHeight: 180, overflowY: 'auto' }}>
                             {setPickerResults.map(s => (
@@ -1904,7 +1939,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
 
                       {setPickerSearch.length < 2 && setPickerYear.length < 4 && setPickerSuggestions.length === 0 && (
                         <div style={{ fontSize: 11, color: metaColor, textAlign: 'center', padding: '12px 0' }}>
-                          Tape le nom ou l&apos;année du set…
+                          {T('tapeLeNomOu')}
                         </div>
                       )}
                     </>
@@ -1998,7 +2033,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                       )}
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 12, fontWeight: 700, color: dark ? '#888' : '#aaa', textTransform: 'uppercase' as const, letterSpacing: '0.5px', marginBottom: 4 }}>
-                          Placer dans ce set
+                          {T('placerDansCeSet')}
                         </div>
                         <div style={{ fontSize: mob ? 16 : 19, fontWeight: 900, color: dark ? '#f0f0f0' : '#0a0a0a', lineHeight: 1.2, marginBottom: 6 }}>
                           {popup.n}
@@ -2012,7 +2047,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                             <span style={{ fontSize: 12, color: accent, fontWeight: 700, background: dark ? accent + '22' : accent + '15', borderRadius: 6, padding: '1px 7px' }}>{setPickerSelectedSet.brand}</span>
                           )}
                           {setPickerSelectedSet.total_cards > 0 && (
-                            <span style={{ fontSize: 12, color: dark ? '#555' : '#bbb', fontWeight: 600 }}>{setPickerSelectedSet.total_cards.toLocaleString()} cartes</span>
+                            <span style={{ fontSize: 12, color: dark ? '#555' : '#bbb', fontWeight: 600 }}>{T('cartes', { v0: setPickerSelectedSet.total_cards.toLocaleString() })}</span>
                           )}
                         </div>
                       </div>
@@ -2022,7 +2057,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                     <div style={{ padding: '0 12px 12px', position: 'relative' }}>
                       <span style={{ position: 'absolute', left: 24, top: '50%', transform: 'translateY(-50%)', fontSize: 16, color: dark ? '#555' : '#bbb', pointerEvents: 'none' }}>🔍</span>
                       <input type="text" autoFocus
-                        placeholder="Chercher joueur, numéro…"
+                        placeholder={T('chercherJoueurNumero')}
                         value={setPickerEntrySearch}
                         onChange={ev => {
                           const v = ev.target.value
@@ -2051,13 +2086,13 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                   {/* ── Liste ── */}
                   <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' as const, paddingTop: 12 }}>
                     {setPickerLoading ? (
-                      <div style={{ textAlign: 'center', padding: '60px 0', color: dark ? '#555' : '#aaa' }}>Chargement…</div>
+                      <div style={{ textAlign: 'center', padding: '60px 0', color: dark ? '#555' : '#aaa' }}>{T('chargement')}</div>
                     ) : setPickerEntryLoading ? (
                       <div style={{ textAlign: 'center', padding: '60px 0', color: dark ? '#555' : '#aaa' }}>Recherche…</div>
                     ) : isSearching ? (
                       <div style={{ margin: '0 12px', background: card, borderRadius: 12, overflow: 'hidden', boxShadow: dark ? '0 2px 8px rgba(0,0,0,.3)' : '0 2px 8px rgba(0,0,0,.05)', border: `1px solid ${dark ? '#2a2a2a' : '#f0f0f0'}` }}>
                         {setPickerEntries.length === 0
-                          ? <div style={{ textAlign: 'center', padding: '40px 20px', color: dark ? '#555' : '#aaa', fontSize: 14 }}>Aucun résultat pour &ldquo;{setPickerEntrySearch}&rdquo;</div>
+                          ? <div style={{ textAlign: 'center', padding: '40px 20px', color: dark ? '#555' : '#aaa', fontSize: 14 }}>{T('aucunResultatPourLdquo', { v0: setPickerEntrySearch })}</div>
                           : setPickerEntries.map(e => <ER key={e.id} e={e} hi={matchIds.has(e.id)} />)
                         }
                       </div>
@@ -2089,8 +2124,8 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                             {/* Grand set : hint recherche */}
                             {setPickerIsLargeSet && setPickerEntries.length === 0 && !isSearching && (
                               <div style={{ textAlign: 'center', padding: '18px 16px', fontSize: 13, color: dark ? '#888' : '#999', background: dark ? '#1a1a1a' : '#fafafa', borderRadius: 12, border: `1px dashed ${dark ? '#333' : '#e0e0e0'}` }}>
-                                Ce set a {setPickerSelectedSet?.total_cards?.toLocaleString()} cartes —<br />
-                                utilise la recherche pour trouver ta variation
+                                {T('ceSetACartes', { v0: setPickerSelectedSet?.total_cards?.toLocaleString() })}<br />
+                                {T('utiliseLaRecherchePour')}
                               </div>
                             )}
 
@@ -2105,7 +2140,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                                   <div onClick={() => toggleVar(varName)}
                                     style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', cursor: 'pointer', userSelect: 'none' as const }}>
                                     <span style={{ fontSize: 14, fontWeight: 800, color: isBase ? (dark ? '#eee' : '#111') : accent, flex: 1 }}>{varName}</span>
-                                    <span style={{ fontSize: 12, color: dark ? '#555' : '#aaa' }}>{varEntries.length} cartes</span>
+                                    <span style={{ fontSize: 12, color: dark ? '#555' : '#aaa' }}>{T('cartes', { v0: varEntries.length })}</span>
                                     <span style={{ fontSize: 12, color: dark ? '#444' : '#ccc', transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform .15s', display: 'inline-block' }}>▼</span>
                                   </div>
                                   {open && varEntries.map(e => <ER key={e.id} e={e} hi={false} />)}
@@ -2114,11 +2149,11 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                             })}
 
                             {setPickerEntries.length === 0 && setPickerEntryMatches.length === 0 && (
-                              <div style={{ textAlign: 'center', padding: '60px 20px', color: dark ? '#555' : '#aaa' }}>Aucune carte chargée</div>
+                              <div style={{ textAlign: 'center', padding: '60px 20px', color: dark ? '#555' : '#aaa' }}>{T('aucuneCarteChargee')}</div>
                             )}
                             {setPickerSelectedSet.total_cards > setPickerEntries.length + setPickerEntryMatches.length && (
                               <div style={{ textAlign: 'center', padding: '12px', color: dark ? '#555' : '#bbb', fontSize: 12 }}>
-                                {setPickerEntries.length + setPickerEntryMatches.length} / {setPickerSelectedSet.total_cards.toLocaleString()} — recherche pour affiner
+                                {T('recherchePourAffiner', { v0: setPickerEntries.length + setPickerEntryMatches.length, v1: setPickerSelectedSet.total_cards.toLocaleString() })}
                               </div>
                             )}
                           </div>
@@ -2286,7 +2321,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                   background: 'transparent', color: '#003DA6', transition: '0.2s',
                 }}
               >
-                🔄 Proposer un échange
+                {T('proposeTrade')}
               </button>
             </div>
           )}
@@ -2358,7 +2393,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
           {/* « Valeur est. » privée : seulement pour les cartes sans prix unifié (cartes CSV) ; sinon elle est dans le bloc « Prix de la carte » */}
           {onValueSave && !(isOwner && popup.id_manuelle && onPriceChange) && (
             <div style={{ borderTop: `1px solid ${borderColor}`, paddingTop: 14, marginTop: 14, display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ fontSize: 10, fontWeight: 800, color: '#bbb', textTransform: 'uppercase', letterSpacing: 1, whiteSpace: 'nowrap' }}>Valeur est.</span>
+              <span style={{ fontSize: 10, fontWeight: 800, color: '#bbb', textTransform: 'uppercase', letterSpacing: 1, whiteSpace: 'nowrap' }}>{T('valeurEst')}</span>
               <div style={{ position: 'relative', flex: 1, maxWidth: 140 }}>
                 <input
                   type="number" min="0" step="0.01"
@@ -2380,7 +2415,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                 />
                 <span style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', color: '#aaa', fontSize: 12, fontWeight: 700, pointerEvents: 'none' }}>€</span>
               </div>
-              <span style={{ fontSize: 10, color: '#bbb' }}>Privé</span>
+              <span style={{ fontSize: 10, color: '#bbb' }}>{T('prive')}</span>
             </div>
           )}
 

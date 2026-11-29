@@ -2,6 +2,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '@/lib/supabase'
+import { makeUseT, translate } from '@/lib/i18nFeature'
+import { currentLang } from '@/lib/uiLocale'
+const L = (tr: [string, string, string, string, string]) => translate(tr, currentLang())
+
+const useT = makeUseT({
+  fixedN: ['Corrections : {n}', 'Fixes: {n}', 'Korrekturen: {n}', 'Correcciones: {n}', 'Correzioni: {n}'],
+  noFix: ['Aucune correction', 'No fixes', 'Keine Korrekturen', 'Ninguna corrección', 'Nessuna correzione'],
+  carte: ['Carte', 'Card', 'Karte', 'Carta', 'Carta'],
+  impossibleDEnregistrerPour: ['Impossible d’enregistrer pour le moment.', 'Cannot save right now.', 'Speichern ist gerade nicht möglich.', 'No se puede guardar por ahora.', 'Impossibile salvare al momento.'],
+  verifierLeLot: ['Vérifier le lot', 'Check the batch', 'Stapel prüfen', 'Revisar el lote', 'Controlla il lotto'],
+  fermer: ['Fermer', 'Close', 'Schließen', 'Cerrar', 'Chiudi'],
+  chargementDesCartes: ['Chargement des cartes…', 'Loading the cards…', 'Karten werden geladen…', 'Cargando las cartas…', 'Caricamento delle carte…'],
+  aucuneCarteAVerifier: ['Aucune carte à vérifier.', 'No card to check.', 'Keine Karte zu prüfen.', 'Ninguna carta por revisar.', 'Nessuna carta da controllare.'],
+  terminer: ['Terminer', 'Finish', 'Beenden', 'Terminar', 'Termina'],
+  glisseLaCarteA: ['Glisse la carte : à droite si c’est juste, à gauche pour corriger', 'Swipe the card: right if it’s correct, left to fix it', 'Wische die Karte: nach rechts, wenn sie stimmt, nach links zum Korrigieren', 'Desliza la carta: a la derecha si es correcta, a la izquierda para corregirla', 'Scorri la carta: a destra se è giusta, a sinistra per correggerla'],
+  corrigerCetteCarte: ['Corriger cette carte', 'Fix this card', 'Diese Karte korrigieren', 'Corregir esta carta', 'Correggi questa carta'],
+  annuler: ['Annuler', 'Cancel', 'Abbrechen', 'Cancelar', 'Annulla'],
+})
+type TFn = ReturnType<typeof useT>
 
 // 810 · Revue d'un lot ajouté : les cartes défilent une à une en grand.
 // « ✓ Juste » (glisser à droite) passe à la suivante ; « ✗ Corriger » (glisser à gauche) ouvre les champs principaux, on corrige et on enregistre sans quitter la revue.
@@ -9,13 +28,14 @@ import { supabase } from '@/lib/supabase'
 interface Row { id: string; nom: string | null; equipe: string | null; annee: string | null; marque: string | null; collection: string | null; variation: string | null; num: string | null; card_number: string | null; grade: string | null; rc: boolean | null; auto: boolean | null; patch: boolean | null; image_recto: string | null; is_horizontal: boolean | null }
 const COLS = 'id, nom, equipe, annee, marque, collection, variation, num, card_number, grade, rc, auto, patch, image_recto, is_horizontal'
 const FIELDS: { k: keyof Row; label: string }[] = [
-  { k: 'nom', label: 'Joueur' }, { k: 'equipe', label: 'Équipe' }, { k: 'annee', label: 'Année' }, { k: 'marque', label: 'Marque' },
-  { k: 'collection', label: 'Collection' }, { k: 'variation', label: 'Variation' }, { k: 'card_number', label: 'N° de carte' }, { k: 'num', label: 'Numérotation' },
+  { k: 'nom', get label() { return L(['Joueur', 'Player', 'Spieler', 'Jugador', 'Giocatore']) } }, { k: 'equipe', get label() { return L(['Équipe', 'Team', 'Team', 'Equipo', 'Squadra']) } }, { k: 'annee', get label() { return L(['Année', 'Year', 'Jahr', 'Año', 'Anno']) } }, { k: 'marque', get label() { return L(['Marque', 'Brand', 'Marke', 'Marca', 'Marchio']) } },
+  { k: 'collection', get label() { return L(['Collection', 'Collection', 'Sammlung', 'Colección', 'Collezione']) } }, { k: 'variation', get label() { return L(['Variation', 'Variation', 'Variante', 'Variación', 'Variante']) } }, { k: 'card_number', get label() { return L(['N° de carte', 'Card no.', 'Kartennr.', 'N.º de carta', 'N. carta']) } }, { k: 'num', get label() { return L(['Numérotation', 'Numbering', 'Nummerierung', 'Numeración', 'Numerazione']) } },
 ]
 const isTodo = (r: Row) => !r.nom || r.nom === 'Carte à compléter'
 const missing = (r: Row) => FIELDS.filter(f => (['nom', 'equipe', 'annee', 'collection'].includes(f.k as string) && !String(r[f.k] ?? '').trim()) || (f.k === 'nom' && isTodo(r))).map(f => f.k)
 
 export default function LotReview({ userId, count, onClose }: { userId: string; count: number; onClose: () => void }) {
+  const T = useT()
   const [rows, setRows] = useState<Row[] | null>(null)
   const [i, setI] = useState(0)
   const [editing, setEditing] = useState(false)
@@ -59,7 +79,7 @@ export default function LotReview({ userId, count, onClose }: { userId: string; 
     }
     const { error: err } = await supabase.from('cartes_manuelles').update(patch).eq('id', cur.id).eq('user_id', userId)
     setSaving(false)
-    if (err) { setError('Impossible d’enregistrer pour le moment.'); return }
+    if (err) { setError(T('impossibleDEnregistrerPour')); return }
     setRows(list => (list || []).map(r => (r.id === cur.id ? { ...r, ...(patch as Partial<Row>) } : r)))
     setFixed(n => n + 1)
     next()
@@ -92,22 +112,22 @@ export default function LotReview({ userId, count, onClose }: { userId: string; 
   const btn: React.CSSProperties = { flex: 1, padding: '14px 10px', border: '2px solid', font: '800 14px system-ui', letterSpacing: '.04em', textTransform: 'uppercase', cursor: 'pointer', color: '#fff' }
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Vérifier le lot" style={{ position: 'fixed', inset: 0, zIndex: 20000000, background: '#050912', color: '#fff', display: 'flex', flexDirection: 'column', padding: 'max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom))', gap: 10, overflow: 'hidden' }}>
+    <div role="dialog" aria-modal="true" aria-label={T('verifierLeLot')} style={{ position: 'fixed', inset: 0, zIndex: 20000000, background: '#050912', color: '#fff', display: 'flex', flexDirection: 'column', padding: 'max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom))', gap: 10, overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <b style={{ flex: 1, fontSize: 16 }}>Vérifier le lot</b>
+        <b style={{ flex: 1, fontSize: 16 }}>{T('verifierLeLot')}</b>
         {rows && !done && <span style={{ font: '800 12px system-ui', border: '2px solid #2f6bff', padding: '3px 8px' }}>{Math.min(i + 1, rows.length)} / {rows.length}</span>}
-        <button type="button" onClick={onClose} aria-label="Fermer" style={{ background: 'none', border: 0, color: '#fff', fontSize: 26, cursor: 'pointer', lineHeight: 1 }}>×</button>
+        <button type="button" onClick={onClose} aria-label={T('fermer')} style={{ background: 'none', border: 0, color: '#fff', fontSize: 26, cursor: 'pointer', lineHeight: 1 }}>×</button>
       </div>
 
-      {rows === null && <div style={{ margin: 'auto', color: '#aab3d1' }}>Chargement des cartes…</div>}
-      {rows !== null && rows.length === 0 && <div style={{ margin: 'auto', color: '#aab3d1' }}>Aucune carte à vérifier.</div>}
+      {rows === null && <div style={{ margin: 'auto', color: '#aab3d1' }}>{T('chargementDesCartes')}</div>}
+      {rows !== null && rows.length === 0 && <div style={{ margin: 'auto', color: '#aab3d1' }}>{T('aucuneCarteAVerifier')}</div>}
 
       {done && rows && rows.length > 0 && (
         <div style={{ margin: 'auto', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
           <div style={{ fontSize: 34 }}>✓</div>
           <b style={{ fontSize: 18 }}>{rows.length} carte{rows.length > 1 ? 's' : ''} vérifiée{rows.length > 1 ? 's' : ''}</b>
-          <span style={{ color: '#aab3d1' }}>{fixed ? `${fixed} corrigée${fixed > 1 ? 's' : ''}` : 'Aucune correction'}</span>
-          <button type="button" onClick={onClose} style={{ ...btn, flex: 'none', background: '#2f6bff', borderColor: '#2f6bff', padding: '12px 26px' }}>Terminer</button>
+          <span style={{ color: '#aab3d1' }}>{fixed ? T('fixedN', { n: fixed }) : T('noFix')}</span>
+          <button type="button" onClick={onClose} style={{ ...btn, flex: 'none', background: '#2f6bff', borderColor: '#2f6bff', padding: '12px 26px' }}>{T('terminer')}</button>
         </div>
       )}
 
@@ -118,7 +138,7 @@ export default function LotReview({ userId, count, onClose }: { userId: string; 
             <div style={{ position: 'relative', height: '100%', maxHeight: '62vh', aspectRatio: cur.is_horizontal ? '7 / 5' : '5 / 7', maxWidth: '100%', transform: `translateX(${dx}px) rotate(${dx / 30}deg)`, transition: dx ? 'none' : 'transform .2s' }}>
               {cur.image_recto
                 // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={cur.image_recto} alt={cur.nom || 'Carte'} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', boxShadow: '0 14px 36px rgba(0,0,0,.6)' }} />
+                ? <img src={cur.image_recto} alt={cur.nom || T('carte')} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', boxShadow: '0 14px 36px rgba(0,0,0,.6)' }} />
                 : <div style={{ width: '100%', height: '100%', background: '#17214a' }} />}
               {dx > 40 && <span style={{ position: 'absolute', top: 14, left: 14, font: '900 18px system-ui', color: '#4fd18b', border: '3px solid #4fd18b', padding: '2px 8px', background: 'rgba(0,0,0,.5)' }}>JUSTE</span>}
               {dx < -40 && <span style={{ position: 'absolute', top: 14, right: 14, font: '900 18px system-ui', color: '#ff6b6b', border: '3px solid #ff6b6b', padding: '2px 8px', background: 'rgba(0,0,0,.5)' }}>CORRIGER</span>}
@@ -127,7 +147,7 @@ export default function LotReview({ userId, count, onClose }: { userId: string; 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
             {[['nom', cur.nom], ['equipe', cur.equipe], ['annee', cur.annee], ['collection', cur.collection]].map(([k, v]) => {
               const bad = warn.includes(k as keyof Row)
-              return <span key={k as string} style={{ font: '700 12px system-ui', padding: '4px 9px', background: bad ? '#c98a12' : '#17214a', color: '#fff' }}>{bad ? ((k === 'nom' ? 'Joueur' : k === 'equipe' ? 'Équipe' : k === 'annee' ? 'Année' : 'Collection') + ' ?') : String(v)}</span>
+              return <span key={k as string} style={{ font: '700 12px system-ui', padding: '4px 9px', background: bad ? '#c98a12' : '#17214a', color: '#fff' }}>{bad ? ((FIELDS.find(f => f.k === k)?.label ?? '') + ' ?') : String(v)}</span>
             })}
             {cur.variation && <span style={{ font: '700 12px system-ui', padding: '4px 9px', background: '#17214a' }}>{cur.variation}</span>}
             {cur.rc && <span style={{ font: '800 11px system-ui', padding: '4px 8px', background: '#1e9e57' }}>RC</span>}
@@ -138,7 +158,7 @@ export default function LotReview({ userId, count, onClose }: { userId: string; 
             <button type="button" onClick={openEdit} style={{ ...btn, background: '#d6293e', borderColor: '#d6293e' }}>✗ Corriger</button>
             <button type="button" onClick={next} style={{ ...btn, background: '#1e9e57', borderColor: '#1e9e57' }}>✓ Juste</button>
           </div>
-          <div style={{ textAlign: 'center', font: '400 11px system-ui', color: '#8794bd' }}>Glisse la carte : à droite si c’est juste, à gauche pour corriger</div>
+          <div style={{ textAlign: 'center', font: '400 11px system-ui', color: '#8794bd' }}>{T('glisseLaCarteA')}</div>
         </>
       )}
 
@@ -149,7 +169,7 @@ export default function LotReview({ userId, count, onClose }: { userId: string; 
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={cur.image_recto} alt="" style={{ width: 70, aspectRatio: cur.is_horizontal ? '7 / 5' : '5 / 7', objectFit: 'contain', background: '#0e1530', flex: 'none' }} />
               : null}
-            <b style={{ fontSize: 15 }}>Corriger cette carte</b>
+            <b style={{ fontSize: 15 }}>{T('corrigerCetteCarte')}</b>
           </div>
           {FIELDS.map(f => (
             <label key={f.k as string} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -160,7 +180,7 @@ export default function LotReview({ userId, count, onClose }: { userId: string; 
           ))}
           {error && <div style={{ color: '#ff6b6b', fontSize: 13 }}>{error}</div>}
           <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
-            <button type="button" onClick={() => setEditing(false)} style={{ ...btn, background: 'transparent', borderColor: '#3a4a8a' }}>Annuler</button>
+            <button type="button" onClick={() => setEditing(false)} style={{ ...btn, background: 'transparent', borderColor: '#3a4a8a' }}>{T('annuler')}</button>
             <button type="button" disabled={saving} onClick={save} style={{ ...btn, background: '#2f6bff', borderColor: '#2f6bff' }}>{saving ? '…' : 'Enregistrer'}</button>
           </div>
         </div>

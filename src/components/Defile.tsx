@@ -4,6 +4,7 @@
 // Lecture seule : rien n'est modifié. Les bords des cartes restent nets (jamais arrondis).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { currentLocale } from '@/lib/uiLocale'
 
 export type DefileCard = {
   f: string; fHd?: string; thumb?: string; n: string; t?: string; y?: string; br?: string; s?: string; v?: string; num?: string; g?: string
@@ -29,7 +30,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .df-slot { transition: none; } }
 `
 
-const eur = (v: number) => v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 })
+const eur = (v: number) => v.toLocaleString(currentLocale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 })
 const VISIBLE = 3   // cartes affichées de chaque côté de celle du centre
 
 export default function Defile({ cards, startIndex = 0, onClose, onOpen }: {

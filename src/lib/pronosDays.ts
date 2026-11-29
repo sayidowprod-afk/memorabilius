@@ -66,3 +66,14 @@ export function offsetFromToday(parisDate: string): number {
   const b = Date.parse(parisDate + 'T12:00:00Z')
   return Math.round((b - a) / 86400000)
 }
+
+// Affichage d'un libellé « LUN 26 » (clé interne, toujours en français) dans la langue du site.
+const FR_DAYS = ['LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM', 'DIM']
+export function localizeDayLabel(label: string, locale: string): string {
+  const m = /^([A-ZÉÛ]+) (\d+)$/.exec(label)
+  const idx = m ? FR_DAYS.indexOf(m[1]) : -1
+  if (!m || idx < 0) return label
+  const ref = new Date(Date.UTC(2024, 0, 1 + idx)) // 1er janvier 2024 = lundi
+  const wd = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(ref).toUpperCase().replace('.', '')
+  return `${wd} ${m[2]}`
+}

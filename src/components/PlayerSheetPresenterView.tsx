@@ -9,6 +9,7 @@ import type { TeamStint } from '@/lib/espnHeadshot'
 import { eur, toEur, type CardMarket, type Seg } from '@/lib/playerCardMarket'
 import { fdlcFont } from '@/lib/fdlcFont'
 import { FDLC_BLUE, FDLC_RED, FDLC_NAVY } from '@/lib/fdlcBranding'
+import { currentLocale } from '@/lib/uiLocale'
 
 export interface PresenterSheet {
   player_name: string
@@ -47,7 +48,7 @@ function StatCard({ label, value, compact }: { label: string; value: string; com
   )
 }
 
-const nf = (n: number) => n.toLocaleString('fr-FR')
+const nf = (n: number) => n.toLocaleString(currentLocale())
 
 // Petite tuile de la colonne « Marché des cartes » (même charte que StatCard, en plus compact).
 function MiniStat({ label, value, sub }: { label: string; value: string; sub?: string }) {

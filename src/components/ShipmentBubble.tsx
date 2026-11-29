@@ -4,10 +4,19 @@ import { supabase } from '@/lib/supabase'
 import { toast } from '@/lib/toast'
 import type { Shipment } from '@/lib/shipping'
 import ShipmentCard, { ShipSheet, type ShipmentAction } from '@/components/ShipmentCard'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  connexionImpossibleReessaie: ['Connexion impossible. Réessaie.', 'Cannot connect. Try again.', 'Verbindung nicht möglich. Versuche es erneut.', 'No se puede conectar. Inténtalo de nuevo.', 'Impossibile connettersi. Riprova.'],
+  chargementDeLaLivraison: ['Chargement de la livraison…', 'Loading the shipment…', 'Sendung wird geladen…', 'Cargando el envío…', 'Caricamento della spedizione…'],
+  livraisonIndisponible: ['📦 Livraison indisponible.', '📦 Shipment unavailable.', '📦 Sendung nicht verfügbar.', '📦 Envío no disponible.', '📦 Spedizione non disponibile.'],
+})
+type TFn = ReturnType<typeof useT>
 
 // Bulle « Livraison » d'une conversation : charge la livraison (lecture réservée à l'acheteur et au vendeur par la RLS),
 // puis exécute les actions via /api/shipments/[id]. `refreshKey` change à chaque nouveau message pour recharger le statut.
 export default function ShipmentBubble({ id, userId, dark, refreshKey }: { id: string; userId: string; dark: boolean; refreshKey: number }) {
+  const T = useT()
   const [s, setS] = useState<Shipment | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [sheet, setSheet] = useState(false)
@@ -30,13 +39,13 @@ export default function ShipmentBubble({ id, userId, dark, refreshKey }: { id: s
       const json = await res.json().catch(() => ({}))
       if (!res.ok) toast.error(json.error || 'Action impossible.')
       else setSheet(false)
-    } catch { toast.error('Connexion impossible. Réessaie.') }
+    } catch { toast.error(T('connexionImpossibleReessaie')) }
     setBusy(false)
     load()
   }
 
-  if (s === undefined) return <div style={{ fontSize: 12, color: '#999', textAlign: 'center' }}>Chargement de la livraison…</div>
-  if (s === null) return <div style={{ fontSize: 12, color: '#999', textAlign: 'center' }}>📦 Livraison indisponible.</div>
+  if (s === undefined) return <div style={{ fontSize: 12, color: '#999', textAlign: 'center' }}>{T('chargementDeLaLivraison')}</div>
+  if (s === null) return <div style={{ fontSize: 12, color: '#999', textAlign: 'center' }}>{T('livraisonIndisponible')}</div>
   const role = s.seller_id === userId ? 'seller' : 'buyer'
   return (
     <>

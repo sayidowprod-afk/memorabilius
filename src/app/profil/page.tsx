@@ -18,8 +18,29 @@ import SecuritySettings from '@/components/SecuritySettings'
 import { clearOfflineUserData } from '@/lib/offline'
 import OfflineSettings from '@/components/OfflineSettings'
 import { askConfirm } from '@/components/ConfirmHost'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  imageTropLourdeMax: ['Image trop lourde (max 2 Mo)', 'Image too large (max 2 MB)', 'Bild zu groß (max. 2 MB)', 'Imagen demasiado pesada (máx. 2 MB)', 'Immagine troppo pesante (max 2 MB)'],
+  erreurUpload: ['Erreur upload : ', 'Upload error: ', 'Fehler beim Hochladen: ', 'Error al subir: ', 'Errore di caricamento: '],
+  erreur: ['Erreur : ', 'Error: ', 'Fehler: ', 'Error: ', 'Errore: '],
+  convertirToutesLesCartes: ['Convertir toutes les cartes de ton Google Sheet en vraies cartes sur ton profil ? Le lien CSV sera retiré ensuite (tu pourras annuler juste après si besoin).', 'Convert all the cards in your Google Sheet into real cards on your profile? The CSV link will then be removed (you can undo right after if needed).', 'Alle Karten deines Google Sheets in echte Karten auf deinem Profil umwandeln? Der CSV-Link wird danach entfernt (du kannst direkt danach rückgängig machen, falls nötig).', '¿Convertir todas las cartas de tu Google Sheet en cartas reales en tu perfil? El enlace CSV se quitará después (podrás deshacerlo justo después si hace falta).', 'Convertire tutte le carte del tuo Google Sheet in vere carte sul tuo profilo? Il link CSV verrà poi rimosso (potrai annullare subito dopo se necessario).'],
+  erreurPendantLaConversion: ['Erreur pendant la conversion.', 'Error during the conversion.', 'Fehler bei der Umwandlung.', 'Error durante la conversión.', 'Errore durante la conversione.'],
+  erreurPendantLAnnulation: ['Erreur pendant l\'annulation.', 'Error during the undo.', 'Fehler beim Rückgängigmachen.', 'Error al deshacer.', 'Errore durante l’annullamento.'],
+  conversionAnnulee: ['Conversion annulée.', 'Conversion undone.', 'Umwandlung rückgängig gemacht.', 'Conversión deshecha.', 'Conversione annullata.'],
+  jpgPngOuWebp: ['JPG, PNG ou WEBP · Max 2 Mo', 'JPG, PNG or WEBP · Max 2 MB', 'JPG, PNG oder WEBP · Max. 2 MB', 'JPG, PNG o WEBP · Máx. 2 MB', 'JPG, PNG o WEBP · Max 2 MB'],
+  votrePseudo: ['Votre pseudo', 'Your username', 'Dein Benutzername', 'Tu nombre de usuario', 'Il tuo nome utente'],
+  convertirCesCartesCsv: ['🔄 Convertir ces cartes CSV en cartes de ma galerie', '🔄 Convert these CSV cards into gallery cards', '🔄 Diese CSV-Karten in Galeriekarten umwandeln', '🔄 Convertir estas cartas CSV en cartas de mi galería', '🔄 Converti queste carte CSV in carte della mia galleria'],
+  creeUneVraieCarte: ['Crée une vraie carte pour chacune de tes lignes du Google Sheet (images réhébergées sur Memorabilius, peut prendre quelques minutes en arrière-plan), puis retire le lien CSV. Annulable juste après.', 'Creates a real card for each line of your Google Sheet (images re-hosted on Memorabilius, may take a few minutes in the background), then removes the CSV link. Can be undone right after.', 'Erstellt für jede Zeile deines Google Sheets eine echte Karte (Bilder werden auf Memorabilius neu gehostet, kann im Hintergrund einige Minuten dauern) und entfernt dann den CSV-Link. Direkt danach rückgängig zu machen.', 'Crea una carta real por cada línea de tu Google Sheet (imágenes realojadas en Memorabilius, puede tardar unos minutos en segundo plano) y luego quita el enlace CSV. Se puede deshacer justo después.', 'Crea una vera carta per ogni riga del tuo Google Sheet (immagini ricaricate su Memorabilius, può richiedere qualche minuto in background), poi rimuove il link CSV. Annullabile subito dopo.'],
+  dejaPresentesIgnorees: [' ({v0} déjà présentes, ignorées)', ' ({v0} already present, skipped)', ' ({v0} bereits vorhanden, übersprungen)', ' ({v0} ya presentes, omitidas)', ' ({v0} già presenti, ignorate)'],
+  annuler: ['Annuler', 'Cancel', 'Abbrechen', 'Cancelar', 'Annulla'],
+  ajouter: ['+ Ajouter', '+ Add', '+ Hinzufügen', '+ Añadir', '+ Aggiungi'],
+  couleurDEquipe: ['Couleur d\'équipe', 'Team color', 'Teamfarbe', 'Color del equipo', 'Colore della squadra'],
+})
+type TFn = ReturnType<typeof useT>
 
 export default function Profil() {
+  const T = useT()
   const router = useRouter()
   const { t, lang } = useLang()
   const { dark } = useTheme()
@@ -117,12 +138,12 @@ export default function Profil() {
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file || !userId) return
-    if (file.size > 2 * 1024 * 1024) { toast.error('Image trop lourde (max 2 Mo)'); return }
+    if (file.size > 2 * 1024 * 1024) { toast.error(T('imageTropLourdeMax')); return }
     setUploading(true)
     const ext = file.name.split('.').pop()
     const path = `${userId}/avatar.${ext}`
     const { error: upErr } = await supabase.storage.from('avatars').upload(path, file, { upsert: true })
-    if (upErr) { toast.error('Erreur upload : ' + upErr.message); setUploading(false); return }
+    if (upErr) { toast.error(T('erreurUpload') + upErr.message); setUploading(false); return }
     const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path)
     const publicUrl = urlData.publicUrl + '?t=' + Date.now()
     await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', userId)
@@ -164,12 +185,12 @@ export default function Profil() {
       initialSnapshotRef.current = JSON.stringify({ ...form, favoriteTeams, wrapOptOut })
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
-    } else { toast.error('Erreur : ' + error.message) }
+    } else { toast.error(T('erreur') + error.message) }
   }
 
   const convertCsvCards = async () => {
     if (converting || !form.lien_csv) return
-    if (!(await askConfirm("Convertir toutes les cartes de ton Google Sheet en vraies cartes sur ton profil ? Le lien CSV sera retiré ensuite (tu pourras annuler juste après si besoin).", { confirmLabel: 'Convertir' }))) return
+    if (!(await askConfirm(T('convertirToutesLesCartes'), { confirmLabel: 'Convertir' }))) return
     setConverting(true)
     setConvertResult(null)
     try {
@@ -178,13 +199,13 @@ export default function Profil() {
         method: 'POST', headers: { Authorization: `Bearer ${session?.access_token}` },
       })
       const json = await res.json().catch(() => ({}))
-      if (!res.ok) { toast.error(json.error || 'Erreur pendant la conversion.'); return }
+      if (!res.ok) { toast.error(json.error || T('erreurPendantLaConversion')); return }
       setForm(f => ({ ...f, lien_csv: '' }))
       setCsvLinked(false)
       setConvertResult({ conversionId: json.conversionId, inserted: json.inserted, skipped: json.skipped })
       toast.success(`${json.inserted} carte${json.inserted > 1 ? 's' : ''} converties.`)
     } catch {
-      toast.error('Erreur pendant la conversion.')
+      toast.error(T('erreurPendantLaConversion'))
     } finally {
       setConverting(false)
     }
@@ -200,12 +221,12 @@ export default function Profil() {
         body: JSON.stringify({ conversionId: convertResult.conversionId }),
       })
       const json = await res.json().catch(() => ({}))
-      if (!res.ok) { toast.error(json.error || "Erreur pendant l'annulation."); return }
+      if (!res.ok) { toast.error(json.error || T('erreurPendantLAnnulation')); return }
       if (json.csvRestored) { setForm(f => ({ ...f, lien_csv: json.lienCsv || '' })); setCsvLinked(true) }
       setConvertResult(null)
-      toast.success('Conversion annulée.')
+      toast.success(T('conversionAnnulee'))
     } catch {
-      toast.error("Erreur pendant l'annulation.")
+      toast.error(T('erreurPendantLAnnulation'))
     } finally {
       setReverting(false)
     }
@@ -250,7 +271,7 @@ export default function Profil() {
       const blob = await res.blob()
       await saveOrShareFile(blob, `memorabilius-wrap-${format}-${period}.png`)
     } catch (e: any) {
-      toast.error('Erreur : ' + e.message)
+      toast.error(T('erreur') + e.message)
     } finally {
       setWrapImgLoading(null)
     }
@@ -284,7 +305,7 @@ export default function Profil() {
       const blob = await r.blob()
       await saveOrShareFile(blob, `memorabilius-wrap-${m.year}-${String(m.month).padStart(2, '0')}-${format}.png`)
     } catch (e: any) {
-      toast.error('Erreur : ' + e.message)
+      toast.error(T('erreur') + e.message)
     } finally {
       setWrapArchiveDownloading(null)
     }
@@ -371,7 +392,7 @@ export default function Profil() {
             <button onClick={() => fileRef.current?.click()} disabled={uploading} style={{ background: '#003DA6', color: 'white', border: 'none', padding: '10px 20px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'block', marginBottom: 6 }}>
               {uploading ? t('profile_uploading') : t('profile_change_photo')}
             </button>
-            <p style={{ fontSize: 11, color: '#999', margin: 0 }}>JPG, PNG ou WEBP · Max 2 Mo</p>
+            <p style={{ fontSize: 11, color: '#999', margin: 0 }}>{T('jpgPngOuWebp')}</p>
           </div>
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={handleAvatarUpload} />
         </div>
@@ -382,7 +403,7 @@ export default function Profil() {
         <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div>
             <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>{t('profile_pseudo')}</label>
-            <input value={form.display_name} onChange={e => setForm({ ...form, display_name: e.target.value })} placeholder="Votre pseudo" />
+            <input value={form.display_name} onChange={e => setForm({ ...form, display_name: e.target.value })} placeholder={T('votrePseudo')} />
           </div>
           <div>
             <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>{t('profile_bio_label')}</label>
@@ -399,10 +420,10 @@ export default function Profil() {
                   padding: '8px 14px', borderRadius: 8, border: '1px solid #003DA6', background: 'transparent',
                   color: '#003DA6', fontWeight: 700, fontSize: 12.5, cursor: converting ? 'wait' : 'pointer',
                 }}>
-                  {converting ? 'Conversion en cours…' : '🔄 Convertir ces cartes CSV en cartes de ma galerie'}
+                  {converting ? 'Conversion en cours…' : T('convertirCesCartesCsv')}
                 </button>
                 <p style={{ fontSize: 11, color: '#999', marginTop: 4 }}>
-                  Crée une vraie carte pour chacune de tes lignes du Google Sheet (images réhébergées sur Memorabilius, peut prendre quelques minutes en arrière-plan), puis retire le lien CSV. Annulable juste après.
+                  {T('creeUneVraieCarte')}
                 </p>
               </div>
             )}
@@ -410,13 +431,13 @@ export default function Profil() {
               <div style={{ marginTop: 10, padding: '10px 14px', borderRadius: 8, background: 'rgba(0,61,166,0.08)', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 12.5 }}>
                   ✓ {convertResult.inserted} carte{convertResult.inserted > 1 ? 's' : ''} converties
-                  {convertResult.skipped > 0 ? ` (${convertResult.skipped} déjà présentes, ignorées)` : ''}.
+                  {convertResult.skipped > 0 ? T('dejaPresentesIgnorees', { v0: convertResult.skipped }) : ''}.
                 </span>
                 <button type="button" onClick={revertConversion} disabled={reverting} style={{
                   padding: '5px 12px', borderRadius: 6, border: '1px solid #e74c3c', background: 'transparent',
                   color: '#e74c3c', fontWeight: 700, fontSize: 12, cursor: reverting ? 'wait' : 'pointer',
                 }}>
-                  {reverting ? 'Annulation…' : 'Annuler'}
+                  {reverting ? 'Annulation…' : T('annuler')}
                 </button>
               </div>
             )}
@@ -456,12 +477,12 @@ export default function Profil() {
                   fontSize: 11, fontWeight: 800, color: 'white', padding: '6px 12px', borderRadius: 8,
                   background: `linear-gradient(135deg, ${form.couleur_bordure}, color-mix(in srgb, ${form.couleur_bordure} 70%, black))`,
                   transition: 'background 0.15s',
-                }}>+ Ajouter</span>
+                }}>{T('ajouter')}</span>
               </div>
             </div>
           </div>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>Couleur d&apos;équipe</label>
+            <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>{T('couleurDEquipe')}</label>
             <TeamColorPicker value={form.couleur_bordure} onPick={hex => setForm({ ...form, couleur_bordure: hex })} />
           </div>
           <div>
@@ -705,7 +726,7 @@ export default function Profil() {
                {deleting ? t('profile_deleting') : t('profile_delete_btn')}
               </button>
               <button onClick={() => { setShowDelete(false); setDeleteConfirm('') }} style={{ background: '#f0f0f0', color: '#333', border: 'none', borderRadius: 8, padding: '10px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>
-                Annuler
+                {T('annuler')}
               </button>
             </div>
           </div>

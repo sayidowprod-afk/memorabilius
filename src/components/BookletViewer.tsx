@@ -1,6 +1,15 @@
 'use client'
 import { useRef, useCallback, useEffect, useState } from 'react'
 import { useTheme } from '@/lib/ThemeContext'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  couvertureArriere: ['Couverture arrière', 'Back cover', 'Rückseite des Covers', 'Contraportada', 'Quarta di copertina'],
+  glisserScrollPourZoomer: ['Glisser · Scroll pour zoomer · Double-clic pour reset', 'Drag · Scroll to zoom · Double-click to reset', 'Ziehen · Scrollen zum Zoomen · Doppelklick zum Zurücksetzen', 'Arrastrar · Rueda para hacer zoom · Doble clic para restablecer', 'Trascina · Scorri per zoomare · Doppio clic per reimpostare'],
+  fermer: ['📕 Fermer', '📕 Close', '📕 Schließen', '📕 Cerrar', '📕 Chiudi'],
+  ouvrir: ['📖 Ouvrir', '📖 Open', '📖 Öffnen', '📖 Abrir', '📖 Apri'],
+})
+type TFn = ReturnType<typeof useT>
 
 interface Props {
   frontCover: string
@@ -11,6 +20,7 @@ interface Props {
 }
 
 export default function BookletViewer({ frontCover, backCover, interiorLeft, interiorRight, accent }: Props) {
+  const T = useT()
   const { dark } = useTheme()
   const [open, setOpen] = useState(false)
 
@@ -139,7 +149,7 @@ export default function BookletViewer({ frontCover, backCover, interiorLeft, int
                     width: `${openH}px`, height: `${(openW - 8) / 2}px`,
                     objectFit: 'cover',
                     transform: 'translate(-50%, -50%) rotate(-90deg)',
-                  }} alt="Couverture arrière" />
+                  }} alt={T('couvertureArriere')} />
                 </div>
                 <div style={{ width: 8, flexShrink: 0, background: 'linear-gradient(to right, #444, #aaa, #444)' }} />
                 <div style={{ width: 'calc(50% - 4px)', height: '100%', overflow: 'hidden', position: 'relative' }}>
@@ -158,7 +168,7 @@ export default function BookletViewer({ frontCover, backCover, interiorLeft, int
               </div>
               {/* Face arrière fermée : couverture arrière */}
               <div style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: 'rotateY(180deg)', boxShadow: shadow, overflow: 'hidden' }}>
-                <img src={backCover} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} alt="Couverture arrière" />
+                <img src={backCover} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} alt={T('couvertureArriere')} />
               </div>
             </>)}
 
@@ -166,7 +176,7 @@ export default function BookletViewer({ frontCover, backCover, interiorLeft, int
         </div>
 
         <p style={{ position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)', fontSize: 10, color: '#bbb', whiteSpace: 'nowrap', pointerEvents: 'none' }}>
-          Glisser · Scroll pour zoomer · Double-clic pour reset
+          {T('glisserScrollPourZoomer')}
         </p>
       </div>
 
@@ -176,7 +186,7 @@ export default function BookletViewer({ frontCover, backCover, interiorLeft, int
             onClick={() => setOpen(o => !o)}
             style={{ background: open ? accent : (dark ? '#333' : '#f0f0f0'), color: open ? 'white' : (dark ? '#eee' : '#333'), border: 'none', borderRadius: 20, padding: '8px 24px', fontWeight: 800, fontSize: 13, cursor: 'pointer', transition: '0.2s' }}
           >
-            {open ? '📕 Fermer' : '📖 Ouvrir'}
+            {open ? T('fermer') : T('ouvrir')}
           </button>
         </div>
       )}

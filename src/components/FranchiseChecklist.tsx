@@ -4,6 +4,32 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { playerSlug, normalizeName } from '@/lib/playerSlug'
 import { TAG_BASE, type TagKind } from '@/lib/cardTags'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  signIn: ['Connecte-toi', 'Sign in', 'Melde dich an', 'Inicia sesión', 'Accedi'],
+  toSeeOwned: ['pour voir ceux dont tu as déjà une carte.', 'to see the ones you already have a card of.', 'um zu sehen, von welchen du schon eine Karte hast.', 'para ver aquellos de los que ya tienes una carta.', 'per vedere quelli di cui hai già una carta.'],
+  autoExists: ['Auto existante', 'Auto exists', 'Auto vorhanden', 'Auto existente', 'Auto esistente'],
+  tousLesJoueursDe: ['Tous les joueurs de la franchise ({v0})', 'All the franchise’s players ({v0})', 'Alle Spieler der Franchise ({v0})', 'Todos los jugadores de la franquicia ({v0})', 'Tutti i giocatori della franchigia ({v0})'],
+  chaqueJoueurAyantUne: ['Chaque joueur ayant une carte recensée sous les couleurs des {v0}. Le défi : une carte de chacun.', 'Every player with a card listed under the {v0} colours. The challenge: one card of each.', 'Jeder Spieler mit einer erfassten Karte in den Farben der {v0}. Die Herausforderung: eine Karte von jedem.', 'Cada jugador con una carta registrada con los colores de los {v0}. El reto: una carta de cada uno.', 'Ogni giocatore con una carta censita con i colori dei {v0}. La sfida: una carta di ciascuno.'],
+  chercherUnJoueur: ['Chercher un joueur…', 'Search a player…', 'Spieler suchen…', 'Buscar un jugador…', 'Cerca un giocatore…'],
+  tous: ['Tous', 'All', 'Alle', 'Todos', 'Tutti'],
+  jeLesAi: ['Je les ai', 'I have them', 'Habe ich', 'Los tengo', 'Ce li ho'],
+  ilMeManque: ['Il me manque', 'I’m missing them', 'Fehlen mir', 'Me faltan', 'Mi mancano'],
+  nAfficherQueLes: ['N\'afficher que les joueurs ayant au moins une carte auto recensee avec cette franchise, meme si je ne l\'ai pas', 'Only show players with at least one auto card listed for this franchise, even if I don’t have it', 'Nur Spieler mit mindestens einer erfassten Auto-Karte dieser Franchise anzeigen, auch wenn ich sie nicht habe', 'Mostrar solo los jugadores con al menos una carta auto registrada con esta franquicia, aunque yo no la tenga', 'Mostra solo i giocatori con almeno una carta auto censita con questa franchigia, anche se non ce l’ho'],
+  mesCartes: ['Mes cartes :', 'My cards:', 'Meine Karten:', 'Mis cartas:', 'Le mie carte:'],
+  afficherLesJoueursDont: ['Afficher les joueurs dont j’ai une carte {v0}', 'Show players I have a {v0} card of', 'Spieler anzeigen, von denen ich eine {v0}-Karte habe', 'Mostrar los jugadores de los que tengo una carta {v0}', 'Mostra i giocatori di cui ho una carta {v0}'],
+  afficherLesJoueursDont2: ['Afficher les joueurs dont il me manque une carte {v0}', 'Show players I’m missing a {v0} card of', 'Spieler anzeigen, von denen mir eine {v0}-Karte fehlt', 'Mostrar los jugadores de los que me falta una carta {v0}', 'Mostra i giocatori di cui mi manca una carta {v0}'],
+  retirerCeFiltre: ['Retirer ce filtre', 'Remove this filter', 'Diesen Filter entfernen', 'Quitar este filtro', 'Rimuovi questo filtro'],
+  toutesEpoques: ['Toutes époques', 'All eras', 'Alle Epochen', 'Todas las épocas', 'Tutte le epoche'],
+  mesCartesDeCe: ['Mes cartes de ce joueur', 'My cards of this player', 'Meine Karten dieses Spielers', 'Mis cartas de este jugador', 'Le mie carte di questo giocatore'],
+  jAiUneCarte: ['J’ai une carte {v0}', 'I have a {v0} card', 'Ich habe eine {v0}-Karte', 'Tengo una carta {v0}', 'Ho una carta {v0}'],
+  pasDeCarte: ['Pas de carte {v0}', 'No {v0} card', 'Keine {v0}-Karte', 'Ninguna carta {v0}', 'Nessuna carta {v0}'],
+  decocherJeNeL: ['Décocher (je ne l’ai pas)', 'Untick (I don’t have it)', 'Abwählen (ich habe sie nicht)', 'Desmarcar (no la tengo)', 'Deseleziona (non ce l’ho)'],
+  aucunJoueurNeCorrespond: ['Aucun joueur ne correspond.', 'No player matches.', 'Kein Spieler passt.', 'Ningún jugador coincide.', 'Nessun giocatore corrisponde.'],
+  voirPlus: ['Voir plus ({v0})', 'See more ({v0})', 'Mehr anzeigen ({v0})', 'Ver más ({v0})', 'Vedi altro ({v0})'],
+})
+type TFn = ReturnType<typeof useT>
 
 // [nom, premiere saison, derniere saison, nb d'entrees de checklist, au moins une carte auto existe (toutes checklists, pas seulement ma collection)]
 export type FranchisePlayer = [string, number, number, number, boolean?]
@@ -20,6 +46,7 @@ export default function FranchiseChecklist({ team, players, color, ownedNames, o
   team: string; players: FranchisePlayer[]; color: string; ownedNames?: string[]; ownedFlags?: Record<string, OwnedFlags>
   overrides?: Record<string, boolean>; onToggle?: (key: string, value: boolean | undefined) => void; sport?: string
 }) {
+  const T = useT()
   const [owned, setOwned] = useState<Set<string> | null>(null) // null = non connecte / en chargement
   const [autoOwned, setAutoOwned] = useState<Set<string> | null>(null) // noms (normalises) pour qui j'ai au moins une carte auto -- utilise seulement si ownedFlags n'est pas fourni par l'appelant
   const [loggedIn, setLoggedIn] = useState(false)
@@ -122,8 +149,8 @@ export default function FranchiseChecklist({ team, players, color, ownedNames, o
 
   return (
     <section className="fr" style={{ ['--fr-c' as string]: color }}>
-      <h2 className="fr-title">Tous les joueurs de la franchise ({rows.length})</h2>
-      <p className="fr-sub">Chaque joueur ayant une carte recensée sous les couleurs des {team}. Le défi : une carte de chacun.</p>
+      <h2 className="fr-title">{T('tousLesJoueursDe', { v0: rows.length })}</h2>
+      <p className="fr-sub">{T('chaqueJoueurAyantUne', { v0: team })}</p>
       {loggedIn && owned && (
         <div className="fr-prog">
           <div className="fr-prog-l"><b>{haveCount} / {rows.length}</b> joueurs · {pct} %</div>
@@ -136,26 +163,26 @@ export default function FranchiseChecklist({ team, players, color, ownedNames, o
           <div className="fr-bar"><i style={{ width: `${autoPct}%` }} /></div>
         </div>
       )}
-      {!loggedIn && <p className="fr-sub"><Link href="/connexion">Connecte-toi</Link> pour voir ceux dont tu as déjà une carte.</p>}
+      {!loggedIn && <p className="fr-sub"><Link href="/connexion">{T('signIn')}</Link> {T('toSeeOwned')}</p>}
       <div className="fr-tools">
-        <input value={q} onChange={e => { setQ(e.target.value); setLimit(120) }} placeholder="Chercher un joueur…" className="fr-search" />
+        <input value={q} onChange={e => { setQ(e.target.value); setLimit(120) }} placeholder={T('chercherUnJoueur')} className="fr-search" />
         {loggedIn && (['all', 'have', 'miss'] as const).map(f => (
           <button key={f} type="button" className={'fr-chip' + (filter === f ? ' on' : '')} onClick={() => { setFilter(f); setLimit(120) }}>
-            {f === 'all' ? 'Tous' : f === 'have' ? 'Je les ai' : 'Il me manque'}
+            {f === 'all' ? T('tous') : f === 'have' ? T('jeLesAi') : T('ilMeManque')}
           </button>
         ))}
         <button type="button" className={'fr-chip fr-tf' + (autoOnly ? ' on' : '')} style={{ ['--tk' as string]: TAG_BASE.auto }}
-          title="N'afficher que les joueurs ayant au moins une carte auto recensee avec cette franchise, meme si je ne l'ai pas"
+          title={T('nAfficherQueLes')}
           onClick={() => { setAutoOnly(v => !v); setLimit(120) }}>
-          Auto existante{autoOnly ? ' ✓' : ''}
+          {T('autoExists')}{autoOnly ? ' ✓' : ''}
         </button>
       </div>
       {ownedFlags && (
         <div className="fr-tools">
-          <span className="fr-tools-l">Mes cartes :</span>
+          <span className="fr-tools-l">{T('mesCartes')}</span>
           {KINDS.map(({ k, l }) => (
             <button key={k} type="button" className={'fr-chip fr-tf' + (tf[k] === 1 ? ' on' : tf[k] === 2 ? ' no' : '')} style={{ ['--tk' as string]: TAG_BASE[k] }}
-              title={tf[k] === 0 ? `Afficher les joueurs dont j’ai une carte ${l}` : tf[k] === 1 ? `Afficher les joueurs dont il me manque une carte ${l}` : 'Retirer ce filtre'}
+              title={tf[k] === 0 ? T('afficherLesJoueursDont', { v0: l }) : tf[k] === 1 ? T('afficherLesJoueursDont2', { v0: l }) : T('retirerCeFiltre')}
               onClick={() => { setTf(prev => ({ ...prev, [k]: ((prev[k] + 1) % 3) as 0 | 1 | 2 })); setLimit(120) }}>
               {l}{tf[k] === 1 ? ' ✓' : tf[k] === 2 ? ' ✗' : ''}
             </button>
@@ -168,7 +195,7 @@ export default function FranchiseChecklist({ team, players, color, ownedNames, o
         <button type="button" className={'fr-chip' + (order === 'chrono' ? ' on' : '')} onClick={() => { setOrder('chrono'); setLimit(120) }}>Chronologique</button>
       </div>
       <div className="fr-tools">
-        <button type="button" className={'fr-chip' + (decade == null ? ' on' : '')} onClick={() => { setDecade(null); setLimit(120) }}>Toutes époques</button>
+        <button type="button" className={'fr-chip' + (decade == null ? ' on' : '')} onClick={() => { setDecade(null); setLimit(120) }}>{T('toutesEpoques')}</button>
         {presentDecades.map(d => (
           <button key={d} type="button" className={'fr-chip' + (decade === d ? ' on' : '')} onClick={() => { setDecade(d); setLimit(120) }}>{d}s</button>
         ))}
@@ -191,9 +218,9 @@ export default function FranchiseChecklist({ team, players, color, ownedNames, o
                   <span className="fr-name">{r.name}</span>
                   <span className="fr-years">{r.y0 ? (r.y1 && r.y1 !== r.y0 ? `${r.y0} – ${r.y1}` : r.y0) : ''}</span>
                   {ownedFlags && ownedFlags[r.key] && (
-                    <span className="fr-kinds" aria-label="Mes cartes de ce joueur">
+                    <span className="fr-kinds" aria-label={T('mesCartesDeCe')}>
                       {KINDS.map(({ k, l }) => (
-                        <i key={k} className={ownedFlags[r.key][k] ? 'on' : ''} style={{ ['--tk' as string]: TAG_BASE[k] }} title={ownedFlags[r.key][k] ? `J’ai une carte ${l}` : `Pas de carte ${l}`}>{k === 'num' ? 'N' : k === 'auto' ? 'A' : k === 'patch' ? 'P' : 'RC'}</i>
+                        <i key={k} className={ownedFlags[r.key][k] ? 'on' : ''} style={{ ['--tk' as string]: TAG_BASE[k] }} title={ownedFlags[r.key][k] ? T('jAiUneCarte', { v0: l }) : T('pasDeCarte', { v0: l })}>{k === 'num' ? 'N' : k === 'auto' ? 'A' : k === 'patch' ? 'P' : 'RC'}</i>
                       ))}
                     </span>
                   )}
@@ -201,7 +228,7 @@ export default function FranchiseChecklist({ team, players, color, ownedNames, o
               </Link>
               {onToggle ? (
                 <button type="button" className={'fr-chk' + (has ? ' on' : '') + (manual ? ' manual' : '')} aria-pressed={has}
-                  title={has ? 'Décocher (je ne l’ai pas)' : 'Cocher (je l’ai)'}
+                  title={has ? T('decocherJeNeL') : 'Cocher (je l’ai)'}
                   onClick={() => { const next = !has; onToggle(r.key, next === autoHas(r.key) ? undefined : next) }}>{has ? '✓' : ''}</button>
               ) : (
                 has && <span className="fr-chk on static">✓</span>
@@ -210,10 +237,10 @@ export default function FranchiseChecklist({ team, players, color, ownedNames, o
           )
         })}
       </div>
-      {list.length === 0 && <p className="fr-sub">Aucun joueur ne correspond.</p>}
+      {list.length === 0 && <p className="fr-sub">{T('aucunJoueurNeCorrespond')}</p>}
       {limit < list.length && (
         <div style={{ textAlign: 'center', marginTop: 14 }}>
-          <button type="button" className="fr-chip on" onClick={() => setLimit(l => l + 200)}>Voir plus ({list.length - limit})</button>
+          <button type="button" className="fr-chip on" onClick={() => setLimit(l => l + 200)}>{T('voirPlus', { v0: list.length - limit })}</button>
         </div>
       )}
     </section>

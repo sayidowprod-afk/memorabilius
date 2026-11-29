@@ -1,6 +1,12 @@
 // Livraison entre membres (aucun paiement sur le site) : types, transporteurs, validation de la demande.
 // Utilisé côté serveur (routes /api/shipments) ET côté client (formulaire) pour que les règles soient identiques.
 
+import { translate, type Tr } from '@/lib/i18nFeature'
+import { currentLang } from '@/lib/uiLocale'
+
+// Texte dans la langue d'affichage (lue au moment de l'appel : les libellés ci-dessous sont des « getters »).
+const L = (tr: Tr) => translate(tr, currentLang())
+
 export type Carrier = 'laposte_lettre_suivie' | 'laposte_colissimo' | 'mondial_relay'
 export type DeliveryMode = 'home' | 'relay'
 export type ShipmentStatus = 'requested' | 'shipped' | 'delivered' | 'cancelled'
@@ -44,43 +50,52 @@ export const CARRIERS: Record<Carrier, {
   createUrl: string; createLabel: string; trackUrl: (n: string, postal: string | null) => string; steps: string[]
 }> = {
   laposte_lettre_suivie: {
-    label: 'La Poste — Lettre suivie', short: 'Lettre suivie', modes: ['home'],
-    hint: 'Dans la boîte aux lettres, sans signature. Pour une carte de faible valeur.',
-    createUrl: 'https://www.laposte.fr/', createLabel: 'Ouvrir le site de La Poste',
+    get label() { return L(['La Poste — Lettre suivie', 'La Poste — Tracked letter', 'La Poste — Nachverfolgbarer Brief', 'La Poste — Carta con seguimiento', 'La Poste — Lettera tracciata']) }, get short() { return L(['Lettre suivie', 'Tracked letter', 'Nachverfolgbarer Brief', 'Carta con seguimiento', 'Lettera tracciata']) }, modes: ['home'],
+    get hint() { return L(['Dans la boîte aux lettres, sans signature. Pour une carte de faible valeur.', 'In the mailbox, no signature. For a low-value card.', 'Im Briefkasten, ohne Unterschrift. Für eine Karte von geringem Wert.', 'En el buzón, sin firma. Para una carta de poco valor.', 'Nella cassetta della posta, senza firma. Per una carta di poco valore.']) },
+    createUrl: 'https://www.laposte.fr/', get createLabel() { return L(['Ouvrir le site de La Poste', 'Open the La Poste website', 'La-Poste-Website öffnen', 'Abrir el sitio de La Poste', 'Apri il sito di La Poste']) },
     trackUrl: n => `https://www.laposte.fr/outils/suivre-vos-envois?code=${encodeURIComponent(n)}`,
-    steps: [
-      'Protège la carte (sleeve rigide + top loader, enveloppe cartonnée rigide).',
-      'Sur laposte.fr, prends une Lettre suivie en ligne (ou achète-la au bureau de poste) et saisis l’adresse ci-dessous.',
-      'Dépose l’envoi à La Poste, puis note le numéro de suivi plus bas.',
-    ],
+    get steps() {
+      return [
+        L(['Protège la carte (sleeve rigide + top loader, enveloppe cartonnée rigide).', 'Protect the card (rigid sleeve + top loader, rigid cardboard envelope).', 'Schütze die Karte (harte Sleeve + Toploader, steifer Pappumschlag).', 'Protege la carta (funda rígida + top loader, sobre de cartón rígido).', 'Proteggi la carta (bustina rigida + top loader, busta di cartone rigido).']),
+        L(['Sur laposte.fr, prends une Lettre suivie en ligne (ou achète-la au bureau de poste) et saisis l’adresse ci-dessous.', 'On laposte.fr, get a tracked letter online (or buy it at the post office) and enter the address below.', 'Buche auf laposte.fr online einen nachverfolgbaren Brief (oder kaufe ihn im Postamt) und gib unten die Adresse ein.', 'En laposte.fr, compra una carta con seguimiento en línea (o en la oficina de correos) e introduce la dirección de abajo.', 'Su laposte.fr prendi una lettera tracciata online (o acquistala all’ufficio postale) e inserisci l’indirizzo qui sotto.']),
+        L(['Dépose l’envoi à La Poste, puis note le numéro de suivi plus bas.', 'Drop the parcel off at La Poste, then enter the tracking number below.', 'Gib die Sendung bei La Poste ab und trage unten die Sendungsnummer ein.', 'Deja el envío en La Poste y anota después el número de seguimiento más abajo.', 'Consegna la spedizione a La Poste, poi annota il numero di tracciamento qui sotto.']),
+      ]
+    },
   },
   laposte_colissimo: {
     label: 'La Poste — Colissimo', short: 'Colissimo', modes: ['home', 'relay'],
-    hint: 'À domicile ou en point de retrait, avec suivi. Pour une carte de valeur.',
-    createUrl: 'https://www.laposte.fr/', createLabel: 'Ouvrir le site de La Poste',
+    get hint() { return L(['À domicile ou en point de retrait, avec suivi. Pour une carte de valeur.', 'To home or a pickup point, with tracking. For a valuable card.', 'Nach Hause oder an eine Abholstelle, mit Sendungsverfolgung. Für eine wertvolle Karte.', 'A domicilio o en punto de recogida, con seguimiento. Para una carta de valor.', 'A domicilio o in punto di ritiro, con tracciamento. Per una carta di valore.']) },
+    createUrl: 'https://www.laposte.fr/', get createLabel() { return L(['Ouvrir le site de La Poste', 'Open the La Poste website', 'La-Poste-Website öffnen', 'Abrir el sitio de La Poste', 'Apri il sito di La Poste']) },
     trackUrl: n => `https://www.laposte.fr/outils/suivre-vos-envois?code=${encodeURIComponent(n)}`,
-    steps: [
-      'Protège la carte (sleeve rigide + top loader, petit carton rigide).',
-      'Sur laposte.fr, crée ton envoi Colissimo en ligne avec l’adresse (ou le point de retrait) ci-dessous, et imprime l’étiquette — ou dépose le colis en bureau de poste.',
-      'Pour une carte de valeur, regarde l’option d’assurance du transporteur.',
-      'Dépose le colis, puis note le numéro de suivi plus bas.',
-    ],
+    get steps() {
+      return [
+        L(['Protège la carte (sleeve rigide + top loader, petit carton rigide).', 'Protect the card (rigid sleeve + top loader, small rigid box).', 'Schütze die Karte (harte Sleeve + Toploader, kleiner stabiler Karton).', 'Protege la carta (funda rígida + top loader, caja pequeña rígida).', 'Proteggi la carta (bustina rigida + top loader, piccola scatola rigida).']),
+        L(['Sur laposte.fr, crée ton envoi Colissimo en ligne avec l’adresse (ou le point de retrait) ci-dessous, et imprime l’étiquette — ou dépose le colis en bureau de poste.', 'On laposte.fr, create your Colissimo shipment online with the address (or pickup point) below, and print the label — or drop the parcel off at a post office.', 'Erstelle auf laposte.fr online deine Colissimo-Sendung mit der Adresse (oder Abholstelle) unten und drucke das Etikett aus — oder gib das Paket im Postamt ab.', 'En laposte.fr, crea tu envío Colissimo en línea con la dirección (o el punto de recogida) de abajo e imprime la etiqueta — o deja el paquete en la oficina de correos.', 'Su laposte.fr, crea la tua spedizione Colissimo online con l’indirizzo (o il punto di ritiro) qui sotto e stampa l’etichetta — oppure consegna il pacco all’ufficio postale.']),
+        L(['Pour une carte de valeur, regarde l’option d’assurance du transporteur.', 'For a valuable card, check the carrier’s insurance option.', 'Bei einer wertvollen Karte: Sieh dir die Versicherungsoption des Transporteurs an.', 'Para una carta de valor, consulta la opción de seguro del transportista.', 'Per una carta di valore, controlla l’opzione di assicurazione del corriere.']),
+        L(['Dépose le colis, puis note le numéro de suivi plus bas.', 'Drop off the parcel, then enter the tracking number below.', 'Gib das Paket ab und trage unten die Sendungsnummer ein.', 'Deja el paquete y anota después el número de seguimiento más abajo.', 'Consegna il pacco, poi annota il numero di tracciamento qui sotto.']),
+      ]
+    },
   },
   mondial_relay: {
     label: 'Mondial Relay', short: 'Mondial Relay', modes: ['relay'],
-    hint: 'Livraison dans un point relais choisi par l’acheteur.',
-    createUrl: 'https://www.mondialrelay.fr/', createLabel: 'Ouvrir le site de Mondial Relay',
+    get hint() { return L(['Livraison dans un point relais choisi par l’acheteur.', 'Delivery to a pickup point chosen by the buyer.', 'Lieferung an eine vom Käufer gewählte Abholstelle.', 'Entrega en un punto de recogida elegido por el comprador.', 'Consegna in un punto di ritiro scelto dall’acquirente.']) },
+    createUrl: 'https://www.mondialrelay.fr/', get createLabel() { return L(['Ouvrir le site de Mondial Relay', 'Open the Mondial Relay website', 'Mondial-Relay-Website öffnen', 'Abrir el sitio de Mondial Relay', 'Apri il sito di Mondial Relay']) },
     trackUrl: (n, postal) => `https://www.mondialrelay.fr/suivi-de-colis/?numeroExpedition=${encodeURIComponent(n)}${postal ? `&codePostal=${encodeURIComponent(postal)}` : ''}`,
-    steps: [
-      'Protège la carte (sleeve rigide + top loader, petit carton rigide).',
-      'Sur mondialrelay.fr, crée ton envoi vers le point relais ci-dessous et imprime l’étiquette (ou utilise l’option sans étiquette si elle est proposée).',
-      'Dépose le colis dans un point relais, puis note le numéro d’expédition plus bas.',
-    ],
+    get steps() {
+      return [
+        L(['Protège la carte (sleeve rigide + top loader, petit carton rigide).', 'Protect the card (rigid sleeve + top loader, small rigid box).', 'Schütze die Karte (harte Sleeve + Toploader, kleiner stabiler Karton).', 'Protege la carta (funda rígida + top loader, caja pequeña rígida).', 'Proteggi la carta (bustina rigida + top loader, piccola scatola rigida).']),
+        L(['Sur mondialrelay.fr, crée ton envoi vers le point relais ci-dessous et imprime l’étiquette (ou utilise l’option sans étiquette si elle est proposée).', 'On mondialrelay.fr, create your shipment to the pickup point below and print the label (or use the label-free option if offered).', 'Erstelle auf mondialrelay.fr deine Sendung an die Abholstelle unten und drucke das Etikett aus (oder nutze die Option ohne Etikett, falls angeboten).', 'En mondialrelay.fr, crea tu envío al punto de recogida de abajo e imprime la etiqueta (o usa la opción sin etiqueta si se ofrece).', 'Su mondialrelay.fr, crea la tua spedizione verso il punto di ritiro qui sotto e stampa l’etichetta (oppure usa l’opzione senza etichetta se disponibile).']),
+        L(['Dépose le colis dans un point relais, puis note le numéro d’expédition plus bas.', 'Drop the parcel off at a pickup point, then enter the shipment number below.', 'Gib das Paket an einer Abholstelle ab und trage unten die Sendungsnummer ein.', 'Deja el paquete en un punto de recogida y anota después el número de envío más abajo.', 'Consegna il pacco in un punto di ritiro, poi annota il numero di spedizione qui sotto.']),
+      ]
+    },
   },
 }
 
 export const STATUS_LABEL: Record<ShipmentStatus, string> = {
-  requested: 'Demande envoyée', shipped: 'Expédié', delivered: 'Reçu ✓', cancelled: 'Annulé',
+  get requested() { return L(['Demande envoyée', 'Request sent', 'Anfrage gesendet', 'Solicitud enviada', 'Richiesta inviata']) },
+  get shipped() { return L(['Expédié', 'Shipped', 'Versendet', 'Enviado', 'Spedito']) },
+  get delivered() { return L(['Reçu ✓', 'Received ✓', 'Erhalten ✓', 'Recibido ✓', 'Ricevuto ✓']) },
+  get cancelled() { return L(['Annulé', 'Cancelled', 'Storniert', 'Cancelado', 'Annullato']) },
 }
 
 export interface ShipmentInput {
@@ -104,16 +119,16 @@ const trim = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 export function validateShipmentInput(raw: unknown): { ok: true; value: ShipmentInput } | { ok: false; error: string } {
   const b = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const carrier = b.carrier as Carrier
-  if (!(carrier in CARRIERS)) return { ok: false, error: 'Choisis un transporteur.' }
+  if (!(carrier in CARRIERS)) return { ok: false, error: L(['Choisis un transporteur.', 'Choose a carrier.', 'Wähle einen Transporteur.', 'Elige un transportista.', 'Scegli un corriere.']) }
   const deliveryMode = b.deliveryMode as DeliveryMode
-  if (deliveryMode !== 'home' && deliveryMode !== 'relay') return { ok: false, error: 'Choisis le mode de livraison.' }
-  if (!CARRIERS[carrier].modes.includes(deliveryMode)) return { ok: false, error: 'Ce transporteur ne propose pas ce mode de livraison.' }
+  if (deliveryMode !== 'home' && deliveryMode !== 'relay') return { ok: false, error: L(['Choisis le mode de livraison.', 'Choose the delivery method.', 'Wähle die Liefermethode.', 'Elige el modo de entrega.', 'Scegli la modalità di consegna.']) }
+  if (!CARRIERS[carrier].modes.includes(deliveryMode)) return { ok: false, error: L(['Ce transporteur ne propose pas ce mode de livraison.', 'This carrier does not offer this delivery method.', 'Dieser Transporteur bietet diese Liefermethode nicht an.', 'Este transportista no ofrece este modo de entrega.', 'Questo corriere non offre questa modalità di consegna.']) }
 
   const sellerId = trim(b.sellerId)
   const cardIds = Array.isArray(b.cardIds) ? b.cardIds.filter((x): x is string => typeof x === 'string').slice(0, 30) : []
   const note = trim(b.note).slice(0, 300)
-  if (!sellerId) return { ok: false, error: 'Vendeur manquant.' }
-  if (cardIds.length === 0 && note.length < 3) return { ok: false, error: 'Choisis au moins une carte ou décris ce que tu achètes.' }
+  if (!sellerId) return { ok: false, error: L(['Vendeur manquant.', 'Seller missing.', 'Verkäufer fehlt.', 'Falta el vendedor.', 'Venditore mancante.']) }
+  if (cardIds.length === 0 && note.length < 3) return { ok: false, error: L(['Choisis au moins une carte ou décris ce que tu achètes.', 'Choose at least one card or describe what you are buying.', 'Wähle mindestens eine Karte oder beschreibe, was du kaufst.', 'Elige al menos una carta o describe lo que compras.', 'Scegli almeno una carta o descrivi cosa acquisti.']) }
 
   const recipientName = trim(b.recipientName).slice(0, 80)
   const addressLine1 = trim(b.addressLine1).slice(0, 120)
@@ -123,12 +138,12 @@ export function validateShipmentInput(raw: unknown): { ok: true; value: Shipment
   const phone = trim(b.phone).slice(0, 20)
   const relayLabel = trim(b.relayLabel).slice(0, 200)
 
-  if (recipientName.length < 2) return { ok: false, error: 'Indique le nom du destinataire.' }
-  if (!/^\d{5}$/.test(postalCode)) return { ok: false, error: 'Code postal à 5 chiffres (France uniquement pour le moment).' }
-  if (city.length < 2) return { ok: false, error: 'Indique la ville.' }
-  if (deliveryMode === 'home' && addressLine1.length < 3) return { ok: false, error: 'Indique l’adresse de livraison.' }
-  if (deliveryMode === 'relay' && relayLabel.length < 3) return { ok: false, error: 'Indique le point relais / point de retrait choisi (nom et adresse).' }
-  if (phone && !/^[0-9+ .()-]{6,20}$/.test(phone)) return { ok: false, error: 'Numéro de téléphone non valide.' }
+  if (recipientName.length < 2) return { ok: false, error: L(['Indique le nom du destinataire.', 'Enter the recipient’s name.', 'Gib den Namen des Empfängers an.', 'Indica el nombre del destinatario.', 'Indica il nome del destinatario.']) }
+  if (!/^\d{5}$/.test(postalCode)) return { ok: false, error: L(['Code postal à 5 chiffres (France uniquement pour le moment).', '5-digit postal code (France only for now).', '5-stellige Postleitzahl (vorerst nur Frankreich).', 'Código postal de 5 cifras (solo Francia por ahora).', 'CAP a 5 cifre (solo Francia per ora).']) }
+  if (city.length < 2) return { ok: false, error: L(['Indique la ville.', 'Enter the city.', 'Gib die Stadt an.', 'Indica la ciudad.', 'Indica la città.']) }
+  if (deliveryMode === 'home' && addressLine1.length < 3) return { ok: false, error: L(['Indique l’adresse de livraison.', 'Enter the delivery address.', 'Gib die Lieferadresse an.', 'Indica la dirección de entrega.', 'Indica l’indirizzo di consegna.']) }
+  if (deliveryMode === 'relay' && relayLabel.length < 3) return { ok: false, error: L(['Indique le point relais / point de retrait choisi (nom et adresse).', 'Enter the chosen pickup point (name and address).', 'Gib die gewählte Abholstelle an (Name und Adresse).', 'Indica el punto de recogida elegido (nombre y dirección).', 'Indica il punto di ritiro scelto (nome e indirizzo).']) }
+  if (phone && !/^[0-9+ .()-]{6,20}$/.test(phone)) return { ok: false, error: L(['Numéro de téléphone non valide.', 'Invalid phone number.', 'Ungültige Telefonnummer.', 'Número de teléfono no válido.', 'Numero di telefono non valido.']) }
 
   return { ok: true, value: { sellerId, cardIds, note, carrier, deliveryMode, recipientName, addressLine1, addressLine2, postalCode, city, phone, relayLabel } }
 }
@@ -138,11 +153,11 @@ export const validTracking = (t: unknown): t is string => typeof t === 'string' 
 // Conseil de transporteur selon la valeur déclarée (somme des prix des cartes) -- simple indication.
 export function carrierAdvice(value: number | null): string | null {
   if (value == null) return null
-  if (value >= 100) return 'Carte de valeur : privilégie un envoi suivi avec assurance (Colissimo ou Mondial Relay).'
-  if (value >= 30) return 'Un envoi suivi (Colissimo, Mondial Relay ou Lettre suivie) est recommandé.'
+  if (value >= 100) return L(['Carte de valeur : privilégie un envoi suivi avec assurance (Colissimo ou Mondial Relay).', 'Valuable card: prefer tracked shipping with insurance (Colissimo or Mondial Relay).', 'Wertvolle Karte: Bevorzuge einen versicherten Versand mit Sendungsverfolgung (Colissimo oder Mondial Relay).', 'Carta de valor: prioriza un envío con seguimiento y seguro (Colissimo o Mondial Relay).', 'Carta di valore: preferisci una spedizione tracciata con assicurazione (Colissimo o Mondial Relay).'])
+  if (value >= 30) return L(['Un envoi suivi (Colissimo, Mondial Relay ou Lettre suivie) est recommandé.', 'Tracked shipping (Colissimo, Mondial Relay or tracked letter) is recommended.', 'Ein Versand mit Sendungsverfolgung (Colissimo, Mondial Relay oder nachverfolgbarer Brief) wird empfohlen.', 'Se recomienda un envío con seguimiento (Colissimo, Mondial Relay o carta con seguimiento).', 'Si consiglia una spedizione tracciata (Colissimo, Mondial Relay o lettera tracciata).'])
   return null
 }
 
 // Avertissement affiché dans tous les écrans de livraison (voir aussi les CGU, articles 7 et 11).
-export const DISCLAIMER = 'Memorabilius met seulement en relation acheteurs et vendeurs : le site n\u2019intervient ni dans le paiement, ni dans l\u2019envoi, ni dans l\u2019état de la carte. Il n\u2019est pas responsable d\u2019un défaut de paiement, d\u2019un colis non envoyé, perdu, abîmé ou non conforme, ni d\u2019un litige entre membres.'
-export const DISCLAIMER_SHORT = 'Memorabilius n\u2019intervient pas dans la transaction (paiement, envoi, litiges) et n\u2019est pas responsable d\u2019un défaut de paiement ou d\u2019envoi.'
+export const disclaimer = () => L(['Memorabilius met seulement en relation acheteurs et vendeurs : le site n’intervient ni dans le paiement, ni dans l’envoi, ni dans l’état de la carte. Il n’est pas responsable d’un défaut de paiement, d’un colis non envoyé, perdu, abîmé ou non conforme, ni d’un litige entre membres.', 'Memorabilius only puts buyers and sellers in touch: the site is not involved in the payment, the shipping or the condition of the card. It is not responsible for a failure to pay, a parcel that is not sent, lost, damaged or not as described, or a dispute between members.', 'Memorabilius bringt Käufer und Verkäufer lediglich zusammen: Die Seite ist weder an der Zahlung noch am Versand noch am Zustand der Karte beteiligt. Sie haftet nicht für ausbleibende Zahlungen, nicht versendete, verlorene, beschädigte oder nicht beschreibungsgemäße Pakete oder für Streitigkeiten zwischen Mitgliedern.', 'Memorabilius solo pone en contacto a compradores y vendedores: el sitio no interviene en el pago, en el envío ni en el estado de la carta. No es responsable de un impago, de un paquete no enviado, perdido, dañado o no conforme, ni de un litigio entre miembros.', 'Memorabilius mette solo in contatto acquirenti e venditori: il sito non interviene né nel pagamento, né nella spedizione, né nello stato della carta. Non è responsabile di un mancato pagamento, di un pacco non spedito, smarrito, danneggiato o non conforme, né di una controversia tra membri.'])
+export const disclaimerShort = () => L(['Memorabilius n’intervient pas dans la transaction (paiement, envoi, litiges) et n’est pas responsable d’un défaut de paiement ou d’envoi.', 'Memorabilius is not involved in the transaction (payment, shipping, disputes) and is not responsible for a failure to pay or to ship.', 'Memorabilius ist nicht an der Transaktion beteiligt (Zahlung, Versand, Streitfälle) und haftet nicht für ausbleibende Zahlung oder ausbleibenden Versand.', 'Memorabilius no interviene en la transacción (pago, envío, litigios) y no es responsable de un impago o de un envío no realizado.', 'Memorabilius non interviene nella transazione (pagamento, spedizione, controversie) e non è responsabile di un mancato pagamento o di una mancata spedizione.'])

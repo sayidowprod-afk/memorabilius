@@ -3,6 +3,18 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { getTeamById } from '@/lib/sportsTeams'
 import TeamBadge from '@/components/TeamBadge'
+import { makeUseT } from '@/lib/i18nFeature'
+import { currentLocale } from '@/lib/uiLocale'
+
+const useT = makeUseT({
+  noCard: ['Aucune carte', 'No card', 'Keine Karte', 'Ninguna carta', 'Nessuna carta'],
+  cardsW: ['cartes', 'cards', 'Karten', 'cartas', 'carte'],
+  today: ['Aujourd’hui', 'Today', 'Heute', 'Hoy', 'Oggi'],
+  thisWeek: ['Cette semaine', 'This week', 'Diese Woche', 'Esta semana', 'Questa settimana'],
+  thisMonth: ['Ce mois', 'This month', 'Dieser Monat', 'Este mes', 'Questo mese'],
+  weekRange: ['lun. {d} — auj.', 'Mon {d} — today', 'Mo. {d} — heute', 'lun. {d} — hoy', 'lun. {d} — oggi'],
+})
+type TFn = ReturnType<typeof useT>
 
 interface PodiumEntry {
   userId: string
@@ -27,7 +39,8 @@ function teamBits(entry: PodiumEntry) {
 }
 
 function PodiumColumn({ entries }: { entries: PodiumEntry[] }) {
-  if (entries.length === 0) return <div className="podium-col"><p className="podium-empty">Aucune carte</p></div>
+  const T = useT()
+  if (entries.length === 0) return <div className="podium-col"><p className="podium-empty">{T('noCard')}</p></div>
   const [first, ...rest] = entries
   const t1 = teamBits(first)
   return (
@@ -37,7 +50,7 @@ function PodiumColumn({ entries }: { entries: PodiumEntry[] }) {
         {first.avatarUrl ? <img src={first.avatarUrl} alt={first.displayName} className="podium-hero-av" /> : <span className="podium-hero-av podium-ini da-display">{first.displayName.charAt(0).toUpperCase()}</span>}
         <span className="podium-hero-name da-display">{first.displayName}</span>
         {t1.id && <span className="podium-lg"><TeamBadge teamId={t1.id} size={16} /></span>}
-        <span className="podium-hero-v da-display">+{first.count}<small>cartes</small></span>
+        <span className="podium-hero-v da-display">+{first.count}<small>{T('cardsW')}</small></span>
       </Link>
       <div className="podium-list">
         {rest.map((entry, i) => {
@@ -60,6 +73,7 @@ function PodiumColumn({ entries }: { entries: PodiumEntry[] }) {
 type Tab = 'day' | 'week' | 'month'
 
 export default function PodiumSection({ month, week, day }: Props) {
+  const T = useT()
   const [tab, setTab] = useState<Tab>('day')
   // Calcule les libelles cote client uniquement (apres montage), jamais pendant le
   // rendu initial -- cette section est SSR/ISR (revalidate 5min), donc `new Date()`
@@ -73,13 +87,13 @@ export default function PodiumSection({ month, week, day }: Props) {
 
   useEffect(() => {
     const now = new Date()
-    const monthLabel = now.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
-    const dayLabel = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+    const monthLabel = now.toLocaleDateString(currentLocale(), { month: 'long', year: 'numeric' })
+    const dayLabel = now.toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
     const dowDiff = now.getDay() === 0 ? 6 : now.getDay() - 1
     const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dowDiff)
-    const weekLabel = `lun. ${monday.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} — auj.`
+    const weekLabel = T('weekRange', { d: monday.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' }) })
     setLabels({ day: dayLabel, week: weekLabel, month: monthLabel })
-  }, [])
+  }, [T])
 
   if (month.length === 0 && week.length === 0 && day.length === 0) return null
 
@@ -88,9 +102,9 @@ export default function PodiumSection({ month, week, day }: Props) {
   const weekLabel = labels?.week ?? ''
 
   const tabs: { key: Tab; label: string; subtitle: string; entries: PodiumEntry[] }[] = [
-    { key: 'day',   label: "Aujourd'hui",    subtitle: dayLabel,   entries: day },
-    { key: 'week',  label: 'Cette semaine',  subtitle: weekLabel,  entries: week },
-    { key: 'month', label: 'Ce mois',        subtitle: monthLabel, entries: month },
+    { key: 'day',   label: T('today'),    subtitle: dayLabel,   entries: day },
+    { key: 'week',  label: T('thisWeek'),  subtitle: weekLabel,  entries: week },
+    { key: 'month', label: T('thisMonth'),        subtitle: monthLabel, entries: month },
   ]
 
   const active = tabs.find(t => t.key === tab)!

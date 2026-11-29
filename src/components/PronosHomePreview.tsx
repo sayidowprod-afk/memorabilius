@@ -4,9 +4,51 @@ import TeamBadge from '@/components/TeamBadge'
 import { getTeamById } from '@/lib/sportsTeams'
 import { useAuth } from '@/lib/AuthContext'
 import { useCollectionFocus } from '@/lib/useCollectionFocus'
-import { sportDayLabel, sportNow, dayLabel, sportDate, daysForOffsets, weekOffsets } from '@/lib/pronosDays'
+import { sportDayLabel, sportNow, dayLabel, sportDate, daysForOffsets, weekOffsets, localizeDayLabel } from '@/lib/pronosDays'
+import { currentLocale } from '@/lib/uiLocale'
 import { supabase } from '@/lib/supabase'
 import type { BoxScore as BoxScoreData, BoxGroup as BoxScoreGroup } from '@/lib/pronosBoxscore'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  bilan: ['Bilan', 'Recap', 'Bilanz', 'Balance', 'Bilancio'],
+  wonN: ['{n} bon(s)', '{n} correct', '{n} richtig', '{n} acertados', '{n} azzeccati'],
+  lostN: ['{n} raté(s)', '{n} missed', '{n} falsch', '{n} fallados', '{n} sbagliati'],
+  pendingN: ['{n} en cours', '{n} in progress', '{n} laufend', '{n} en curso', '{n} in corso'],
+  weekWins: ['{w} pronos gagnés cette semaine · {t} au total (+{xp} XP)', '{w} correct predictions this week · {t} in total (+{xp} XP)', '{w} richtige Tipps diese Woche · {t} insgesamt (+{xp} XP)', '{w} pronósticos acertados esta semana · {t} en total (+{xp} XP)', '{w} pronostici azzeccati questa settimana · {t} in totale (+{xp} XP)'],
+  voirLeScoreDe: ['Voir le score de ce match', 'See this match’s score', 'Ergebnis dieses Spiels ansehen', 'Ver el marcador de este partido', 'Vedi il punteggio di questa partita'],
+  voirLeScore: ['👁 Voir le score', '👁 See the score', '👁 Ergebnis ansehen', '👁 Ver el marcador', '👁 Vedi il punteggio'],
+  tuNAvaisPas: ['Tu n\'avais pas de pronostic sur ce match.', 'You had no prediction on this match.', 'Du hattest keinen Tipp für dieses Spiel.', 'No tenías pronóstico en este partido.', 'Non avevi un pronostico su questa partita.'],
+  tonPronosticMatchEn: ['Ton pronostic : {v0} — match en cours', 'Your prediction: {v0} — match in progress', 'Dein Tipp: {v0} – Spiel läuft', 'Tu pronóstico: {v0} — partido en curso', 'Il tuo pronostico: {v0} — partita in corso'],
+  tonPronosticGagne5: ['✓ Ton pronostic : {v0} — gagné (+5 XP)', '✓ Your prediction: {v0} — won (+5 XP)', '✓ Dein Tipp: {v0} – gewonnen (+5 XP)', '✓ Tu pronóstico: {v0} — acertado (+5 XP)', '✓ Il tuo pronostico: {v0} — vinto (+5 XP)'],
+  tonPronosticPerdu: ['✗ Ton pronostic : {v0} — perdu', '✗ Your prediction: {v0} — lost', '✗ Dein Tipp: {v0} – verloren', '✗ Tu pronóstico: {v0} — fallado', '✗ Il tuo pronostico: {v0} — perso'],
+  equipe: ['Équipe', 'Team', 'Team', 'Equipo', 'Squadra'],
+  chargementDuBoxScore: ['Chargement du box score…', 'Loading the box score…', 'Box Score wird geladen…', 'Cargando el box score…', 'Caricamento del box score…'],
+  boxScoreIndisponiblePour: ['Box score indisponible pour ce match.', 'Box score unavailable for this match.', 'Box Score für dieses Spiel nicht verfügbar.', 'Box score no disponible para este partido.', 'Box score non disponibile per questa partita.'],
+  impossibleDeChargerLe: ['Impossible de charger le box score. Réessaie dans un instant.', 'Could not load the box score. Try again in a moment.', 'Box Score konnte nicht geladen werden. Versuche es gleich noch einmal.', 'No se pudo cargar el box score. Inténtalo de nuevo en un momento.', 'Impossibile caricare il box score. Riprova tra un momento.'],
+  pasEncoreDeStatistiques: ['Pas encore de statistiques pour ce match.', 'No statistics for this match yet.', 'Noch keine Statistiken für dieses Spiel.', 'Aún no hay estadísticas de este partido.', 'Ancora nessuna statistica per questa partita.'],
+  pasDeStatistiquesIndividuelles: ['Pas de statistiques individuelles pour cette équipe.', 'No individual statistics for this team.', 'Keine Einzelstatistiken für dieses Team.', 'No hay estadísticas individuales para este equipo.', 'Nessuna statistica individuale per questa squadra.'],
+  montrerMoins: ['MONTRER MOINS', 'SHOW LESS', 'WENIGER ZEIGEN', 'MOSTRAR MENOS', 'MOSTRA MENO'],
+  montrerPlus: ['MONTRER PLUS', 'SHOW MORE', 'MEHR ZEIGEN', 'MOSTRAR MÁS', 'MOSTRA DI PIÙ'],
+  masquerLeBoxScore: ['Masquer le box score', 'Hide the box score', 'Box Score ausblenden', 'Ocultar el box score', 'Nascondi il box score'],
+  cacheLesScoresDes: ['Cache les scores des matchs terminés jusqu\'à ce que tu les révèles', 'Hides the scores of finished matches until you reveal them', 'Blendet die Ergebnisse beendeter Spiele aus, bis du sie aufdeckst', 'Oculta los marcadores de los partidos terminados hasta que los reveles', 'Nasconde i punteggi delle partite finite finché non li rivelo'],
+  scoresMasques: ['🙈 Scores masqués', '🙈 Scores hidden', '🙈 Ergebnisse verborgen', '🙈 Marcadores ocultos', '🙈 Punteggi nascosti'],
+  masquerLesScores: ['👁 Masquer les scores', '👁 Hide the scores', '👁 Ergebnisse verbergen', '👁 Ocultar los marcadores', '👁 Nascondi i punteggi'],
+  toutRevelerCeJour: ['Tout révéler ce jour', 'Reveal everything this day', 'An diesem Tag alles aufdecken', 'Revelar todo este día', 'Rivela tutto questo giorno'],
+  xpToutJusteVerses: ['— +{v0} XP tout juste versés !', '— +{v0} XP just credited!', '– +{v0} XP gerade gutgeschrieben!', '— ¡+{v0} XP recién abonados!', '— +{v0} XP appena accreditati!'],
+  bientotDisponible: ['Bientôt disponible', 'Coming soon', 'Demnächst verfügbar', 'Próximamente', 'Prossimamente'],
+  toutes: ['Toutes', 'All', 'Alle', 'Todos', 'Tutti'],
+  bientot: ['· BIENTÔT', '· COMING SOON', '· DEMNÄCHST', '· PRÓXIMAMENTE', '· PROSSIMAMENTE'],
+  duJour: ['du jour', 'of the day', 'des Tages', 'del día', 'del giorno'],
+  resultatsDeLaSemaine: ['← Résultats de la semaine dernière', '← Last week’s results', '← Ergebnisse der letzten Woche', '← Resultados de la semana pasada', '← Risultati della settimana scorsa'],
+  revenirACetteSemaine: ['Revenir à cette semaine →', 'Back to this week →', 'Zurück zu dieser Woche →', 'Volver a esta semana →', 'Torna a questa settimana →'],
+  chargementDesResultats: ['Chargement des résultats...', 'Loading results...', 'Ergebnisse werden geladen...', 'Cargando resultados...', 'Caricamento dei risultati...'],
+  chargementDesMatchs: ['Chargement des matchs...', 'Loading matches...', 'Spiele werden geladen...', 'Cargando partidos...', 'Caricamento delle partite...'],
+  reduire: ['Réduire ↑', 'Collapse ↑', 'Einklappen ↑', 'Contraer ↑', 'Comprimi ↑'],
+  voirLesAutresMatchs: ['Voir les {v0} autres matchs ↓', 'See the {v0} other matches ↓', 'Die {v0} anderen Spiele ansehen ↓', 'Ver los {v0} partidos restantes ↓', 'Vedi le altre {v0} partite ↓'],
+  aucunMatchCeJour: ['Aucun match ce jour-là.', 'No match that day.', 'An diesem Tag kein Spiel.', 'Ningún partido ese día.', 'Nessuna partita quel giorno.'],
+})
+type TFn = ReturnType<typeof useT>
 
 // ─────────────────────────────────────────────────────────────
 // MAQUETTE LOCALE — module Pronos intégré à l'accueil, sous la carte
@@ -70,6 +112,7 @@ function TeamHalf({
   team: ReturnType<typeof getTeamById>; score?: number; record?: string
   side: 'left' | 'right'; onClick: () => void; clickable: boolean; picked?: boolean
 }) {
+  const T = useT()
   if (!team) return null
   const logo = (
     <div className="pronos-white-circle pronos-logo" style={{
@@ -146,6 +189,7 @@ function useSpoil() {
 }
 
 function MatchRow({ m, pick, onPick }: { m: ApiMatch; pick?: Pick; onPick: (id: string, side: Pick) => void }) {
+  const T = useT()
   const left = getTeamById(m.leftId)
   const right = getTeamById(m.rightId)
   if (!left || !right) return null
@@ -186,9 +230,9 @@ function MatchRow({ m, pick, onPick }: { m: ApiMatch; pick?: Pick; onPick: (id: 
         </div>
         <span style={{ fontFamily: UI_FONT, fontWeight: 700, fontSize: 14, color: '#fff' }}>{m.time}</span>
         {masked && (
-          <button type="button" onClick={() => spoil.reveal(m.id)} aria-label="Voir le score de ce match"
+          <button type="button" onClick={() => spoil.reveal(m.id)} aria-label={T('voirLeScoreDe')}
             style={{ fontFamily: UI_FONT, fontWeight: 800, fontSize: 11, color: '#fff', background: 'rgba(255,255,255,.18)', border: '1px solid rgba(255,255,255,.5)', borderRadius: 999, padding: '4px 10px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-            👁 Voir le score
+            {T('voirLeScore')}
           </button>
         )}
         {m.status === 'final' && !masked && m.note && (
@@ -228,17 +272,18 @@ const POS_COLORS: Record<string, string> = {
 }
 
 function PickSummary({ m, pick }: { m: ApiMatch; pick?: Pick }) {
+  const T = useT()
   const team = pick && pick !== 'draw' ? getTeamById(pick === 'left' ? m.leftId : m.rightId) : null
   const label = pick === 'draw' ? 'Match nul' : team?.name
   let text: string, color = 'rgba(255,255,255,.75)'
   if (!pick || !label) {
-    text = "Tu n'avais pas de pronostic sur ce match."
+    text = T('tuNAvaisPas')
   } else if (m.status !== 'final') {
-    text = `Ton pronostic : ${label} — match en cours`
+    text = T('tonPronosticMatchEn', { v0: label })
   } else if (m.winner === pick) {
-    text = `✓ Ton pronostic : ${label} — gagné (+5 XP)`; color = GREEN
+    text = T('tonPronosticGagne5', { v0: label }); color = GREEN
   } else {
-    text = `✗ Ton pronostic : ${label} — perdu`; color = '#e74c3c'
+    text = T('tonPronosticPerdu', { v0: label }); color = '#e74c3c'
   }
   return <div style={{ fontFamily: UI_FONT, fontWeight: 800, fontSize: 13, color, marginBottom: 14 }}>{text}</div>
 }
@@ -257,6 +302,7 @@ function Avatar({ src, name }: { src?: string; name: string }) {
 }
 
 function BoxGroupTable({ group, abbr, expanded }: { group: BoxScoreGroup; abbr?: string; expanded: boolean }) {
+  const T = useT()
   const cols = `var(--bs-first) repeat(${group.labels.length}, minmax(var(--bs-col), 1fr))`
   const cell: React.CSSProperties = { padding: '0 var(--bs-pad)', textAlign: 'center', whiteSpace: 'nowrap' }
   const first: React.CSSProperties = { position: 'sticky', left: 0, zIndex: 1, padding: '0 6px 0 var(--bs-pad-first)' }
@@ -291,7 +337,7 @@ function BoxGroupTable({ group, abbr, expanded }: { group: BoxScoreGroup; abbr?:
           })}
           {group.totals && (expanded || group.rows.length <= COLLAPSED_ROWS) && (
             <div style={{ display: 'grid', gridTemplateColumns: cols, alignItems: 'center', minHeight: 44, borderTop: '2px solid rgba(255,255,255,.22)', fontWeight: 800 }}>
-              <div style={{ ...first, background: BS_BG, height: '100%', display: 'flex', alignItems: 'center', fontSize: 13 }}>Équipe</div>
+              <div style={{ ...first, background: BS_BG, height: '100%', display: 'flex', alignItems: 'center', fontSize: 13 }}>{T('equipe')}</div>
               {group.totals.map((v, j) => <div key={j} style={{ ...cell, fontSize: 'var(--bs-fs)' }}>{v}</div>)}
             </div>
           )}
@@ -302,6 +348,7 @@ function BoxGroupTable({ group, abbr, expanded }: { group: BoxScoreGroup; abbr?:
 }
 
 function BoxScorePanel({ m, pick }: { m: ApiMatch; pick?: Pick }) {
+  const T = useT()
   const [box, setBox] = useState<BoxScoreData | null>(null)
   const [error, setError] = useState<'unavailable' | 'failed' | null>(null)
   const [side, setSide] = useState<'left' | 'right'>(pick === 'right' ? 'right' : 'left')
@@ -329,10 +376,10 @@ function BoxScorePanel({ m, pick }: { m: ApiMatch; pick?: Pick }) {
   return (
     <div style={{ background: BS_BG, padding: '16px 12px 8px' }}>
       <PickSummary m={m} pick={pick} />
-      {!box && !error && <div style={info}>Chargement du box score…</div>}
-      {error === 'unavailable' && <div style={info}>Box score indisponible pour ce match.</div>}
-      {error === 'failed' && <div style={info}>Impossible de charger le box score. Réessaie dans un instant.</div>}
-      {box && box.teams.length === 0 && <div style={info}>Pas encore de statistiques pour ce match.</div>}
+      {!box && !error && <div style={info}>{T('chargementDuBoxScore')}</div>}
+      {error === 'unavailable' && <div style={info}>{T('boxScoreIndisponiblePour')}</div>}
+      {error === 'failed' && <div style={info}>{T('impossibleDeChargerLe')}</div>}
+      {box && box.teams.length === 0 && <div style={info}>{T('pasEncoreDeStatistiques')}</div>}
       {box && box.teams.length > 0 && (
         <>
           <div style={{ display: 'flex', gap: 4, padding: 6, borderRadius: 999, background: 'rgba(255,255,255,.08)', marginBottom: 14 }}>
@@ -353,7 +400,7 @@ function BoxScorePanel({ m, pick }: { m: ApiMatch; pick?: Pick }) {
           </div>
           {current && current.groups.length > 0
             ? current.groups.map((g, i) => <BoxGroupTable key={i} group={g} abbr={current.abbr} expanded={expanded} />)
-            : <div style={info}>Pas de statistiques individuelles pour cette équipe.</div>}
+            : <div style={info}>{T('pasDeStatistiquesIndividuelles')}</div>}
           {hasMore && (
             <div style={{ textAlign: 'center', margin: '4px 0 14px' }}>
               <button type="button" onClick={() => setExpanded(e => !e)}
@@ -361,7 +408,7 @@ function BoxScorePanel({ m, pick }: { m: ApiMatch; pick?: Pick }) {
                   padding: '9px 22px', borderRadius: 999, background: 'transparent', cursor: 'pointer',
                   border: '1px solid rgba(141,182,255,.55)', color: '#8db6ff', fontFamily: UI_FONT, fontWeight: 800, fontSize: 13, letterSpacing: 0.5,
                 }}>
-                {expanded ? 'MONTRER MOINS' : 'MONTRER PLUS'}
+                {expanded ? T('montrerMoins') : T('montrerPlus')}
               </button>
             </div>
           )}
@@ -372,6 +419,7 @@ function BoxScorePanel({ m, pick }: { m: ApiMatch; pick?: Pick }) {
 }
 
 function MatchItem({ m, pick, onPick }: { m: ApiMatch; pick?: Pick; onPick: (id: string, side: Pick) => void }) {
+  const T = useT()
   const [open, setOpen] = useState(false)
   const spoilItem = useSpoil()
   // Pas de box score pour un match pas encore commencé (rien à montrer), ni
@@ -386,7 +434,7 @@ function MatchItem({ m, pick, onPick }: { m: ApiMatch; pick?: Pick; onPick: (id:
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden style={{ transition: 'transform .2s', transform: open ? 'rotate(180deg)' : 'none' }}>
               <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            {open ? 'Masquer le box score' : 'Box score'}
+            {open ? T('masquerLeBoxScore') : 'Box score'}
           </button>
           {open && <BoxScorePanel m={m} pick={pick} />}
         </>
@@ -470,6 +518,7 @@ function SportLogo({ sport, size = 20 }: { sport: Sport; size?: number }) {
 }
 
 export default function PronosHomePreview() {
+  const T = useT()
   const { user } = useAuth()
   const focus = useCollectionFocus()
   const [matches, setMatches] = useState<ApiMatch[] | null>(null)
@@ -617,27 +666,27 @@ export default function PronosHomePreview() {
           <h2 style={{ fontFamily: SURFQUEST, fontSize: 28, color: '#fff', letterSpacing: 1, margin: 0 }}>
             🏆 PRONOS
           </h2>
-          <button type="button" onClick={() => spoilMain.setHide(!spoilMain.hide)} aria-pressed={spoilMain.hide} title="Cache les scores des matchs terminés jusqu'à ce que tu les révèles"
+          <button type="button" onClick={() => spoilMain.setHide(!spoilMain.hide)} aria-pressed={spoilMain.hide} title={T('cacheLesScoresDes')}
             style={{ fontFamily: UI_FONT, fontWeight: 700, fontSize: 12, padding: '6px 12px', borderRadius: 999, cursor: 'pointer', color: spoilMain.hide ? NAVY : '#fff', background: spoilMain.hide ? '#fff' : 'transparent', border: '1px solid rgba(255,255,255,.55)' }}>
-            {spoilMain.hide ? '🙈 Scores masqués' : '👁 Masquer les scores'}
+            {spoilMain.hide ? T('scoresMasques') : T('masquerLesScores')}
           </button>
           {spoilMain.hide && (
             <button type="button" onClick={() => spoilMain.revealAll(visible.filter(m => m.status === 'final').map(m => m.id))}
               style={{ fontFamily: UI_FONT, fontWeight: 700, fontSize: 12, padding: '6px 12px', borderRadius: 999, cursor: 'pointer', color: '#8db6ff', background: 'transparent', border: '1px solid rgba(141,182,255,.55)' }}>
-              Tout révéler ce jour
+              {T('toutRevelerCeJour')}
             </button>
           )}
         </div>
 
         {!spoilMain.hide && wins && wins.total > 0 && (
           <p style={{ fontFamily: UI_FONT, fontWeight: 800, fontSize: 14, color: GREEN, margin: '-8px 0 16px', lineHeight: 1.5 }}>
-            🎯 {wins.week} bon{wins.week > 1 ? 's' : ''} prono{wins.week > 1 ? 's' : ''} cette semaine · {wins.total} au total (+{wins.xp} XP)
-            {xpGain && <span style={{ color: GOLD }}> — +{xpGain.xp} XP tout juste versés !</span>}
+            🎯 {T('weekWins', { w: wins.week, t: wins.total, xp: wins.xp })}
+            {xpGain && <span style={{ color: GOLD }}> {T('xpToutJusteVerses', { v0: xpGain.xp })}</span>}
           </p>
         )}
 
         {/* Sélecteur de sport -- NBA/NFL/NHL cliquables (vraies données),
-            MLB/UCL affichés en "Bientôt disponible" (plan gratuit api-sports
+            MLB/UCL affichés en T('bientotDisponible') (plan gratuit api-sports
             sans accès à la saison en cours pour ces deux-là). */}
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 12 }}>
           <button onClick={() => setActiveSport('ALL')} style={{
@@ -645,7 +694,7 @@ export default function PronosHomePreview() {
             background: activeSport === 'ALL' ? '#fff' : 'rgba(255,255,255,.08)',
             color: activeSport === 'ALL' ? NAVY : '#fff',
           }}>
-            Toutes
+            {T('toutes')}
           </button>
           {(Object.keys(SPORT_INFO) as Sport[]).map(s => {
             const info = SPORT_INFO[s]
@@ -657,7 +706,7 @@ export default function PronosHomePreview() {
                 }}>
                   <SportLogo sport={s} size={18} />
                   {info.label}
-                  <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.5 }}>· BIENTÔT</span>
+                  <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.5 }}>{T('bientot')}</span>
                 </div>
               )
             }
@@ -682,7 +731,7 @@ export default function PronosHomePreview() {
               background: d === activeDay ? '#fff' : 'rgba(255,255,255,.08)',
               color: d === activeDay ? NAVY : '#fff',
             }}>
-              {d}
+              {localizeDayLabel(d, currentLocale())}
             </button>
           ))}
         </div>
@@ -710,11 +759,11 @@ export default function PronosHomePreview() {
           return (
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, margin: '-8px 0 16px' }}>
               <span style={{ fontFamily: UI_FONT, fontWeight: 800, fontSize: 13, color: 'rgba(255,255,255,.7)' }}>
-                Bilan {activeDay === dayLabel(sportNow()) ? 'du jour' : activeDay}
+                {T('bilan')} {activeDay === dayLabel(sportNow()) ? T('duJour') : localizeDayLabel(activeDay, currentLocale())}
               </span>
-              <span style={chip('rgba(46,204,113,.18)', GREEN)}>✅ {won} bon{won > 1 ? 's' : ''}</span>
-              <span style={chip('rgba(255,90,90,.18)', '#ff8a8a')}>❌ {lost} raté{lost > 1 ? 's' : ''}</span>
-              {pending > 0 && <span style={chip('rgba(255,255,255,.1)', '#fff')}>⏳ {pending} en cours</span>}
+              <span style={chip('rgba(46,204,113,.18)', GREEN)}>✅ {T('wonN', { n: won })}</span>
+              <span style={chip('rgba(255,90,90,.18)', '#ff8a8a')}>❌ {T('lostN', { n: lost })}</span>
+              {pending > 0 && <span style={chip('rgba(255,255,255,.1)', '#fff')}>⏳ {T('pendingN', { n: pending })}</span>}
               <span style={chip('rgba(255,200,60,.18)', GOLD)}>+{xpDay} XP</span>
             </div>
           )
@@ -724,19 +773,19 @@ export default function PronosHomePreview() {
           {week === 'current' ? (
             <button type="button" onClick={showPrev}
               style={{ ...pillBase, padding: '7px 14px', fontSize: 13, background: 'transparent', color: '#8db6ff', border: '1px solid rgba(141,182,255,.55)' }}>
-              ← Résultats de la semaine dernière
+              {T('resultatsDeLaSemaine')}
             </button>
           ) : (
             <button type="button" onClick={showCurrent}
               style={{ ...pillBase, padding: '7px 14px', fontSize: 13, background: 'transparent', color: '#8db6ff', border: '1px solid rgba(141,182,255,.55)' }}>
-              Revenir à cette semaine →
+              {T('revenirACetteSemaine')}
             </button>
           )}
         </div>
 
         {shownMatches === null ? (
           <p style={{ fontFamily: UI_FONT, fontWeight: 600, color: 'rgba(255,255,255,.6)', fontSize: 16, textAlign: 'center', padding: '40px 0' }}>
-            {week === 'prev' && prevLoading ? 'Chargement des résultats...' : 'Chargement des matchs...'}
+            {week === 'prev' && prevLoading ? T('chargementDesResultats') : T('chargementDesMatchs')}
           </p>
         ) : visible.length > 0 ? (
           <>
@@ -744,13 +793,13 @@ export default function PronosHomePreview() {
             {visible.length > MATCH_LIMIT && (
               <button type="button" onClick={() => setShowAll(v => !v)}
                 style={{ ...pillBase, margin: '12px auto 0', padding: '8px 18px', fontSize: 13, background: 'transparent', color: '#8db6ff', border: '1px solid rgba(141,182,255,.55)' }}>
-                {showAll ? 'Réduire ↑' : `Voir les ${visible.length - MATCH_LIMIT} autres matchs ↓`}
+                {showAll ? T('reduire') : T('voirLesAutresMatchs', { v0: visible.length - MATCH_LIMIT })}
               </button>
             )}
           </>
         ) : (
           <p style={{ fontFamily: UI_FONT, fontWeight: 600, color: 'rgba(255,255,255,.6)', fontSize: 16, textAlign: 'center', padding: '40px 0' }}>
-            Aucun match ce jour-là.
+            {T('aucunMatchCeJour')}
           </p>
         )}
       </div>

@@ -17,6 +17,65 @@ import { getTeamById, teamLogoUrl } from '@/lib/sportsTeams'
 import { useIsAppUI } from '@/lib/useIsNative'
 import { NAV_SAFE_AREA_BOTTOM, NAV_TOTAL_HEIGHT_CSS } from '@/lib/nativeLayout'
 import { askConfirm } from '@/components/ConfirmHost'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  delPageConfirm: ['Supprimer la page {k} ?', 'Delete page {k}?', 'Seite {k} löschen?', '¿Eliminar la página {k}?', 'Eliminare la pagina {k}?'],
+  delPageCards: [' Ses cartes ({n}) seront retirées du classeur (elles restent dans ta collection).', ' Its cards ({n}) will be removed from the binder (they stay in your collection).', ' Die Karten ({n}) werden aus dem Ordner entfernt (sie bleiben in deiner Sammlung).', ' Sus cartas ({n}) se quitarán del archivador (siguen en tu colección).', ' Le sue carte ({n}) saranno tolte dal raccoglitore (restano nella tua collezione).'],
+  delPageNext: [' Les pages suivantes avancent d’un cran.', ' The following pages move up by one.', ' Die folgenden Seiten rücken um eine Position nach vorn.', ' Las páginas siguientes avanzan un puesto.', ' Le pagine successive avanzano di una posizione.'],
+  supprimer: ['Supprimer', 'Delete', 'Löschen', 'Eliminar', 'Elimina'],
+  continuer: ['Continuer', 'Continue', 'Fortfahren', 'Continuar', 'Continua'],
+  cartesEchangeesPage: ['Cartes échangées (page {v0})', 'Cards swapped (page {v0})', 'Karten getauscht (Seite {v0})', 'Cartas intercambiadas (página {v0})', 'Carte scambiate (pagina {v0})'],
+  carteDeplacee: ['Carte déplacée', 'Card moved', 'Karte verschoben', 'Carta movida', 'Carta spostata'],
+  carteDeplaceePage: ['Carte déplacée : page {v0}', 'Card moved: page {v0}', 'Karte verschoben: Seite {v0}', 'Carta movida: página {v0}', 'Carta spostata: pagina {v0}'],
+  laCarteEstDeja: ['La carte est déjà sur cette page : dépose-la sur une pochette précise.', 'The card is already on this page: drop it on a specific sleeve.', 'Die Karte ist schon auf dieser Seite: Lege sie auf eine bestimmte Hülle.', 'La carta ya está en esta página: suéltala sobre una funda concreta.', 'La carta è già in questa pagina: rilasciala su una bustina precisa.'],
+  laPageEstPleine: ['La page {v0} est pleine : dépose la carte sur une pochette pour l’échanger.', 'Page {v0} is full: drop the card on a sleeve to swap it.', 'Seite {v0} ist voll: Lege die Karte auf eine Hülle, um sie zu tauschen.', 'La página {v0} está llena: suelta la carta sobre una funda para intercambiarla.', 'La pagina {v0} è piena: rilascia la carta su una bustina per scambiarla.'],
+  nom: ['Nom', 'Name', 'Name', 'Nombre', 'Nome'],
+  changerLaCouverture: ['🖼️ Changer la couverture', '🖼️ Change the cover', '🖼️ Cover ändern', '🖼️ Cambiar la portada', '🖼️ Cambia la copertina'],
+  ajouterUneCouverture: ['🖼️ Ajouter une couverture', '🖼️ Add a cover', '🖼️ Cover hinzufügen', '🖼️ Añadir una portada', '🖼️ Aggiungi una copertina'],
+  retirerLImage: ['Retirer l\'image', 'Remove the image', 'Bild entfernen', 'Quitar la imagen', 'Rimuovi l’immagine'],
+  sousTitreOptionnel: ['Sous-titre (optionnel)', 'Subtitle (optional)', 'Untertitel (optional)', 'Subtítulo (opcional)', 'Sottotitolo (facoltativo)'],
+  appuiLongPourReorganiser: ['{v0} — appui long pour réorganiser', '{v0} — long press to reorder', '{v0} – lange drücken zum Umsortieren', '{v0}: pulsación larga para reordenar', '{v0}: tieni premuto per riordinare'],
+  choisisUnClasseurPour: ['Choisis un classeur pour ranger « {v0} »', 'Choose a binder to store “{v0}”', 'Wähle einen Ordner, um „{v0}“ abzulegen', 'Elige un archivador para guardar «{v0}»', 'Scegli un raccoglitore dove riporre «{v0}»'],
+  glisseUnClasseurSur: ['💡 Glisse un classeur sur une section pour l\'y ranger', '💡 Drag a binder onto a section to file it there', '💡 Ziehe einen Ordner auf einen Bereich, um ihn dort abzulegen', '💡 Arrastra un archivador sobre una sección para guardarlo allí', '💡 Trascina un raccoglitore su una sezione per riporlo lì'],
+  nouvelleSection: ['+ Nouvelle section', '+ New section', '+ Neuer Bereich', '+ Nueva sección', '+ Nuova sezione'],
+  bibliothequePrincipale: ['📚 Bibliothèque principale', '📚 Main library', '📚 Hauptbibliothek', '📚 Biblioteca principal', '📚 Libreria principale'],
+  afficherLesClasseurs: ['Afficher les {v0} classeurs', 'Show the {v0} binders', 'Alle {v0} Ordner anzeigen', 'Mostrar los {v0} archivadores', 'Mostra i {v0} raccoglitori'],
+  afficherPlusDeClasseurs: ['Afficher plus de classeurs ({v0} restants)', 'Show more binders ({v0} left)', 'Weitere Ordner anzeigen ({v0} übrig)', 'Mostrar más archivadores ({v0} restantes)', 'Mostra altri raccoglitori ({v0} rimasti)'],
+  aucunClasseurPourL: ['Aucun classeur pour l\'instant.', 'No binder yet.', 'Noch kein Ordner.', 'Ningún archivador por ahora.', 'Nessun raccoglitore per ora.'],
+  classeurSurMemorabilius: ['Classeur « {v0} » sur Memorabilius', 'Binder “{v0}” on Memorabilius', 'Ordner „{v0}“ auf Memorabilius', 'Archivador «{v0}» en Memorabilius', 'Raccoglitore «{v0}» su Memorabilius'],
+  trier: ['⇅ Trier', '⇅ Sort', '⇅ Sortieren', '⇅ Ordenar', '⇅ Ordina'],
+  nomAZ: ['Nom  A → Z', 'Name  A → Z', 'Name  A → Z', 'Nombre  A → Z', 'Nome  A → Z'],
+  nomZA: ['Nom  Z → A', 'Name  Z → A', 'Name  Z → A', 'Nombre  Z → A', 'Nome  Z → A'],
+  equipeAZ: ['Équipe  A → Z', 'Team  A → Z', 'Team  A → Z', 'Equipo  A → Z', 'Squadra  A → Z'],
+  anneeAncienneEnPremier: ['Année  ↑ (ancienne en premier)', 'Year  ↑ (oldest first)', 'Jahr  ↑ (älteste zuerst)', 'Año  ↑ (más antigua primero)', 'Anno  ↑ (più vecchia prima)'],
+  anneeRecenteEnPremier: ['Année  ↓ (récente en premier)', 'Year  ↓ (newest first)', 'Jahr  ↓ (neueste zuerst)', 'Año  ↓ (más reciente primero)', 'Anno  ↓ (più recente prima)'],
+  numerotation: ['Numérotation  ↑', 'Numbering  ↑', 'Nummerierung  ↑', 'Numeración  ↑', 'Numerazione  ↑'],
+  numerotation2: ['Numérotation  ↓', 'Numbering  ↓', 'Nummerierung  ↓', 'Numeración  ↓', 'Numerazione  ↓'],
+  ajouterDesCartes: ['＋ Ajouter des cartes', '＋ Add cards', '＋ Karten hinzufügen', '＋ Añadir cartas', '＋ Aggiungi carte'],
+  modifier: ['✏️ Modifier', '✏️ Edit', '✏️ Bearbeiten', '✏️ Modificar', '✏️ Modifica'],
+  supprimerLeClasseur: ['Supprimer le classeur', 'Delete the binder', 'Ordner löschen', 'Eliminar el archivador', 'Elimina il raccoglitore'],
+  modifierLeClasseur: ['✏️ Modifier le classeur', '✏️ Edit the binder', '✏️ Ordner bearbeiten', '✏️ Modificar el archivador', '✏️ Modifica il raccoglitore'],
+  supprimer2: ['🗑️ Supprimer', '🗑️ Delete', '🗑️ Löschen', '🗑️ Eliminar', '🗑️ Elimina'],
+  cliqueUnePochetteVide: ['Clique une pochette vide pour ranger « {v0} »', 'Click an empty sleeve to store “{v0}”', 'Klicke auf eine leere Hülle, um „{v0}“ abzulegen', 'Haz clic en una funda vacía para guardar «{v0}»', 'Clicca una bustina vuota per riporre «{v0}»'],
+  ouvrirLeClasseur: ['Ouvrir le classeur', 'Open the binder', 'Ordner öffnen', 'Abrir el archivador', 'Apri il raccoglitore'],
+  ouvrirLeClasseur2: ['📖 Ouvrir le classeur', '📖 Open the binder', '📖 Ordner öffnen', '📖 Abrir el archivador', '📖 Apri il raccoglitore'],
+  insererUnePageVide: ['Insérer une page vide avant la page {v0} : les pages suivantes sont décalées', 'Insert an empty page before page {v0}: the following pages are shifted', 'Leere Seite vor Seite {v0} einfügen: Die folgenden Seiten rücken nach', 'Insertar una página vacía antes de la página {v0}: las siguientes se desplazan', 'Inserisci una pagina vuota prima della pagina {v0}: le pagine successive scorrono'],
+  insererUnePageVide2: ['Insérer une page vide ici', 'Insert an empty page here', 'Hier eine leere Seite einfügen', 'Insertar una página vacía aquí', 'Inserisci qui una pagina vuota'],
+  insererUnePageIci: ['Insérer une page ici', 'Insert a page here', 'Hier eine Seite einfügen', 'Insertar una página aquí', 'Inserisci qui una pagina'],
+  deplacerOuSupprimerUne: ['Déplacer ou supprimer une page entière', 'Move or delete a whole page', 'Eine ganze Seite verschieben oder löschen', 'Mover o eliminar una página entera', 'Sposta o elimina un’intera pagina'],
+  gererLesPages: ['Gérer les pages', 'Manage pages', 'Seiten verwalten', 'Gestionar las páginas', 'Gestisci le pagine'],
+  deplacerSupprimerUnePage: ['Déplacer / supprimer une page', 'Move / delete a page', 'Seite verschieben / löschen', 'Mover / eliminar una página', 'Sposta / elimina una pagina'],
+  ajouterUnePage: ['Ajouter une page', 'Add a page', 'Seite hinzufügen', 'Añadir una página', 'Aggiungi una pagina'],
+  pageConcernee: ['Page concernée', 'Page concerned', 'Betroffene Seite', 'Página afectada', 'Pagina interessata'],
+  deplacerVersLaPosition: ['Déplacer vers la position', 'Move to position', 'An Position verschieben', 'Mover a la posición', 'Sposta alla posizione'],
+  deplacerLaPageEn: ['Déplacer la page {v0} en position {v1}', 'Move page {v0} to position {v1}', 'Seite {v0} an Position {v1} verschieben', 'Mover la página {v0} a la posición {v1}', 'Sposta la pagina {v0} alla posizione {v1}'],
+  supprimerLaPage: ['Supprimer la page {v0}', 'Delete page {v0}', 'Seite {v0} löschen', 'Eliminar la página {v0}', 'Elimina la pagina {v0}'],
+  fermer: ['Fermer', 'Close', 'Schließen', 'Cerrar', 'Chiudi'],
+  deposerSurUnePage: ['Déposer sur une page', 'Drop on a page', 'Auf einer Seite ablegen', 'Soltar en una página', 'Rilascia su una pagina'],
+  deposerSurLaPage: ['Déposer sur la page', 'Drop on the page', 'Auf der Seite ablegen', 'Soltar en la página', 'Rilascia sulla pagina'],
+})
+type TFn = ReturnType<typeof useT>
 const GalerieExport = dynamic(() => import('./GalerieExport'), { ssr: false })
 
 // Rend l'icône d'un dossier : emoji, logo d'équipe (team:<id>) ou 📁 par défaut
@@ -165,6 +224,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
 }) {
   const { dark } = useTheme()
   const { t, lang } = useLang()
+  const T = useT()
   const isApp = useIsAppUI()
   const router = useRouter()
   const pathname = usePathname()
@@ -520,7 +580,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
   }
 
   const deleteFolder = async (folder: Folder) => {
-    if (!(await askConfirm(`${t('binder_folder_delete_confirm_prefix')}« ${folder.name} »${t('binder_folder_delete_confirm_suffix')}`, { danger: true, confirmLabel: 'Supprimer' }))) return
+    if (!(await askConfirm(`${t('binder_folder_delete_confirm_prefix')}« ${folder.name} »${t('binder_folder_delete_confirm_suffix')}`, { danger: true, confirmLabel: T('supprimer') }))) return
     await supabase.from('binder_folders').delete().eq('id', folder.id)
     setFolders(prev => prev.filter(f => f.id !== folder.id))
     setBinders(prev => prev.map(b => b.folder_id === folder.id ? { ...b, folder_id: null } : b))
@@ -674,7 +734,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
       const current = binders.find(b => b.id === id)
       let fullPayload: typeof payload & { layout?: number; page_count?: number } = payload
       if (current && fLayout !== current.layout) {
-        if (slots.size > 0 && !(await askConfirm(t('binder_layout_change_confirm'), { confirmLabel: 'Continuer' }))) return
+        if (slots.size > 0 && !(await askConfirm(t('binder_layout_change_confirm'), { confirmLabel: T('continuer') }))) return
         try {
           const newPageCount = await reflowSlotsForLayout(id, slots, fLayout)
           fullPayload = { ...payload, layout: fLayout, page_count: newPageCount }
@@ -1012,7 +1072,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
   const deletePage = async (k: number) => {
     if (!selected || selected.page_count <= 1) return
     const n = [...slots.values()].filter(s => s.page_number === k).length
-    if (!(await askConfirm(`Supprimer la page ${k} ?${n ? ` Ses ${n} carte${n > 1 ? 's' : ''} seront retirées du classeur (elles restent dans ta collection).` : ''} Les pages suivantes avancent d'un cran.`, { danger: true, confirmLabel: 'Supprimer' }))) return
+    if (!(await askConfirm(`${T('delPageConfirm', { k })}${n ? T('delPageCards', { n }) : ''}${T('delPageNext')}`, { danger: true, confirmLabel: T('supprimer') }))) return
     remapPages(p => (p === k ? null : p > k ? p - 1 : p), selected.page_count - 1)
   }
   const movePage = (a: number, b: number) => {
@@ -1203,15 +1263,15 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
     if (toSlot) rows.push({ binder_id: selected.id, page_number: fromPage, slot_index: fromIdx, card_key: toSlot.card_key, img: toSlot.img, img_back: toSlot.img_back, nom: toSlot.nom, is_horizontal: !!toSlot.is_horizontal })
     const { error } = await supabase.rpc('replace_binder_slots', { p_binder_id: selected.id, p_deletes: moveDeletes, p_inserts: rows })
     if (error) { toast.error(t('binder_error_prefix') + error.message); openBinder(selected); return }
-    toast.success(toSlot ? `Cartes échangées (page ${toPage})` : toPage === fromPage ? 'Carte déplacée' : `Carte déplacée : page ${toPage}`)
+    toast.success(toSlot ? T('cartesEchangeesPage', { v0: toPage }) : toPage === fromPage ? T('carteDeplacee') : T('carteDeplaceePage', { v0: toPage }))
   }
 
   // Depose une carte sur une PAGE entiere (pastille du haut) : elle prend la premiere pochette libre de cette page
   const moveToPage = (fromPage: number, fromIdx: number, toPage: number) => {
     if (!selected) return
-    if (toPage === fromPage) { toast.info('La carte est déjà sur cette page : dépose-la sur une pochette précise.'); return }
+    if (toPage === fromPage) { toast.info(T('laCarteEstDeja')); return }
     for (let i = 0; i < selected.layout; i++) if (!slots.has(slotKey(toPage, i))) { moveSlot(fromPage, fromIdx, toPage, i); return }
-    toast.error(`La page ${toPage} est pleine : dépose la carte sur une pochette pour l’échanger.`)
+    toast.error(T('laPageEstPleine', { v0: toPage }))
   }
 
   // Déplacer une carte = APPUI LONG puis glisser (pour ne pas confondre avec le
@@ -1614,26 +1674,26 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
             {fCover && <img loading="lazy" src={fCover} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, transparent 45%, rgba(0,0,0,0.5))' }} />
             <div style={{ position: 'absolute', left: 4, right: 4, bottom: 6, textAlign: 'center' }}>
-              <span style={{ display: 'inline-block', maxWidth: '92%', background: 'rgba(255,255,255,0.95)', color: '#111', borderRadius: 4, padding: '3px 5px', fontSize: 9, fontWeight: 900, lineHeight: 1.1, wordBreak: 'break-word' }}>{fName || 'Nom'}</span>
+              <span style={{ display: 'inline-block', maxWidth: '92%', background: 'rgba(255,255,255,0.95)', color: '#111', borderRadius: 4, padding: '3px 5px', fontSize: 9, fontWeight: 900, lineHeight: 1.1, wordBreak: 'break-word' }}>{fName || T('nom')}</span>
             </div>
           </div>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'center' }}>
             <button onClick={() => coverInputRef.current?.click()} className="btn-main btn-secondary" style={{ padding: '8px 12px', fontSize: 12 }}>
-              {uploadingCover ? '...' : fCover ? '🖼️ Changer la couverture' : '🖼️ Ajouter une couverture'}
+              {uploadingCover ? '...' : fCover ? T('changerLaCouverture') : T('ajouterUneCouverture')}
             </button>
             {fCover && (
-              <button onClick={() => setFCover(null)} style={{ background: 'none', border: 'none', color: '#e74c3c', cursor: 'pointer', fontSize: 12, textAlign: 'left' }}>Retirer l'image</button>
+              <button onClick={() => setFCover(null)} style={{ background: 'none', border: 'none', color: '#e74c3c', cursor: 'pointer', fontSize: 12, textAlign: 'left' }}>{T('retirerLImage')}</button>
             )}
             <input ref={coverInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) uploadCover(f); e.target.value = '' }} />
           </div>
         </div>
 
         <div>
-          <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3, #888)', display: 'block', marginBottom: 6 }}>Nom</label>
+          <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3, #888)', display: 'block', marginBottom: 6 }}>{T('nom')}</label>
           <input value={fName} onChange={e => setFName(e.target.value)} placeholder="Ex : Rookies 2024" autoFocus />
         </div>
         <div>
-          <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3, #888)', display: 'block', marginBottom: 6 }}>Sous-titre (optionnel)</label>
+          <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3, #888)', display: 'block', marginBottom: 6 }}>{T('sousTitreOptionnel')}</label>
           <input value={fSubtitle} onChange={e => setFSubtitle(e.target.value)} placeholder="Ex : Panini Prizm" />
         </div>
 
@@ -1789,7 +1849,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
         onPointerUp={shelfPointerUp}
         onPointerCancel={() => { const r = reorderRef.current; if (r) { clearTimeout(r.timer); reorderRef.current = null } setReorderDrag(null); setReorderingId(null) }}
         onMouseMove={spineLightMove}
-        title={isOwner ? `${b.name} — appui long pour réorganiser` : b.name}
+        title={isOwner ? T('appuiLongPourReorganiser', { v0: b.name }) : b.name}
         style={{
           width: 40, height: 184, cursor: isOwner ? 'grab' : 'pointer', flexShrink: 0,
           background: b.color || accent, borderRadius: '4px 4px 0 0',
@@ -1830,7 +1890,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
         {pendingCard && (
           <div style={{ background: '#f0f4ff', border: `1px solid ${accent}44`, borderRadius: 10, padding: '10px 14px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10 }}>
             <img loading="lazy" src={pendingCard.img} alt="" style={{ width: 28, height: 40, objectFit: 'cover', borderRadius: 3 }} />
-            <span style={{ fontSize: 13, fontWeight: 700, color: '#333' }}>Choisis un classeur pour ranger « {pendingCard.nom} »</span>
+            <span style={{ fontSize: 13, fontWeight: 700, color: '#333' }}>{T('choisisUnClasseurPour', { v0: pendingCard.nom })}</span>
           </div>
         )}
 
@@ -1838,12 +1898,12 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8 }}>
             {!isMobile && (
               <span style={{ fontSize: 11, color: 'var(--text3, #aaa)', fontStyle: 'italic' }}>
-                💡 Glisse un classeur sur une section pour l'y ranger
+                {T('glisseUnClasseurSur')}
               </span>
             )}
             <button onClick={createFolder}
               style={{ background: 'none', border: '1.5px dashed var(--border, #ccc)', borderRadius: 10, padding: isMobile ? '10px 18px' : '6px 14px', cursor: 'pointer', fontWeight: 700, fontSize: 12, color: 'var(--text3, #888)', marginLeft: 'auto' }}>
-              + Nouvelle section
+              {T('nouvelleSection')}
             </button>
           </div>
         )}
@@ -1927,7 +1987,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
                     background: 'rgba(255,255,255,0.07)',
                     display: 'flex', alignItems: 'center', gap: 6,
                   }}>
-                    <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: 700 }}>📚 Bibliothèque principale</span>
+                    <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: 700 }}>{T('bibliothequePrincipale')}</span>
                   </div>
                 ) : null}
 
@@ -1935,7 +1995,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
                   <div style={{ padding: '8px 4px 12px' }}>
                     <button onClick={() => setOpenSecs(prev => ({ ...prev, [section.key]: true }))}
                       style={{ width: '100%', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.25)', color: 'white', borderRadius: 12, padding: '14px 18px', cursor: 'pointer', fontWeight: 700, fontSize: 13, textAlign: 'left', display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Afficher les {section.binderItems.length} classeurs</span><span aria-hidden>▾</span>
+                      <span>{T('afficherLesClasseurs', { v0: section.binderItems.length })}</span><span aria-hidden>▾</span>
                     </button>
                   </div>
                 ) : rows.map((row, ri) => {
@@ -1967,7 +2027,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
                   <div style={{ textAlign: 'center', padding: '6px 0 10px' }}>
                     <button onClick={() => setShelfShown(prev => ({ ...prev, [section.key]: shownCount + SHELF_PAGE }))}
                       style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.3)', color: 'white', borderRadius: 20, padding: '7px 18px', cursor: 'pointer', fontWeight: 700, fontSize: 12 }}>
-                      Afficher plus de classeurs ({section.binderItems.length - shownCount} restants)
+                      {T('afficherPlusDeClasseurs', { v0: section.binderItems.length - shownCount })}
                     </button>
                   </div>
                 )}
@@ -1977,7 +2037,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
         </div>
 
         {binders.length === 0 && !isOwner && (
-          <p style={{ textAlign: 'center', color: 'var(--text3, #bbb)', padding: 40 }}>Aucun classeur pour l'instant.</p>
+          <p style={{ textAlign: 'center', color: 'var(--text3, #bbb)', padding: 40 }}>{T('aucunClasseurPourL')}</p>
         )}
 
         {/* Aperçu flottant de la tranche pendant la réorganisation */}
@@ -2212,7 +2272,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
                 style={{ background: 'none', border: `1px solid ${dark ? '#444' : '#ddd'}`, borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 16, lineHeight: 1, color: dark ? '#ccc' : '#555' }}>
                 ⛶
               </button>
-              {!pendingCard && <ShareButton url={`/galerie/${userId}?tab=library&binder=${selected.id}`} title={`Classeur « ${selected.name} » sur Memorabilius`} />}
+              {!pendingCard && <ShareButton url={`/galerie/${userId}?tab=library&binder=${selected.id}`} title={T('classeurSurMemorabilius', { v0: selected.name })} />}
               {!pendingCard && (
                 <button onClick={() => setShowQr(true)} title={t('binder_qrcode')} style={{ background: 'none', border: `1px solid ${dark ? '#444' : '#ddd'}`, borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 16, lineHeight: 1, color: dark ? '#ccc' : '#555' }}>
                   ▦
@@ -2233,7 +2293,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
                   <div style={{ position: 'relative' }}>
                     <button onClick={() => setShowSortMenu(v => !v)} disabled={sorting || slots.size === 0}
                       style={{ background: 'none', border: 'none', color: accent, cursor: 'pointer', fontSize: 12, fontWeight: 700, opacity: sorting ? 0.5 : 1 }}>
-                      {sorting ? '⏳ Tri…' : '⇅ Trier'}
+                      {sorting ? '⏳ Tri…' : T('trier')}
                     </button>
                     {showSortMenu && (
                       <>
@@ -2242,13 +2302,13 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
                       <div onMouseLeave={() => !isMobile && setShowSortMenu(false)}
                         style={{ position: 'absolute', top: '100%', right: 0, zIndex: 200, background: dark ? '#1e1e1e' : 'white', border: `1px solid ${dark ? '#333' : '#e0e0e0'}`, borderRadius: 10, boxShadow: '0 6px 24px rgba(0,0,0,0.15)', minWidth: 190, padding: 6 }}>
                         {([
-                          ['nom_asc',    'Nom  A → Z'],
-                          ['nom_desc',   'Nom  Z → A'],
-                          ['equipe_asc', 'Équipe  A → Z'],
-                          ['annee_asc',  'Année  ↑ (ancienne en premier)'],
-                          ['annee_desc', 'Année  ↓ (récente en premier)'],
-                          ['num_asc',    'Numérotation  ↑'],
-                          ['num_desc',   'Numérotation  ↓'],
+                          ['nom_asc',    T('nomAZ')],
+                          ['nom_desc',   T('nomZA')],
+                          ['equipe_asc', T('equipeAZ')],
+                          ['annee_asc',  T('anneeAncienneEnPremier')],
+                          ['annee_desc', T('anneeRecenteEnPremier')],
+                          ['num_asc',    T('numerotation')],
+                          ['num_desc',   T('numerotation2')],
                         ] as const).map(([key, label]) => (
                           <button key={key} onClick={() => sortBinder(key)}
                             style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '8px 12px', fontSize: 13, cursor: 'pointer', borderRadius: 6, color: dark ? '#e0e0e0' : '#222' }}
@@ -2259,9 +2319,9 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
                       </>
                     )}
                   </div>
-                  <button onClick={() => setMultiPicker(true)} style={{ background: 'none', border: 'none', color: accent, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>＋ Ajouter des cartes</button>
-                  <button onClick={() => openEditForm(selected)} style={{ background: 'none', border: 'none', color: accent, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>✏️ Modifier</button>
-                  <button onClick={() => deleteBinder(selected.id)} aria-label="Supprimer le classeur" style={{ background: 'none', border: 'none', color: '#e74c3c', cursor: 'pointer', fontSize: 12 }}>🗑️</button>
+                  <button onClick={() => setMultiPicker(true)} style={{ background: 'none', border: 'none', color: accent, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>{T('ajouterDesCartes')}</button>
+                  <button onClick={() => openEditForm(selected)} style={{ background: 'none', border: 'none', color: accent, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>{T('modifier')}</button>
+                  <button onClick={() => deleteBinder(selected.id)} aria-label={T('supprimerLeClasseur')} style={{ background: 'none', border: 'none', color: '#e74c3c', cursor: 'pointer', fontSize: 12 }}>🗑️</button>
                 </>
               )}
             </div>
@@ -2286,7 +2346,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
                 {binderFullscreen ? '⊡' : '⛶'}
                 <span style={{ fontSize: 8, fontWeight: 700 }}>{t('binder_fullscreen_title')}</span>
               </button>
-              <ShareButton url={`/galerie/${userId}?tab=library&binder=${selected.id}`} title={`Classeur « ${selected.name} » sur Memorabilius`} compact showLabel />
+              <ShareButton url={`/galerie/${userId}?tab=library&binder=${selected.id}`} title={T('classeurSurMemorabilius', { v0: selected.name })} compact showLabel />
               <button onClick={() => setShowQr(true)} title={t('binder_qrcode')} aria-label={t('binder_qrcode')}
                 style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, background: 'none', border: `1px solid ${dark ? '#444' : '#ddd'}`, borderRadius: 8, padding: '6px 8px', cursor: 'pointer', fontSize: 16, lineHeight: 1, color: dark ? '#ccc' : '#555' }}>
                 ▦
@@ -2363,16 +2423,16 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
                         <div style={{ height: 1, background: dark ? '#333' : '#f0f0f0', margin: '4px 6px' }} />
                         <button onClick={() => { setMultiPicker(true); setShowOwnerMenu(false) }}
                           style={{ display: 'flex', width: '100%', textAlign: 'left', alignItems: 'center', gap: 10, background: 'none', border: 'none', padding: '12px 14px', fontSize: 14, cursor: 'pointer', color: dark ? '#e0e0e0' : '#333', fontWeight: 600, borderRadius: 8 }}>
-                          ＋ Ajouter des cartes
+                          {T('ajouterDesCartes')}
                         </button>
                         <button onClick={() => { openEditForm(selected); setShowOwnerMenu(false) }}
                           style={{ display: 'flex', width: '100%', textAlign: 'left', alignItems: 'center', gap: 10, background: 'none', border: 'none', padding: '12px 14px', fontSize: 14, cursor: 'pointer', color: dark ? '#e0e0e0' : '#333', fontWeight: 600, borderRadius: 8 }}>
-                          ✏️ Modifier le classeur
+                          {T('modifierLeClasseur')}
                         </button>
                         <div style={{ height: 1, background: dark ? '#333' : '#f0f0f0', margin: '4px 6px' }} />
                         <button onClick={() => { setShowOwnerMenu(false); deleteBinder(selected.id) }}
                           style={{ display: 'flex', width: '100%', textAlign: 'left', alignItems: 'center', gap: 10, background: 'none', border: 'none', padding: '12px 14px', fontSize: 14, cursor: 'pointer', color: '#e74c3c', fontWeight: 600, borderRadius: 8 }}>
-                          🗑️ Supprimer
+                          {T('supprimer2')}
                         </button>
                       </div>
                     </>,
@@ -2389,7 +2449,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
       {!binderFullscreen && pendingCard && (
         <div style={{ background: '#f0f4ff', border: `1px solid ${accent}44`, borderRadius: 10, padding: '10px 14px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10 }}>
           <img loading="lazy" src={pendingCard.img} alt="" style={{ width: 28, height: 40, objectFit: 'cover', borderRadius: 3 }} />
-          <span style={{ fontSize: 13, fontWeight: 700, color: '#333' }}>Clique une pochette vide pour ranger « {pendingCard.nom} »</span>
+          <span style={{ fontSize: 13, fontWeight: 700, color: '#333' }}>{T('cliqueUnePochetteVide', { v0: pendingCard.nom })}</span>
         </div>
       )}
 
@@ -2507,7 +2567,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
           {!isOpen ? (
             <button onClick={openTheBinder}
               style={{ pointerEvents: 'auto', background: dark ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.55)', border: `1px solid ${dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)'}`, borderRadius: 10, padding: '8px 20px', cursor: 'pointer', color: dark ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.6)', fontSize: 13, fontWeight: 600, backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}>
-              Ouvrir le classeur
+              {T('ouvrirLeClasseur')}
             </button>
           ) : (
             /* Un seul fond commun (pilule) derriere libelle + boutons -- avant,
@@ -2557,7 +2617,7 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
         {!isOpen ? (
           <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <button onClick={openTheBinder} className="btn-main btn-primary" style={{ padding: '8px 18px', fontSize: 13 }}>📖 Ouvrir le classeur</button>
+            <button onClick={openTheBinder} className="btn-main btn-primary" style={{ padding: '8px 18px', fontSize: 13 }}>{T('ouvrirLeClasseur2')}</button>
           </div>
         ) : (
           <>
@@ -2614,23 +2674,23 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
                 if (!target) return null
                 return (
                   <button onClick={() => insertPage(target.page)} disabled={!!flip || insertingPage} className="btn-main btn-secondary"
-                    title={`Insérer une page vide avant la page ${target.page} : les pages suivantes sont décalées`}
-                    style={{ padding: isMobile ? '12px 16px' : '8px 12px', fontSize: 12, flexShrink: 0 }} aria-label="Insérer une page vide ici">
-                    ⤵<span className="binder-nav-label"> Insérer une page ici</span>
+                    title={T('insererUnePageVide', { v0: target.page })}
+                    style={{ padding: isMobile ? '12px 16px' : '8px 12px', fontSize: 12, flexShrink: 0 }} aria-label={T('insererUnePageVide2')}>
+                    ⤵<span className="binder-nav-label"> {T('insererUnePageIci')}</span>
                   </button>
                 )
               })()}
               {isOwner && selected && selected.page_count > 1 && (
                 <button onClick={() => { const p = rightFace(pageIndex)?.page ?? leftFace(pageIndex)?.page ?? 1; setManagePage({ page: p, dest: p }) }}
                   disabled={!!flip || pageBusy} className="btn-main btn-secondary"
-                  title="Déplacer ou supprimer une page entière"
-                  style={{ padding: isMobile ? '12px 16px' : '8px 12px', fontSize: 12, flexShrink: 0 }} aria-label="Gérer les pages">
-                  ↕<span className="binder-nav-label"> Déplacer / supprimer une page</span>
+                  title={T('deplacerOuSupprimerUne')}
+                  style={{ padding: isMobile ? '12px 16px' : '8px 12px', fontSize: 12, flexShrink: 0 }} aria-label={T('gererLesPages')}>
+                  ↕<span className="binder-nav-label"> {T('deplacerSupprimerUnePage')}</span>
                 </button>
               )}
               {isOwner && !canNext && (
                 <button onClick={addPage} className="btn-main btn-secondary" style={{ padding: isMobile ? '12px 16px' : '8px 12px', fontSize: 12, flexShrink: 0 }} aria-label={t('binder_add_page')}>
-                  +<span className="binder-nav-label"> Ajouter une page</span>
+                  +<span className="binder-nav-label"> {T('ajouterUnePage')}</span>
                 </button>
               )}
             </div>
@@ -2645,30 +2705,30 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
         const sel: React.CSSProperties = { padding: '9px 10px', fontSize: 14, borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--card-bg, #fff)', color: 'var(--text, #111)' }
         const cardsOn = (k: number) => [...slots.values()].filter(s => s.page_number === k).length
         return (
-          <div role="dialog" aria-modal="true" aria-label="Gérer les pages" onClick={() => !pageBusy && setManagePage(null)}
+          <div role="dialog" aria-modal="true" aria-label={T('gererLesPages')} onClick={() => !pageBusy && setManagePage(null)}
             style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
             <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 380, background: 'var(--bg2, #fff)', color: 'var(--text, #111)', border: '2px solid var(--border, #ccc)', borderRadius: 12, padding: 18, display: 'grid', gap: 14 }}>
-              <div style={{ fontWeight: 800, fontSize: 16 }}>Gérer les pages</div>
-              <label style={{ display: 'grid', gap: 6, fontSize: 13 }}>Page concernée
+              <div style={{ fontWeight: 800, fontSize: 16 }}>{T('gererLesPages')}</div>
+              <label style={{ display: 'grid', gap: 6, fontSize: 13 }}>{T('pageConcernee')}
                 <select value={managePage.page} onChange={e => setManagePage({ page: Number(e.target.value), dest: Number(e.target.value) })} style={sel}>
                   {pages.map(p => <option key={p} value={p}>Page {p} ({cardsOn(p)} carte{cardsOn(p) > 1 ? 's' : ''})</option>)}
                 </select>
               </label>
               <div style={{ display: 'grid', gap: 8 }}>
-                <label style={{ display: 'grid', gap: 6, fontSize: 13 }}>Déplacer vers la position
+                <label style={{ display: 'grid', gap: 6, fontSize: 13 }}>{T('deplacerVersLaPosition')}
                   <select value={managePage.dest} onChange={e => setManagePage({ ...managePage, dest: Number(e.target.value) })} style={sel}>
                     {pages.map(p => <option key={p} value={p}>Page {p}</option>)}
                   </select>
                 </label>
                 <button className="btn-main btn-primary" disabled={pageBusy || managePage.dest === managePage.page}
                   onClick={() => movePage(managePage.page, managePage.dest)}>
-                  Déplacer la page {managePage.page} en position {managePage.dest}
+                  {T('deplacerLaPageEn', { v0: managePage.page, v1: managePage.dest })}
                 </button>
               </div>
               <button className="btn-main btn-secondary" disabled={pageBusy} onClick={() => deletePage(managePage.page)} style={{ color: '#ff6b6b' }}>
-                Supprimer la page {managePage.page}
+                {T('supprimerLaPage', { v0: managePage.page })}
               </button>
-              <button className="btn-main btn-secondary" disabled={pageBusy} onClick={() => setManagePage(null)}>Fermer</button>
+              <button className="btn-main btn-secondary" disabled={pageBusy} onClick={() => setManagePage(null)}>{T('fermer')}</button>
             </div>
           </div>
         )
@@ -2757,8 +2817,8 @@ export default function BinderLibrary({ userId, isOwner, accent, pendingCard, on
 
       {/* Pendant le déplacement : une pastille par page, pour déposer la carte sur une autre page sans la feuilleter */}
       {cardDrag && selected && createPortal(
-        <div role="group" aria-label="Déposer sur une page" style={{ position: 'fixed', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 3001, maxWidth: '94vw', display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(6,18,46,0.94)', border: '3px solid #fff', padding: '8px 10px', overflowX: 'auto' }}>
-          <span style={{ color: '#fff', font: '800 11px system-ui', letterSpacing: '.1em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>Déposer sur la page</span>
+        <div role="group" aria-label={T('deposerSurUnePage')} style={{ position: 'fixed', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 3001, maxWidth: '94vw', display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(6,18,46,0.94)', border: '3px solid #fff', padding: '8px 10px', overflowX: 'auto' }}>
+          <span style={{ color: '#fff', font: '800 11px system-ui', letterSpacing: '.1em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>{T('deposerSurLaPage')}</span>
           {Array.from({ length: selected.page_count }, (_, i) => i + 1).map(n => {
             const on = !!dropTarget && 'chip' in dropTarget && dropTarget.chip === n
             const here = cardDragRef.current?.page === n

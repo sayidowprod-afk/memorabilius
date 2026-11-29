@@ -1,6 +1,40 @@
 // Nouveautés visibles par les membres (la plus récente en premier). Utilisé par la page /nouveautes et par la fenêtre « Quoi de neuf ».
 // À compléter à chaque mise à jour visible : la fenêtre s'affiche une fois pour chaque nouvelle première entrée.
+import type { Lang } from '@/lib/LangContext'
+
 export type Entry = { date: string; titre: string; points: string[] }
+
+// Traductions des entrées : un fichier par langue (nouveautes.en.ts, .de.ts, .es.ts, .it.ts), indexé par le TITRE FRANÇAIS de l'entrée.
+// « t » = titre traduit, « p » = les points traduits, dans le même ordre. À chaque nouvelle entrée ci-dessous, ajouter la traduction dans les 4 fichiers
+// (sinon le texte français s'affiche en secours : une entrée sans traduction n'est pas terminée).
+export type NewsTr = { t: string; p: string[] }
+
+const NEWS_LOADERS: Record<Exclude<Lang, 'fr'>, () => Promise<Record<string, NewsTr>>> = {
+  en: () => import('./nouveautes.en').then(m => m.en),
+  de: () => import('./nouveautes.de').then(m => m.de),
+  es: () => import('./nouveautes.es').then(m => m.es),
+  it: () => import('./nouveautes.it').then(m => m.it),
+}
+
+export async function loadNewsTr(lang: Lang): Promise<Record<string, NewsTr>> {
+  if (lang === 'fr') return {}
+  try { return await NEWS_LOADERS[lang]() } catch { return {} }
+}
+
+/** Titre et points d'une entrée dans la langue demandée (français si la traduction manque ou ne correspond pas). */
+export function localizedEntry(e: Entry, tr: Record<string, NewsTr>): { titre: string; points: string[] } {
+  const x = tr[e.titre]
+  return x && x.p.length === e.points.length ? { titre: x.t, points: x.p } : { titre: e.titre, points: e.points }
+}
+
+const FR_MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+/** « 30 novembre 2026 » (ou « 1er novembre 2026 ») écrit dans la langue demandée. */
+export function newsDate(fr: string, locale: string): string {
+  const m = fr.match(/^(\d+)(?:er)?\s+(\S+)\s+(\d{4})$/)
+  const mi = m ? FR_MONTHS.indexOf(m[2].toLowerCase()) : -1
+  if (!m || mi < 0) return fr
+  try { return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(+m[3], mi, +m[1]))) } catch { return fr }
+}
 
 export const ENTRIES: Entry[] = [
   {

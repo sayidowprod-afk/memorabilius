@@ -1,4 +1,4 @@
-export default function LegalShell({ title, updated, children }: { title: string; updated: string; children: React.ReactNode }) {
+export default function LegalShell({ title, updated, children, label = 'Dernière mise à jour' }: { title: string; updated: string; children: React.ReactNode; label?: string }) {
   return (
     <div style={{ maxWidth: 820, margin: '0 auto', padding: '32px 4px 48px' }}>
       <style>{`
@@ -16,7 +16,7 @@ export default function LegalShell({ title, updated, children }: { title: string
         .legal-content td { color:var(--text2, #333); }
       `}</style>
       <h1 style={{ fontWeight: 900, fontSize: 30, marginBottom: 4, color: 'var(--text, #111)' }}>{title}</h1>
-      <p style={{ color: 'var(--text3, #999)', fontSize: 13, marginBottom: 24 }}>Dernière mise à jour : {updated}</p>
+      <p style={{ color: 'var(--text3, #999)', fontSize: 13, marginBottom: 24 }}>{label} : {updated}</p>
       <div className="legal-content">{children}</div>
     </div>
   )

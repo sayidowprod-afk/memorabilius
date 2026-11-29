@@ -22,6 +22,115 @@ import { TCG_GAMES, getTcgGame } from '@/lib/tcgGames'
 import CollectionTagSelect from '@/components/CollectionTagSelect'
 import { detectBinderCards } from '@/lib/binderDetect'
 import { draftPut, draftDelete, draftPutMeta, draftLoad, draftClear, type DraftEntry } from '@/lib/lotDraft'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  weakNote: [' · emplacements estimés : {n} (contour jaune), ignorés tant que tu ne les coches pas', ' · estimated slots: {n} (yellow outline), skipped until you tick them', ' · geschätzte Plätze: {n} (gelbe Umrandung), übersprungen, bis du sie ankreuzt', ' · huecos estimados: {n} (contorno amarillo), omitidos hasta que los marques', ' · posizioni stimate: {n} (contorno giallo), ignorate finché non le spunti'],
+  running: ['Ajout en cours… {a} / {b}', 'Upload in progress… {a} / {b}', 'Hinzufügen läuft… {a} / {b}', 'Añadiendo… {a} / {b}', 'Aggiunta in corso… {a} / {b}'],
+  retryErr: ['Réessayer les échecs : {n}', 'Retry the failures: {n}', 'Fehlgeschlagene wiederholen: {n}', 'Reintentar los fallos: {n}', 'Riprova i falliti: {n}'],
+  retryAnd: ['Réessayer les échecs : {n} et continuer (restantes : {p})', 'Retry the failures: {n} and continue (remaining: {p})', 'Fehlgeschlagene wiederholen: {n} und fortfahren (übrig: {p})', 'Reintentar los fallos: {n} y continuar (restantes: {p})', 'Riprova i falliti: {n} e continua (rimaste: {p})'],
+  resume: ['Reprendre (restantes : {n})', 'Resume (remaining: {n})', 'Fortsetzen (übrig: {n})', 'Reanudar (restantes: {n})', 'Riprendi (rimaste: {n})'],
+  maxCards: ['Maximum {max} cartes par ajout — non ajoutées : {n}.', 'Maximum {max} cards per batch — not added: {n}.', 'Höchstens {max} Karten pro Vorgang – nicht hinzugefügt: {n}.', 'Máximo {max} cartas por tanda — no añadidas: {n}.', 'Massimo {max} carte per aggiunta — non aggiunte: {n}.'],
+  foundN: ['Cartes trouvées : {n}', 'Cards found: {n}', 'Gefundene Karten: {n}', 'Cartas encontradas: {n}', 'Carte trovate: {n}'],
+  layoutN: ['disposition {c} × {r}', 'layout {c} × {r}', 'Layout {c} × {r}', 'disposición {c} × {r}', 'disposizione {c} × {r}'],
+  guessedHint: [' (devinée, change-la dans le menu si besoin)', ' (guessed, change it in the menu if needed)', ' (erraten, ändere es bei Bedarf im Menü)', ' (adivinada, cámbiala en el menú si hace falta)', ' (indovinata, cambiala dal menu se serve)'],
+  layoutUnknown: [' · disposition non reconnue', ' · layout not recognised', ' · Layout nicht erkannt', ' · disposición no reconocida', ' · disposizione non riconosciuta'],
+  backUnmatched: ['Verso non apparié : cartes repérées {n} sur {total}. Vérifie que la photo montre bien la page retournée en entier.', 'Back not matched: cards detected {n} of {total}. Make sure the photo shows the whole page turned over.', 'Rückseite nicht zugeordnet: erkannte Karten {n} von {total}. Prüfe, dass das Foto die ganze umgedrehte Seite zeigt.', 'Reverso sin emparejar: cartas detectadas {n} de {total}. Comprueba que la foto muestre toda la página dada la vuelta.', 'Retro non abbinato: carte rilevate {n} su {total}. Verifica che la foto mostri l’intera pagina rigirata.'],
+  draftDone: ['Déjà ajoutées : {done} sur {total}. ', 'Already added: {done} of {total}. ', 'Bereits hinzugefügt: {done} von {total}. ', 'Ya añadidas: {done} de {total}. ', 'Già aggiunte: {done} su {total}. '],
+  draftLeft: ['Pas encore ajoutées : {n} (photos gardées sur cet appareil).', 'Not added yet: {n} (photos kept on this device).', 'Noch nicht hinzugefügt: {n} (Fotos auf diesem Gerät gespeichert).', 'Aún sin añadir: {n} (fotos guardadas en este dispositivo).', 'Non ancora aggiunte: {n} (foto conservate su questo dispositivo).'],
+  entriesN: ['Cartes : {n} (max {max})', 'Cards: {n} (max {max})', 'Karten: {n} (max. {max})', 'Cartas: {n} (máx. {max})', 'Carte: {n} (max {max})'],
+  skippedN: ['ignorées : {n}', 'skipped: {n}', 'übersprungen: {n}', 'omitidas: {n}', 'ignorate: {n}'],
+  addedN: ['Cartes ajoutées : {n}', 'Cards added: {n}', 'Hinzugefügte Karten: {n}', 'Cartas añadidas: {n}', 'Carte aggiunte: {n}'],
+  ofWhichTodo: ['dont {n} à compléter', 'of which {n} to complete', 'davon {n} zu ergänzen', 'de las cuales {n} por completar', 'di cui {n} da completare'],
+  addedShort: ['Ajoutées : {n}', 'Added: {n}', 'Hinzugefügt: {n}', 'Añadidas: {n}', 'Aggiunte: {n}'],
+  failedN: ['en échec : {n}', 'failed: {n}', 'fehlgeschlagen: {n}', 'con error: {n}', 'non riuscite: {n}'],
+  remainingN: ['restantes : {n}', 'remaining: {n}', 'übrig: {n}', 'restantes: {n}', 'rimaste: {n}'],
+  addOneBtn: ['Ajouter {n} carte', 'Add {n} card', '{n} Karte hinzufügen', 'Añadir {n} carta', 'Aggiungi {n} carta'],
+  addManyBtn: ['Ajouter {n} cartes', 'Add {n} cards', '{n} Karten hinzufügen', 'Añadir {n} cartas', 'Aggiungi {n} carte'],
+  modeAlt: ['Recto, verso, recto, verso…', 'Front, back, front, back…', 'Vorderseite, Rückseite, Vorderseite, Rückseite…', 'Anverso, reverso, anverso, reverso…', 'Fronte, retro, fronte, retro…'],
+  modeSingle: ['Recto seulement', 'Front only', 'Nur Vorderseite', 'Solo anverso', 'Solo fronte'],
+  recto: ['Recto', 'Front', 'Vorderseite', 'Anverso', 'Fronte'],
+  verso: ['Verso', 'Back', 'Rückseite', 'Reverso', 'Retro'],
+  corners: ['coins', 'corners', 'Ecken', 'esquinas', 'angoli'],
+  collectionLbl: ['Collection :', 'Collection:', 'Sammlung:', 'Colección:', 'Collezione:'],
+  photoIllisibleImpossibleD: ['Photo illisible : impossible d’ouvrir le réglage des coins.', 'Unreadable photo: cannot open the corner settings.', 'Foto unlesbar: Die Eckeneinstellung kann nicht geöffnet werden.', 'Foto ilegible: no se pueden abrir los ajustes de esquinas.', 'Foto illeggibile: impossibile aprire la regolazione degli angoli.'],
+  versoNonApparieToutes: [' · verso non apparié (toutes les cartes n’ont pas été repérées des deux côtés)', ' · back not matched (not all cards were detected on both sides)', ' · Rückseite nicht zugeordnet (nicht alle Karten wurden auf beiden Seiten erkannt)', ' · reverso sin emparejar (no se detectaron todas las cartas por ambos lados)', ' · retro non abbinato (non tutte le carte sono state rilevate su entrambi i lati)'],
+  versosAssocies: [' · versos associés.', ' · backs matched.', ' · Rückseiten zugeordnet.', ' · reversos emparejados.', ' · retri abbinati.'],
+  tuPeuxMaintenantAjouter: ['. Tu peux maintenant ajouter le verso de la page, ou lancer l’ajout.', '. You can now add the back of the page, or start the upload.', '. Du kannst jetzt die Rückseite der Seite hinzufügen oder den Upload starten.', '. Ahora puedes añadir el reverso de la página o iniciar la subida.', '. Ora puoi aggiungere il retro della pagina o avviare il caricamento.'],
+  chargementDuDetecteur: ['Chargement du détecteur…', 'Loading the detector…', 'Detektor wird geladen…', 'Cargando el detector…', 'Caricamento del rilevatore…'],
+  leModeleDeDetection: ['le modèle de détection ne s’est pas chargé, réessaie.', 'the detection model did not load, try again.', 'das Erkennungsmodell wurde nicht geladen, versuche es erneut.', 'el modelo de detección no se cargó, inténtalo de nuevo.', 'il modello di rilevamento non si è caricato, riprova.'],
+  echec: ['Échec : ', 'Failed: ', 'Fehlgeschlagen: ', 'Fallo: ', 'Errore: '],
+  erreur: ['erreur', 'error', 'Fehler', 'error', 'errore'],
+  aucuneCarteTrouveeSur: ['aucune carte trouvée sur la photo.', 'no card found in the photo.', 'keine Karte auf dem Foto gefunden.', 'no se encontró ninguna carta en la foto.', 'nessuna carta trovata nella foto.'],
+  decoupageDesCartes: ['Découpage des cartes…', 'Cutting out the cards…', 'Karten werden ausgeschnitten…', 'Recortando las cartas…', 'Ritaglio delle carte…'],
+  laDispositionDeLa: ['la disposition de la page n’a pas été reconnue : choisis-la dans le menu puis refais la page.', 'the page layout was not recognised: choose it in the menu and redo the page.', 'das Seitenlayout wurde nicht erkannt: Wähle es im Menü und wiederhole die Seite.', 'no se reconoció la disposición de la página: elígela en el menú y repite la página.', 'il layout della pagina non è stato riconosciuto: sceglilo nel menu e ripeti la pagina.'],
+  decoupageDesVersos: ['Découpage des versos…', 'Cutting out the backs…', 'Rückseiten werden ausgeschnitten…', 'Recortando los reversos…', 'Ritaglio dei retri…'],
+  detecteurIndisponible: ['détecteur indisponible', 'detector unavailable', 'Detektor nicht verfügbar', 'detector no disponible', 'rilevatore non disponibile'],
+  taSessionAExpire: ['Ta session a expiré : reconnecte-toi puis reviens ici (tes photos de cette page seront à rechoisir).', 'Your session has expired: sign in again and come back here (you will need to re-pick this page’s photos).', 'Deine Sitzung ist abgelaufen: Melde dich erneut an und komm hierher zurück (die Fotos dieser Seite musst du neu auswählen).', 'Tu sesión ha caducado: vuelve a iniciar sesión y regresa aquí (tendrás que volver a elegir las fotos de esta página).', 'La tua sessione è scaduta: accedi di nuovo e torna qui (dovrai riselezionare le foto di questa pagina).'],
+  envoiDeLaPhoto: ['envoi de la photo : ', 'photo upload: ', 'Foto-Upload: ', 'subida de la foto: ', 'caricamento della foto: '],
+  limiteDIdentificationsAtteinte: ['Limite d’identifications atteinte : les cartes suivantes sont enregistrées « À compléter ».', 'Identification limit reached: the following cards are saved as “To complete”.', 'Identifikationslimit erreicht: Die folgenden Karten werden als „Zu ergänzen“ gespeichert.', 'Límite de identificaciones alcanzado: las siguientes cartas se guardan como «Por completar».', 'Limite di identificazioni raggiunto: le carte seguenti vengono salvate come «Da completare».'],
+  ajoutee: ['Ajoutée', 'Added', 'Hinzugefügt', 'Añadida', 'Aggiunta'],
+  ajouteeACompleter: ['Ajoutée, à compléter', 'Added, to complete', 'Hinzugefügt, zu ergänzen', 'Añadida, por completar', 'Aggiunta, da completare'],
+  echec2: ['Échec', 'Failed', 'Fehlgeschlagen', 'Error', 'Non riuscito'],
+  enAttente: ['En attente', 'Waiting', 'Wartet', 'En espera', 'In attesa'],
+  detectionDesCoins: ['Détection des coins…', 'Detecting corners…', 'Ecken werden erkannt…', 'Detectando esquinas…', 'Rilevamento degli angoli…'],
+  envoiDesPhotos: ['Envoi des photos…', 'Uploading photos…', 'Fotos werden hochgeladen…', 'Enviando fotos…', 'Invio delle foto…'],
+  ajouteeACompleter2: ['Ajoutée — à compléter', 'Added — to complete', 'Hinzugefügt – zu ergänzen', 'Añadida — por completar', 'Aggiunta — da completare'],
+  unAjoutEstEn: ['Un ajout est en cours : quitter maintenant l’interrompt. Continuer ?', 'An upload is in progress: leaving now will interrupt it. Continue?', 'Ein Upload läuft: Wenn du jetzt gehst, wird er unterbrochen. Fortfahren?', 'Hay una subida en curso: salir ahora la interrumpe. ¿Continuar?', 'Un caricamento è in corso: uscire ora lo interrompe. Continuare?'],
+  ajouterUneSeuleCarte: ['← Ajouter une seule carte', '← Add a single card', '← Nur eine Karte hinzufügen', '← Añadir una sola carta', '← Aggiungi una sola carta'],
+  ajouterPlusieursCartes: ['Ajouter plusieurs cartes', 'Add several cards', 'Mehrere Karten hinzufügen', 'Añadir varias cartas', 'Aggiungi più carte'],
+  ajouteTesCartes: ['Ajoute tes cartes', 'Add your cards', 'Füge deine Karten hinzu', 'Añade tus cartas', 'Aggiungi le tue carte'],
+  parPhotosEnRafale: ['par photos, en rafale ou par page de classeur', 'by photos, in bursts or by binder page', 'per Foto, im Serienmodus oder pro Ordnerseite', 'por fotos, en ráfaga o por página de archivador', 'tramite foto, a raffica o per pagina di raccoglitore'],
+  verifieLaListePuis: [', vérifie la liste, puis lance l’ajout. Les photos sont envoyées en haute qualité et les cartes identifiées automatiquement. Tu pourras corriger chaque carte ensuite.', ', check the list, then start the upload. Photos are sent in high quality and the cards are identified automatically. You can correct each card afterwards.', ', prüfe die Liste und starte dann den Upload. Die Fotos werden in hoher Qualität gesendet und die Karten automatisch erkannt. Du kannst jede Karte danach korrigieren.', ', revisa la lista y lanza la subida. Las fotos se envían en alta calidad y las cartas se identifican automáticamente. Podrás corregir cada carta después.', ', controlla l’elenco, poi avvia il caricamento. Le foto vengono inviate in alta qualità e le carte identificate automaticamente. Potrai correggere ogni carta in seguito.'],
+  reprendreTonLot: ['Reprendre ton lot ?', 'Resume your batch?', 'Deinen Stapel fortsetzen?', '¿Retomar tu lote?', 'Riprendere il tuo lotto?'],
+  n1AjouteDesCartes: ['1 · Ajoute des cartes', '1 · Add cards', '1 · Karten hinzufügen', '1 · Añade cartas', '1 · Aggiungi carte'],
+  choisirDesPhotos: ['📷 Choisir des photos', '📷 Choose photos', '📷 Fotos auswählen', '📷 Elegir fotos', '📷 Scegli le foto'],
+  laCameraResteOuverte: ['La caméra reste ouverte : tu prends recto, verso, recto, verso…', 'The camera stays open: you shoot front, back, front, back…', 'Die Kamera bleibt offen: Du fotografierst Vorderseite, Rückseite, Vorderseite, Rückseite…', 'La cámara sigue abierta: haces anverso, reverso, anverso, reverso…', 'La fotocamera resta aperta: scatti fronte, retro, fronte, retro…'],
+  rangementDesPhotosChoisies: ['Rangement des photos choisies', 'How the chosen photos are arranged', 'Anordnung der gewählten Fotos', 'Orden de las fotos elegidas', 'Disposizione delle foto scelte'],
+  tousLesRectosPuis: ['Tous les rectos, puis tous les versos', 'All fronts, then all backs', 'Erst alle Vorderseiten, dann alle Rückseiten', 'Todos los anversos, luego todos los reversos', 'Prima tutti i fronti, poi tutti i retri'],
+  commentSontRangeesLes: ['Comment sont rangées les photos que tu vas choisir (la rafale s’organise toute seule).', 'How the photos you are about to choose are arranged (burst mode organises itself).', 'Wie die Fotos, die du auswählst, angeordnet sind (der Serienmodus ordnet sich selbst).', 'Cómo se ordenan las fotos que vas a elegir (la ráfaga se organiza sola).', 'Come sono disposte le foto che stai per scegliere (la raffica si organizza da sola).'],
+  pageDeClasseurPhoto: ['📖 Page de classeur : photo du recto', '📖 Binder page: photo of the front', '📖 Ordnerseite: Foto der Vorderseite', '📖 Página de archivador: foto del anverso', '📖 Pagina di raccoglitore: foto del fronte'],
+  versoDejaAjoute: ['Verso déjà ajouté', 'Back already added', 'Rückseite bereits hinzugefügt', 'Reverso ya añadido', 'Retro già aggiunto'],
+  photoDeLaMeme: ['Photo de la même page retournée', 'Photo of the same page turned over', 'Foto derselben Seite, umgedreht', 'Foto de la misma página dada la vuelta', 'Foto della stessa pagina rigirata'],
+  versoAjoute: ['Verso ajouté', 'Back added', 'Rückseite hinzugefügt', 'Reverso añadido', 'Retro aggiunto'],
+  ajouterLeVersoDe: ['Ajouter le verso de la page', 'Add the back of the page', 'Rückseite der Seite hinzufügen', 'Añadir el reverso de la página', 'Aggiungi il retro della pagina'],
+  dispositionDeLaPage: ['Disposition de la page', 'Page layout', 'Seitenlayout', 'Disposición de la página', 'Disposizione della pagina'],
+  photographieUnePageDe: ['Photographie une page de classeur : les cartes sont repérées et découpées toutes seules, la disposition (3 × 3, 3 × 4…) est devinée. Le verso se photographie ensuite, page retournée.', 'Photograph a binder page: the cards are detected and cut out automatically, the layout (3 × 3, 3 × 4…) is guessed. The back is photographed afterwards, with the page turned over.', 'Fotografiere eine Ordnerseite: Die Karten werden automatisch erkannt und ausgeschnitten, das Layout (3 × 3, 3 × 4…) wird erraten. Die Rückseite fotografierst du danach, bei umgedrehter Seite.', 'Fotografía una página de archivador: las cartas se detectan y recortan solas, la disposición (3 × 3, 3 × 4…) se adivina. El reverso se fotografía después, con la página dada la vuelta.', 'Fotografa una pagina di raccoglitore: le carte vengono rilevate e ritagliate da sole, il layout (3 × 3, 3 × 4…) viene indovinato. Il retro si fotografa dopo, con la pagina rigirata.'],
+  voirLesCartesReperees: ['Voir les cartes repérées sur la photo', 'See the cards detected in the photo', 'Auf dem Foto erkannte Karten ansehen', 'Ver las cartas detectadas en la foto', 'Vedi le carte rilevate nella foto'],
+  detectionVerso: ['Détection verso', 'Back detection', 'Rückseiten-Erkennung', 'Detección del reverso', 'Rilevamento del retro'],
+  detectionRecto: ['Détection recto', 'Front detection', 'Vorderseiten-Erkennung', 'Detección del anverso', 'Rilevamento del fronte'],
+  pourToutesLesCartes: ['Pour toutes les cartes de ce lot', 'For all cards in this batch', 'Für alle Karten dieses Stapels', 'Para todas las cartas de este lote', 'Per tutte le carte di questo lotto'],
+  typeDeCartes: ['Type de cartes', 'Card type', 'Kartentyp', 'Tipo de cartas', 'Tipo di carte'],
+  aVendreEchangerTu: ['À vendre / échanger (tu pourras mettre un prix carte par carte ensuite)', 'For sale / trade (you can set a price card by card afterwards)', 'Zu verkaufen / tauschen (den Preis kannst du danach Karte für Karte festlegen)', 'En venta / intercambio (podrás poner un precio carta por carta después)', 'In vendita / scambio (potrai impostare un prezzo carta per carta in seguito)'],
+  n2VerifieLaListe: ['2 · Vérifie la liste', '2 · Check the list', '2 · Liste prüfen', '2 · Revisa la lista', '2 · Controlla l’elenco'],
+  recadrerAutomatiquementLesPhotos: ['Recadrer automatiquement les photos de cartes seules (détection des coins)', 'Auto-crop single-card photos (corner detection)', 'Einzelkarten-Fotos automatisch zuschneiden (Eckenerkennung)', 'Recortar automáticamente las fotos de cartas sueltas (detección de esquinas)', 'Ritaglia automaticamente le foto di carte singole (rilevamento degli angoli)'],
+  identifierLesCartesAvec: ['Identifier les cartes avec l’IA (1 identification par carte)', 'Identify the cards with AI (1 identification per card)', 'Karten mit KI erkennen (1 Erkennung pro Karte)', 'Identificar las cartas con IA (1 identificación por carta)', 'Identifica le carte con l’IA (1 identificazione per carta)'],
+  carteRecto: ['Carte {v0}, recto', 'Card {v0}, front', 'Karte {v0}, Vorderseite', 'Carta {v0}, anverso', 'Carta {v0}, fronte'],
+  carteVerso: ['Carte {v0}, verso', 'Card {v0}, back', 'Karte {v0}, Rückseite', 'Carta {v0}, reverso', 'Carta {v0}, retro'],
+  pasDeVerso: ['Pas de verso', 'No back', 'Keine Rückseite', 'Sin reverso', 'Nessun retro'],
+  carte: ['Carte {v0}', 'Card {v0}', 'Karte {v0}', 'Carta {v0}', 'Carta {v0}'],
+  ignoree: ['Ignorée', 'Skipped', 'Übersprungen', 'Omitida', 'Ignorata'],
+  echec3: ['Échec : {v0}', 'Failed: {v0}', 'Fehlgeschlagen: {v0}', 'Fallo: {v0}', 'Errore: {v0}'],
+  reessayerCetteCarte: ['↻ Réessayer cette carte', '↻ Retry this card', '↻ Diese Karte erneut versuchen', '↻ Reintentar esta carta', '↻ Riprova questa carta'],
+  collectionDeLaCarte: ['Collection de la carte {v0}', 'Collection of card {v0}', 'Sammlung der Karte {v0}', 'Colección de la carta {v0}', 'Collezione della carta {v0}'],
+  leLot: ['« {v0} » (le lot)', '“{v0}” (the batch)', '„{v0}“ (der Stapel)', '«{v0}» (el lote)', '«{v0}» (il lotto)'],
+  aucuneLeLot: ['aucune (le lot)', 'none (the batch)', 'keine (der Stapel)', 'ninguna (el lote)', 'nessuna (il lotto)'],
+  aucuneCollection: ['Aucune collection', 'No collection', 'Keine Sammlung', 'Sin colección', 'Nessuna collezione'],
+  recadrageAVerifier: ['Recadrage à vérifier', 'Crop to check', 'Zuschnitt prüfen', 'Recorte por revisar', 'Ritaglio da verificare'],
+  reglerLesCoins: ['Régler les coins', 'Adjust the corners', 'Ecken anpassen', 'Ajustar las esquinas', 'Regola gli angoli'],
+  emplacementEstimePochetteVide: ['Emplacement estimé (pochette vide ?) : ajouter quand même', 'Estimated slot (empty sleeve?): add anyway', 'Geschätzter Platz (leere Hülle?): trotzdem hinzufügen', 'Hueco estimado (¿funda vacía?): añadir de todos modos', 'Posizione stimata (bustina vuota?): aggiungi comunque'],
+  inverserRectoEtVerso: ['Inverser recto et verso', 'Swap front and back', 'Vorder- und Rückseite tauschen', 'Intercambiar anverso y reverso', 'Inverti fronte e retro'],
+  retirerCetteCarte: ['Retirer cette carte', 'Remove this card', 'Diese Karte entfernen', 'Quitar esta carta', 'Rimuovi questa carta'],
+  carte2: ['Carte {v0} · {v1}', 'Card {v0} · {v1}', 'Karte {v0} · {v1}', 'Carta {v0} · {v1}', 'Carta {v0} · {v1}'],
+  verifierLesCartes: ['Vérifier les cartes', 'Check the cards', 'Karten prüfen', 'Revisar las cartas', 'Controlla le carte'],
+  voirMaGalerieEt: ['Voir ma galerie et compléter', 'View my gallery and complete', 'Meine Galerie ansehen und ergänzen', 'Ver mi galería y completar', 'Vedi la mia galleria e completa'],
+  voirMaGalerie: ['Voir ma galerie', 'View my gallery', 'Meine Galerie ansehen', 'Ver mi galería', 'Vedi la mia galleria'],
+  ajouterDAutresCartes: ['Ajouter d’autres cartes', 'Add more cards', 'Weitere Karten hinzufügen', 'Añadir más cartas', 'Aggiungi altre carte'],
+  avancementDeLAjout: ['Avancement de l’ajout', 'Upload progress', 'Fortschritt des Uploads', 'Progreso de la subida', 'Avanzamento del caricamento'],
+  arreter: ['Arrêter', 'Stop', 'Stopp', 'Detener', 'Ferma'],
+  aucuneCarteAAjouter: ['Aucune carte à ajouter', 'No cards to add', 'Keine Karten zum Hinzufügen', 'Ninguna carta para añadir', 'Nessuna carta da aggiungere'],
+})
+type TFn = ReturnType<typeof useT>
 
 type Photo = { file: File; url: string }
 type SrcRef = { full: HTMLCanvasElement; quad: Quad }
@@ -150,6 +259,7 @@ async function analyse(full: HTMLCanvasElement, rows: number, cols: number, labe
 }
 
 export default function AjoutLotPage({ params }: { params: Promise<{ userId: string }> }) {
+  const T = useT()
   const { userId } = use(params)
   const { uid: ownerId, resolved: ownerResolved } = useRouteUserId(userId) // identifiant réel (l'adresse peut contenir le pseudo lisible)
   const router = useRouter()
@@ -232,7 +342,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
     const room = Math.max(0, MAX_CARDS - entries.length)
     const keep = list.slice(0, room), drop = list.slice(room)
     drop.forEach(freePhotos)
-    if (drop.length) toast.error(`Maximum ${MAX_CARDS} cartes par ajout : ${drop.length} carte${drop.length > 1 ? 's' : ''} non ajoutée${drop.length > 1 ? 's' : ''}.`)
+    if (drop.length) toast.error(T('maxCards', { max: MAX_CARDS, n: drop.length }))
     if (keep.length) setEntries(es => [...es, ...keep])
     return keep
   }
@@ -283,7 +393,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
       const q = (side === 'recto' ? e.quadRecto : e.quadVerso) || { topLeft: { x: 0.12, y: 0.08 }, topRight: { x: 0.88, y: 0.08 }, bottomRight: { x: 0.88, y: 0.92 }, bottomLeft: { x: 0.12, y: 0.92 } }
       setEntries(es => es.map(x => x.id === id ? { ...x, src: { ...x.src, [side]: { full, quad: q } } } : x))
       setEditing({ id, side })
-    } catch { toast.error('Photo illisible : impossible d’ouvrir le réglage des coins.') }
+    } catch { toast.error(T('photoIllisibleImpossibleD')) }
   }
   const clearAll = () => {
     entries.forEach(e => { freePhotos(e); if (e.src) { if (e.src.recto) freeCanvas(e.src.recto.full); if (e.src.verso) freeCanvas(e.src.verso.full) } })
@@ -319,20 +429,20 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
     const weak = A.weak.filter(Boolean).length
     const [r, c] = A.grid
     const paired = !!B && A.lattice && B.lattice && r > 0 && A.quads.length === r * c && B.quads.length === r * c
-    return `${count} carte${count > 1 ? 's' : ''} trouvée${count > 1 ? 's' : ''}${r ? ` · disposition ${c} × ${r}${guessed ? ' (devinée, change-la dans le menu si besoin)' : ''}` : ' · disposition non reconnue'}`
-      + `${weak ? ` · ${weak} emplacement${weak > 1 ? 's' : ''} estimé${weak > 1 ? 's' : ''} (contour jaune), ignoré${weak > 1 ? 's' : ''} tant que tu ne les coches pas` : ''}`
-      + `${B && !paired ? ' · verso non apparié (toutes les cartes n’ont pas été repérées des deux côtés)' : ''}`
-      + (B && paired ? ' · versos associés.' : '. Tu peux maintenant ajouter le verso de la page, ou lancer l’ajout.')
+    return `${T('foundN', { n: count })}${r ? ` · ${T('layoutN', { c, r })}${guessed ? T('guessedHint') : ''}` : T('layoutUnknown')}`
+      + `${weak ? T('weakNote', { n: weak }) : ''}`
+      + `${B && !paired ? T('versoNonApparieToutes') : ''}`
+      + (B && paired ? T('versosAssocies') : T('tuPeuxMaintenantAjouter'))
   }
 
   const withBinderBusy = async (fn: () => Promise<void>) => {
     if (binderBusy || running) return
     setBinderBusy(true)
     try {
-      setBinderMsg('Chargement du détecteur…')
-      if (!(await waitForYOLO(30000))) throw new Error('le modèle de détection ne s’est pas chargé, réessaie.')
+      setBinderMsg(T('chargementDuDetecteur'))
+      if (!(await waitForYOLO(30000))) throw new Error(T('leModeleDeDetection'))
       await fn()
-    } catch (e: unknown) { setBinderMsg('Échec : ' + ((e as Error)?.message || 'erreur')) }
+    } catch (e: unknown) { setBinderMsg(T('echec') + ((e as Error)?.message || T('erreur'))) }
     finally { setBinderBusy(false) }
   }
   const selGrid = (sel: string): [number, number] => sel === 'auto' ? [0, 0] : (sel.split('x').map(Number) as [number, number])
@@ -344,9 +454,9 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
       const [rows, cols] = selGrid(gridSel)
       const full = await loadCanvas(f)
       const A = await analyse(full, rows, cols, 'Page', setBinderMsg)
-      if (!A.quads.length) { freeCanvas(full); throw new Error('aucune carte trouvée sur la photo.') }
+      if (!A.quads.length) { freeCanvas(full); throw new Error(T('aucuneCarteTrouveeSur')) }
       const b: Binder = { id: nextSession++, A, B: null }
-      setBinderMsg('Découpage des cartes…')
+      setBinderMsg(T('decoupageDesCartes'))
       const added = addEntries(await buildFromBinder(b, Math.max(0, MAX_CARDS - entries.length)))
       setBinder(b)
       setBinderMsg(describe(b, added.length, gridSel === 'auto'))
@@ -359,12 +469,12 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
     void withBinderBusy(async () => {
       const full = await loadCanvas(f)
       const [r, c] = binder.A.grid
-      if (!r) { freeCanvas(full); throw new Error('la disposition de la page n’a pas été reconnue : choisis-la dans le menu puis refais la page.') }
+      if (!r) { freeCanvas(full); throw new Error(T('laDispositionDeLa')) }
       const B = await analyse(full, r, c, 'Verso', setBinderMsg)
       const b: Binder = { ...binder, B }
       const paired = B.lattice && binder.A.lattice && binder.A.quads.length === r * c && B.quads.length === r * c
-      if (!paired) { freeCanvas(full); setBinderMsg(`Verso non apparié : ${B.quads.length} carte${B.quads.length > 1 ? 's' : ''} repérée${B.quads.length > 1 ? 's' : ''} sur ${r * c}. Vérifie que la photo montre bien la page retournée en entier.`); return }
-      setBinderMsg('Découpage des versos…')
+      if (!paired) { freeCanvas(full); setBinderMsg(T('backUnmatched', { n: B.quads.length, total: r * c })); return }
+      setBinderMsg(T('decoupageDesVersos'))
       const cut = new Map<number, Entry['verso'] | null>()
       for (const e of entries) if (e.session === b.id && e.slot !== undefined) {
         const q = B.quads[versoSlot(binder.A.grid, e.slot)]
@@ -394,7 +504,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
       mine.forEach(freePhotos)
       const b: Binder = { id: nextSession++, A, B }
       setEntries(es => es.filter(e => e.session !== binder.id))
-      setBinderMsg('Découpage des cartes…')
+      setBinderMsg(T('decoupageDesCartes'))
       const made = await buildFromBinder(b, MAX_CARDS)
       setEntries(es => [...es, ...made.slice(0, Math.max(0, MAX_CARDS - es.length))])
       setBinder(b)
@@ -416,7 +526,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
     ;(async () => {
       let r: CropRes | null = null, v: CropRes | null = null, failed = false
       try {
-        if (!(await waitForYOLO(30000))) throw new Error('détecteur indisponible')
+        if (!(await waitForYOLO(30000))) throw new Error(T('detecteurIndisponible'))
         r = await autoCrop(next.recto.file)
         if (next.verso) v = await autoCrop(next.verso.file)
       } catch { failed = true }
@@ -491,7 +601,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
   const run = async (only?: number) => {
     if (running || !pendingN) return
     const { data: { session } } = await supabase.auth.getSession()
-    if (!session || session.user.id !== (await resolveRouteUserId(userId))) { toast.error('Ta session a expiré : reconnecte-toi puis reviens ici (tes photos de cette page seront à rechoisir).'); router.replace('/connexion'); return }
+    if (!session || session.user.id !== (await resolveRouteUserId(userId))) { toast.error(T('taSessionAExpire')); router.replace('/connexion'); return }
     cancelRef.current = false; setRunning(true)
     const uid = session.user.id // identifiant réel (l'adresse peut contenir le pseudo)
     const auth = { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }
@@ -521,7 +631,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
         const up = async (blob: Blob, name: string) => {
           const path = `cartes/${uid}/${ts}_${name}.jpg`
           const { error } = await supabase.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '31536000' })
-          if (error) throw new Error('envoi de la photo : ' + error.message)
+          if (error) throw new Error(T('envoiDeLaPhoto') + error.message)
           uploaded.push(path)
           return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
         }
@@ -549,7 +659,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
           const resp = await fetch('/api/scan-card', { method: 'POST', headers: auth, body: JSON.stringify(body) })
           const d = await resp.json().catch(() => ({}))
           if (resp.ok && !d.error) card = d
-          else if (resp.status === 429) { aiOn = false; aiNote = d.error || 'Limite d’identifications atteinte : les cartes suivantes sont enregistrées « À compléter ».' }
+          else if (resp.status === 429) { aiOn = false; aiNote = d.error || T('limiteDIdentificationsAtteinte') }
         }
 
         const nom = (card?.nom || '').trim()
@@ -607,95 +717,95 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
   const badge = (s?: Status) => {
     if (!s || s === 'wait') return null
     if (s === 'detect' || s === 'upload' || s === 'scan') return <span className="da-lot-badge run" role="img" aria-label="En cours" />
-    if (s === 'done') return <span className="da-lot-badge ok selection-check-pop" role="img" aria-label="Ajoutée">✓</span>
-    if (s === 'todo') return <span className="da-lot-badge todo selection-check-pop" role="img" aria-label="Ajoutée, à compléter">!</span>
-    return <span className="da-lot-badge err" role="img" aria-label="Échec">✕</span>
+    if (s === 'done') return <span className="da-lot-badge ok selection-check-pop" role="img" aria-label={T('ajoutee')}>✓</span>
+    if (s === 'todo') return <span className="da-lot-badge todo selection-check-pop" role="img" aria-label={T('ajouteeACompleter')}>!</span>
+    return <span className="da-lot-badge err" role="img" aria-label={T('echec2')}>✕</span>
   }
-  const label: Record<Status, string> = { wait: 'En attente', detect: 'Détection des coins…', upload: 'Envoi des photos…', scan: 'Identification…', done: 'Ajoutée', todo: 'Ajoutée — à compléter', error: 'Échec' }
+  const label: Record<Status, string> = { wait: T('enAttente'), detect: T('detectionDesCoins'), upload: T('envoiDesPhotos'), scan: 'Identification…', done: T('ajoutee'), todo: T('ajouteeACompleter2'), error: T('echec2') }
   const idle = !running && !binderBusy
   const lastBinderEntries = binder ? entries.filter(e => e.session === binder.id) : []
   const canVerso = !!binder && !binder.B && lastBinderEntries.length > 0 && idle && !lastBinderEntries.some(e => isOver(status[e.id]?.s))
 
   return (
     <div style={{ maxWidth: 820, margin: '0 auto', padding: '24px 16px 120px' }}>
-      <Link href={`/galerie/${userId}/ajouter`} style={{ fontSize: 13, textDecoration: 'underline' }} onClick={e => { if (running && !window.confirm('Un ajout est en cours : quitter maintenant l’interrompt. Continuer ?')) e.preventDefault() }}>← Ajouter une seule carte</Link>
-      <h1 style={{ margin: '10px 0 4px' }}>Ajouter plusieurs cartes</h1>
-      <p style={{ color: 'var(--text2, #666)', margin: '0 0 18px' }}>Ajoute tes cartes <b>par photos, en rafale ou par page de classeur</b>, vérifie la liste, puis lance l’ajout. Les photos sont envoyées en haute qualité et les cartes identifiées automatiquement. Tu pourras corriger chaque carte ensuite.</p>
+      <Link href={`/galerie/${userId}/ajouter`} style={{ fontSize: 13, textDecoration: 'underline' }} onClick={e => { if (running && !window.confirm(T('unAjoutEstEn'))) e.preventDefault() }}>{T('ajouterUneSeuleCarte')}</Link>
+      <h1 style={{ margin: '10px 0 4px' }}>{T('ajouterPlusieursCartes')}</h1>
+      <p style={{ color: 'var(--text2, #666)', margin: '0 0 18px' }}>{T('ajouteTesCartes')} <b>{T('parPhotosEnRafale')}</b>{T('verifieLaListePuis')}</p>
 
       {draftInfo && entries.length === 0 && (
         <div role="status" style={{ border: '3px solid #e0a526', padding: '12px 14px', margin: '0 0 16px', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 100%', minWidth: 0 }}>
-            <b>Reprendre ton lot ?</b>
-            <div style={{ fontSize: 13, color: 'var(--text2, #666)' }}>{draftInfo.done > 0 ? `${draftInfo.done} carte${draftInfo.done > 1 ? 's' : ''} sur ${draftInfo.total} déjà ajoutée${draftInfo.done > 1 ? 's' : ''}, ` : ''}{draftInfo.n} pas encore ajoutée{draftInfo.n > 1 ? 's' : ''} (photos gardées sur cet appareil).</div>
+            <b>{T('reprendreTonLot')}</b>
+            <div style={{ fontSize: 13, color: 'var(--text2, #666)' }}>{draftInfo.done > 0 ? T('draftDone', { done: draftInfo.done, total: draftInfo.total }) : ''}{T('draftLeft', { n: draftInfo.n })}</div>
           </div>
           <button type="button" className="da-confirm-btn primary" onClick={resumeDraft}>Reprendre</button>
           <button type="button" className="da-confirm-btn" onClick={dropDraft}>Effacer</button>
         </div>
       )}
 
-      <div className="da-lot-label">1 · Ajoute des cartes</div>
+      <div className="da-lot-label">{T('n1AjouteDesCartes')}</div>
       <input ref={inputRef} type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={e => { onPick(e.target.files); e.target.value = '' }} />
       <input ref={binderRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { onBinderRecto(e.target.files); e.target.value = '' }} />
       <input ref={versoRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { onBinderVerso(e.target.files); e.target.value = '' }} />
 
       <div className="da-lot-box">
-        <button type="button" className="da-confirm-btn primary" onClick={() => inputRef.current?.click()} disabled={running}>📷 Choisir des photos</button>
-        <button type="button" className="da-confirm-btn" onClick={() => setBurst(true)} disabled={running} title="La caméra reste ouverte : tu prends recto, verso, recto, verso…">🎞️ Mode rafale</button>
+        <button type="button" className="da-confirm-btn primary" onClick={() => inputRef.current?.click()} disabled={running}>{T('choisirDesPhotos')}</button>
+        <button type="button" className="da-confirm-btn" onClick={() => setBurst(true)} disabled={running} title={T('laCameraResteOuverte')}>🎞️ Mode rafale</button>
         <div style={{ flex: '1 1 100%' }}>
-          <div className="da-lot-modes" role="radiogroup" aria-label="Rangement des photos choisies">
-            {([['alt', 'Recto, verso, recto, verso…'], ['split', 'Tous les rectos, puis tous les versos'], ['single', 'Recto seulement']] as const).map(([m, l]) => (
+          <div className="da-lot-modes" role="radiogroup" aria-label={T('rangementDesPhotosChoisies')}>
+            {([['alt', T('modeAlt')], ['split', T('tousLesRectosPuis')], ['single', T('modeSingle')]] as const).map(([m, l]) => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)} disabled={running}>{l}</button>
             ))}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text2, #666)', marginTop: 4 }}>Comment sont rangées les photos que tu vas choisir (la rafale s’organise toute seule).</div>
+          <div style={{ fontSize: 12, color: 'var(--text2, #666)', marginTop: 4 }}>{T('commentSontRangeesLes')}</div>
         </div>
       </div>
 
       <div className="da-lot-box" style={{ marginTop: 10 }}>
-        <button type="button" className="da-confirm-btn" onClick={() => binderRef.current?.click()} disabled={running || binderBusy}>📖 Page de classeur : photo du recto</button>
-        {binder && <button type="button" className="da-confirm-btn" onClick={() => versoRef.current?.click()} disabled={!canVerso} title={binder.B ? 'Verso déjà ajouté' : 'Photo de la même page retournée'}>↩︎ {binder.B ? 'Verso ajouté' : 'Ajouter le verso de la page'}</button>}
+        <button type="button" className="da-confirm-btn" onClick={() => binderRef.current?.click()} disabled={running || binderBusy}>{T('pageDeClasseurPhoto')}</button>
+        {binder && <button type="button" className="da-confirm-btn" onClick={() => versoRef.current?.click()} disabled={!canVerso} title={binder.B ? T('versoDejaAjoute') : T('photoDeLaMeme')}>↩︎ {binder.B ? T('versoAjoute') : T('ajouterLeVersoDe')}</button>}
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>Disposition
-          <select aria-label="Disposition de la page" value={gridSel} onChange={e => changeGrid(e.target.value)} disabled={running || binderBusy} style={{ padding: '8px 10px' }}>
+          <select aria-label={T('dispositionDeLaPage')} value={gridSel} onChange={e => changeGrid(e.target.value)} disabled={running || binderBusy} style={{ padding: '8px 10px' }}>
             <option value="auto">Automatique</option>
             {GRIDS.map(g => <option key={g} value={g}>{g.split('x').reverse().join(' × ')}</option>)}
           </select>
         </label>
-        <span style={{ fontSize: 13, color: 'var(--text2, #666)', flex: '1 1 100%' }}>{binderMsg || 'Photographie une page de classeur : les cartes sont repérées et découpées toutes seules, la disposition (3 × 3, 3 × 4…) est devinée. Le verso se photographie ensuite, page retournée.'}</span>
+        <span style={{ fontSize: 13, color: 'var(--text2, #666)', flex: '1 1 100%' }}>{binderMsg || T('photographieUnePageDe')}</span>
       </div>
       {binder && (
         <details style={{ margin: '10px 0' }}>
-          <summary style={{ cursor: 'pointer', fontSize: 13 }} className="da-lot-link">Voir les cartes repérées sur la photo</summary>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>{[binder.A.overlay, ...(binder.B ? [binder.B.overlay] : [])].map((u, i) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={i} src={u} alt={i ? 'Détection verso' : 'Détection recto'} style={{ maxWidth: 320, width: '100%', border: '1px solid #3a4a8a' }} />)}</div>
+          <summary style={{ cursor: 'pointer', fontSize: 13 }} className="da-lot-link">{T('voirLesCartesReperees')}</summary>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>{[binder.A.overlay, ...(binder.B ? [binder.B.overlay] : [])].map((u, i) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={i} src={u} alt={i ? T('detectionVerso') : T('detectionRecto')} style={{ maxWidth: 320, width: '100%', border: '1px solid #3a4a8a' }} />)}</div>
         </details>
       )}
 
-      <div className="da-lot-label" style={{ marginTop: 18 }}>Pour toutes les cartes de ce lot</div>
+      <div className="da-lot-label" style={{ marginTop: 18 }}>{T('pourToutesLesCartes')}</div>
       <div className="da-lot-box" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10, pointerEvents: running ? 'none' : undefined, opacity: running ? 0.6 : 1 }}>
         <div>
           <div style={{ fontSize: 13, marginBottom: 4 }}>Collection</div>
           <CollectionTagSelect userId={ownerId} value={collectionTag} onChange={setCollectionTag} />
         </div>
         <div>
-          <div style={{ fontSize: 13, marginBottom: 4 }}>Type de cartes</div>
+          <div style={{ fontSize: 13, marginBottom: 4 }}>{T('typeDeCartes')}</div>
           <select value={lotJeu} onChange={e => setLotJeu(e.target.value)} disabled={running}>
             <option value="">🏀 Sport</option>
             {TCG_GAMES.map(g => <option key={g.id} value={g.id}>{g.emoji} {g.label}</option>)}
           </select>
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
-          <input type="checkbox" checked={forSale} onChange={e => setForSale(e.target.checked)} disabled={running} /> À vendre / échanger (tu pourras mettre un prix carte par carte ensuite)
+          <input type="checkbox" checked={forSale} onChange={e => setForSale(e.target.checked)} disabled={running} /> {T('aVendreEchangerTu')}
         </label>
       </div>
 
       {entries.length > 0 && (
         <>
-          <div className="da-lot-label" style={{ marginTop: 18 }}>2 · Vérifie la liste</div>
+          <div className="da-lot-label" style={{ marginTop: 18 }}>{T('n2VerifieLaListe')}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
-            <span style={{ fontSize: 13, color: 'var(--text2, #666)' }}>{entries.length} carte{entries.length > 1 ? 's' : ''} (max {MAX_CARDS}){skippedN ? ` · ${skippedN} ignorée${skippedN > 1 ? 's' : ''}` : ''}</span>
+            <span style={{ fontSize: 13, color: 'var(--text2, #666)' }}>{T('entriesN', { n: entries.length, max: MAX_CARDS })}{skippedN ? ` · ${T('skippedN', { n: skippedN })}` : ''}</span>
             {idle && <button type="button" className="da-lot-link" onClick={clearAll}>Tout effacer</button>}
           </div>
-          <label className="da-lot-ai" style={{ marginTop: 0 }}><input type="checkbox" checked={autoCorners} onChange={e => setAutoCorners(e.target.checked)} disabled={running} /> Recadrer automatiquement les photos de cartes seules (détection des coins)</label>
-          <label className="da-lot-ai"><input type="checkbox" checked={useAI} onChange={e => setUseAI(e.target.checked)} disabled={running} /> Identifier les cartes avec l’IA (1 identification par carte)</label>
+          <label className="da-lot-ai" style={{ marginTop: 0 }}><input type="checkbox" checked={autoCorners} onChange={e => setAutoCorners(e.target.checked)} disabled={running} /> {T('recadrerAutomatiquementLesPhotos')}</label>
+          <label className="da-lot-ai"><input type="checkbox" checked={useAI} onChange={e => setUseAI(e.target.checked)} disabled={running} /> {T('identifierLesCartesAvec')}</label>
         </>
       )}
 
@@ -707,33 +817,33 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
             <div key={e.id} className={'da-lot-row' + (st?.s === 'error' ? ' err' : '') + (e.skip ? ' skip' : '')}>
               <div className="da-lot-num">{i + 1}</div>
               <div className="da-lot-photos">
-                <figure><img src={e.recto.url} loading="lazy" decoding="async" alt={`Carte ${i + 1}, recto`} className={st && (st.s === 'upload' || st.s === 'scan' || st.s === 'detect') ? 'busy' : undefined} />{badge(st?.s)}<figcaption>Recto{(e.src?.recto || e.rawRecto) && idle && !over && <> · <button type="button" className="da-lot-link" onClick={() => openEditor(e.id, 'recto')}>coins</button></>}</figcaption></figure>
-                {e.verso ? <figure><img src={e.verso.url} loading="lazy" decoding="async" alt={`Carte ${i + 1}, verso`} /><figcaption>Verso{(e.src?.verso || e.rawVerso) && idle && !over && <> · <button type="button" className="da-lot-link" onClick={() => openEditor(e.id, 'verso')}>coins</button></>}</figcaption></figure> : <figure className="empty"><div>Pas de verso</div></figure>}
+                <figure><img src={e.recto.url} loading="lazy" decoding="async" alt={T('carteRecto', { v0: i + 1 })} className={st && (st.s === 'upload' || st.s === 'scan' || st.s === 'detect') ? 'busy' : undefined} />{badge(st?.s)}<figcaption>{T('recto')}{(e.src?.recto || e.rawRecto) && idle && !over && <> · <button type="button" className="da-lot-link" onClick={() => openEditor(e.id, 'recto')}>{T('corners')}</button></>}</figcaption></figure>
+                {e.verso ? <figure><img src={e.verso.url} loading="lazy" decoding="async" alt={T('carteVerso', { v0: i + 1 })} /><figcaption>{T('verso')}{(e.src?.verso || e.rawVerso) && idle && !over && <> · <button type="button" className="da-lot-link" onClick={() => openEditor(e.id, 'verso')}>{T('corners')}</button></>}</figcaption></figure> : <figure className="empty"><div>{T('pasDeVerso')}</div></figure>}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: 14 }}>{st?.nom || `Carte ${i + 1}`}</div>
-                <div style={{ fontSize: 13, color: st?.s === 'error' ? '#ff8a8a' : st?.s === 'done' ? '#3ddc97' : 'var(--text2, #666)' }}>{e.skip && !st ? 'Ignorée' : st ? (st.s === 'error' ? `Échec : ${st.msg}` : label[st.s]) : label.wait}</div>
-                {st?.s === 'error' && idle && <button type="button" className="da-confirm-btn primary" style={{ marginTop: 6, padding: '6px 12px', fontSize: 13 }} onClick={() => run(e.id)}>↻ Réessayer cette carte</button>}
+                <div style={{ fontWeight: 700, fontSize: 14 }}>{st?.nom || T('carte', { v0: i + 1 })}</div>
+                <div style={{ fontSize: 13, color: st?.s === 'error' ? '#ff8a8a' : st?.s === 'done' ? '#3ddc97' : 'var(--text2, #666)' }}>{e.skip && !st ? T('ignoree') : st ? (st.s === 'error' ? T('echec3', { v0: st.msg }) : label[st.s]) : label.wait}</div>
+                {st?.s === 'error' && idle && <button type="button" className="da-confirm-btn primary" style={{ marginTop: 6, padding: '6px 12px', fontSize: 13 }} onClick={() => run(e.id)}>{T('reessayerCetteCarte')}</button>}
                 {idle && !over && (
-                  <select aria-label={`Collection de la carte ${i + 1}`} value={cardTag[e.id] || ''} onChange={ev => setCardTag(m => ({ ...m, [e.id]: ev.target.value }))} style={{ marginTop: 6, padding: '6px 8px', fontSize: 12, maxWidth: '100%' }}>
-                    <option value="">Collection : {collectionTag ? `« ${collectionTag} » (le lot)` : 'aucune (le lot)'}</option>
-                    <option value={NONE}>Aucune collection</option>
+                  <select aria-label={T('collectionDeLaCarte', { v0: i + 1 })} value={cardTag[e.id] || ''} onChange={ev => setCardTag(m => ({ ...m, [e.id]: ev.target.value }))} style={{ marginTop: 6, padding: '6px 8px', fontSize: 12, maxWidth: '100%' }}>
+                    <option value="">{T('collectionLbl')} {collectionTag ? T('leLot', { v0: collectionTag }) : T('aucuneLeLot')}</option>
+                    <option value={NONE}>{T('aucuneCollection')}</option>
                     {tagOptions.map(t => <option key={t} value={t}>{t}</option>)}
                   </select>
                 )}
                 {e.det === 'pending' && !over && <div style={{ fontSize: 12, color: 'var(--text2, #666)', marginTop: 4 }}>Recadrage en cours…</div>}
                 {(e.check?.recto || e.check?.verso) && !over && (
                   <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ background: '#c98a12', color: '#fff', fontSize: 11, fontWeight: 800, padding: '3px 8px', letterSpacing: '.04em', textTransform: 'uppercase' }}>Recadrage à vérifier</span>
-                    {idle && <button type="button" className="da-confirm-btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => openEditor(e.id, e.check?.recto ? 'recto' : 'verso')}>Régler les coins</button>}
+                    <span style={{ background: '#c98a12', color: '#fff', fontSize: 11, fontWeight: 800, padding: '3px 8px', letterSpacing: '.04em', textTransform: 'uppercase' }}>{T('recadrageAVerifier')}</span>
+                    {idle && <button type="button" className="da-confirm-btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => openEditor(e.id, e.check?.recto ? 'recto' : 'verso')}>{T('reglerLesCoins')}</button>}
                   </div>
                 )}
-                {e.weak && !over && <label className="da-lot-warn"><input type="checkbox" checked={!e.skip} onChange={() => toggleSkip(e.id)} disabled={running} /> Emplacement estimé (pochette vide ?) : ajouter quand même</label>}
+                {e.weak && !over && <label className="da-lot-warn"><input type="checkbox" checked={!e.skip} onChange={() => toggleSkip(e.id)} disabled={running} /> {T('emplacementEstimePochetteVide')}</label>}
               </div>
               {idle && !over && (
                 <div className="da-lot-actions">
-                  {e.verso && <button type="button" onClick={() => swap(e.id)} title="Inverser recto et verso" aria-label="Inverser recto et verso">⇄</button>}
-                  <button type="button" onClick={() => removeEntry(e.id)} title="Retirer cette carte" aria-label="Retirer cette carte">✕</button>
+                  {e.verso && <button type="button" onClick={() => swap(e.id)} title={T('inverserRectoEtVerso')} aria-label={T('inverserRectoEtVerso')}>⇄</button>}
+                  <button type="button" onClick={() => removeEntry(e.id)} title={T('retirerCetteCarte')} aria-label={T('retirerCetteCarte')}>✕</button>
                 </div>
               )}
             </div>
@@ -743,28 +853,28 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
 
       {reviewOpen && <LotReview userId={ownerId} count={doneN} onClose={() => setReviewOpen(false)} />}
       {burst && <BurstCamera maxCards={Math.max(1, MAX_CARDS - entries.length)} onDone={onBurstDone} onClose={() => setBurst(false)} />}
-      {editing && (() => { const ref = entries.find(x => x.id === editing.id)?.src?.[editing.side]; return ref ? <CornerEditor full={ref.full} quad={ref.quad} label={`Carte ${entries.findIndex(x => x.id === editing.id) + 1} · ${editing.side}`} onSave={saveCorners} onCancel={() => setEditing(null)} /> : null })()}
+      {editing && (() => { const ref = entries.find(x => x.id === editing.id)?.src?.[editing.side]; return ref ? <CornerEditor full={ref.full} quad={ref.quad} label={T('carte2', { v0: entries.findIndex(x => x.id === editing.id) + 1, v1: editing.side })} onSave={saveCorners} onCancel={() => setEditing(null)} /> : null })()}
 
       {entries.length > 0 && (
         <div className="da-sticky-actions" style={{ bottom: isAppUI ? NAV_TOTAL_HEIGHT_CSS : 0 }}>
           {!running && pendingN === 0 && doneN > 0 ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <b style={{ flex: 1, minWidth: 180 }}>{doneN} carte{doneN > 1 ? 's' : ''} ajoutée{doneN > 1 ? 's' : ''}{todoN ? ` · dont ${todoN} à compléter` : ''}{skippedN ? ` · ${skippedN} ignorée${skippedN > 1 ? 's' : ''}` : ''}</b>
-              <button type="button" className="da-confirm-btn primary" onClick={() => setReviewOpen(true)}>Vérifier les cartes</button>
-              <Link href={`/galerie/${userId}`} className="da-confirm-btn" style={{ textDecoration: 'none' }}>{todoN ? 'Voir ma galerie et compléter' : 'Voir ma galerie'}</Link>
-              <button type="button" className="da-confirm-btn" onClick={clearAll}>Ajouter d’autres cartes</button>
+              <b style={{ flex: 1, minWidth: 180 }}>{T('addedN', { n: doneN })}{todoN ? ` · ${T('ofWhichTodo', { n: todoN })}` : ''}{skippedN ? ` · ${T('skippedN', { n: skippedN })}` : ''}</b>
+              <button type="button" className="da-confirm-btn primary" onClick={() => setReviewOpen(true)}>{T('verifierLesCartes')}</button>
+              <Link href={`/galerie/${userId}`} className="da-confirm-btn" style={{ textDecoration: 'none' }}>{todoN ? T('voirMaGalerieEt') : T('voirMaGalerie')}</Link>
+              <button type="button" className="da-confirm-btn" onClick={clearAll}>{T('ajouterDAutresCartes')}</button>
             </div>
           ) : (
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-              {running && <div className="da-lot-progress" role="progressbar" aria-valuemin={0} aria-valuemax={included.length} aria-valuenow={doneN + errN} aria-label="Avancement de l’ajout"><i style={{ width: `${Math.round(((doneN + errN) / Math.max(1, included.length)) * 100)}%` }} /></div>}
-              {!running && doneN > 0 && <span style={{ fontSize: 13, flex: '1 1 100%' }}>{doneN} ajoutée{doneN > 1 ? 's' : ''}{errN ? ` · ${errN} en échec` : ''} · {pendingN} restante{pendingN > 1 ? 's' : ''}</span>}
-              {running && <button type="button" className="da-confirm-btn" onClick={() => { cancelRef.current = true }}>Arrêter</button>}
+              {running && <div className="da-lot-progress" role="progressbar" aria-valuemin={0} aria-valuemax={included.length} aria-valuenow={doneN + errN} aria-label={T('avancementDeLAjout')}><i style={{ width: `${Math.round(((doneN + errN) / Math.max(1, included.length)) * 100)}%` }} /></div>}
+              {!running && doneN > 0 && <span style={{ fontSize: 13, flex: '1 1 100%' }}>{T('addedShort', { n: doneN })}{errN ? ` · ${T('failedN', { n: errN })}` : ''} · {T('remainingN', { n: pendingN })}</span>}
+              {running && <button type="button" className="da-confirm-btn" onClick={() => { cancelRef.current = true }}>{T('arreter')}</button>}
               <button type="button" className="btn-main btn-primary" style={{ flex: 1 }} disabled={running || pendingN === 0} onClick={() => run()}>
-                {running ? `Ajout en cours… ${doneN + errN} / ${included.length}`
-                  : pendingN === 0 ? 'Aucune carte à ajouter'
-                  : errN > 0 ? `Réessayer ${errN} échec${errN > 1 ? 's' : ''}${pendingN > errN ? ` et continuer (${pendingN} restantes)` : ''}`
-                  : doneN > 0 ? `Reprendre (${pendingN} restante${pendingN > 1 ? 's' : ''})`
-                  : `Ajouter ${pendingN} carte${pendingN > 1 ? 's' : ''}`}
+                {running ? T('running', { a: doneN + errN, b: included.length })
+                  : pendingN === 0 ? T('aucuneCarteAAjouter')
+                  : errN > 0 ? (pendingN > errN ? T('retryAnd', { n: errN, p: pendingN }) : T('retryErr', { n: errN }))
+                  : doneN > 0 ? T('resume', { n: pendingN })
+                  : T(pendingN > 1 ? 'addManyBtn' : 'addOneBtn', { n: pendingN })}
               </button>
             </div>
           )}

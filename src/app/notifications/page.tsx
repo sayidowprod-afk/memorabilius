@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { withTimeout } from '@/lib/withTimeout'
+import { setAppBadge } from '@/lib/appBadge'
 import { useLang, localeFor } from '@/lib/LangContext'
 import { useTheme } from '@/lib/ThemeContext'
 import SkeletonBlock from '@/components/SkeletonBlock'
@@ -39,6 +40,7 @@ export default function Notifications() {
           setNotifs(n || [])
           // Tout marquer comme lu
           await supabase.from('notifications').update({ lu: true }).eq('user_id', data.user.id).eq('lu', false)
+          setAppBadge(0)
         })(), 8000, undefined)
       } finally {
         setLoading(false)

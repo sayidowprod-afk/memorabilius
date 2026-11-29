@@ -4,6 +4,18 @@ import { supabase } from '@/lib/supabase'
 import { toViewerCard, type CardRow } from '@/lib/viewerCard'
 import type { ViewerCardData } from '@/components/Viewer3D'
 import { matchesEntryExact } from '@/lib/setMatcher'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  paralleles: ['Parallèles…', 'Parallels…', 'Parallels…', 'Paralelas…', 'Parallele…'],
+  paralleles2: ['Parallèles', 'Parallels', 'Parallels', 'Paralelas', 'Parallele'],
+  tuLAsOuvrir: [' · tu l’as : ouvrir en 3D', ' · you own it: open in 3D', ' · du hast sie: in 3D öffnen', ' · la tienes: abrir en 3D', ' · ce l’hai: apri in 3D'],
+  ilTeManqueVoir: [' · il te manque : voir la carte de ce membre en 3D', ' · you’re missing it: see this member’s card in 3D', ' · sie fehlt dir: die Karte dieses Mitglieds in 3D ansehen', ' · te falta: ver la carta de este miembro en 3D', ' · ti manca: vedi la carta di questo membro in 3D'],
+  ilTeManque: [' · il te manque', ' · you’re missing it', ' · sie fehlt dir', ' · te falta', ' · ti manca'],
+  ajouterAMaWishlist: ['Ajouter à ma wishlist', 'Add to my wishlist', 'Zu meiner Wunschliste hinzufügen', 'Añadir a mi wishlist', 'Aggiungi alla mia wishlist'],
+  enCouleurTesCartes: ['En couleur : tes cartes. Grisées : la carte d’un autre membre (un clic l’ouvre en 3D). ☆ : ajouter à ta wishlist.', 'In colour: your cards. Greyed out: another member’s card (a click opens it in 3D). ☆: add to your wishlist.', 'Farbig: deine Karten. Ausgegraut: die Karte eines anderen Mitglieds (ein Klick öffnet sie in 3D). ☆: zu deiner Wunschliste hinzufügen.', 'En color: tus cartas. En gris: la carta de otro miembro (un clic la abre en 3D). ☆: añadir a tu wishlist.', 'A colori: le tue carte. In grigio: la carta di un altro membro (un clic la apre in 3D). ☆: aggiungi alla tua wishlist.'],
+})
+type TFn = ReturnType<typeof useT>
 
 // 852 · « Parallèles » dans la fiche du viewer 3D : toutes les déclinaisons de la carte dans son set (Silver, Gold, Red…).
 // Celles que j'ai : MA photo + ✓. Celles qui me manquent : la photo de la communauté (comme dans les setlists), grisée. Et la progression « Rainbow ».
@@ -53,6 +65,7 @@ const COLORS: [RegExp, string][] = [[/silver/i, '#cfd3e6'], [/gold/i, '#e0a526']
 const colorOf = (v: string | null) => (v ? COLORS.find(([re]) => re.test(v))?.[1] : '#aab3d1') || '#7f8aa8'
 
 export default function ParallelsPanel({ card, currentUserId, metaColor, textColor, borderColor, onOpen }: { card: CardLike; currentUserId?: string; metaColor: string; textColor: string; borderColor: string; onOpen?: (card: ViewerCardData, ownerId: string, mine: boolean) => void }) {
+  const T = useT()
   const [sets, setSets] = useState<SetRow[]>([])
   const [setId, setSetId] = useState<number | null>(null)
   const [entries, setEntries] = useState<Entry[]>([])
@@ -179,13 +192,13 @@ export default function ParallelsPanel({ card, currentUserId, metaColor, textCol
   }, [open, set, rows, card.n])
 
   if (state === 'none' || (state === 'ok' && rows.length < 2)) return null   // pas de parallèles connues : on n'affiche rien
-  if (state === 'loading') return <div style={{ marginTop: 10, fontSize: 11, color: metaColor }}>Parallèles…</div>
+  if (state === 'loading') return <div style={{ marginTop: 10, fontSize: 11, color: metaColor }}>{T('paralleles')}</div>
 
   return (
     <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid ' + borderColor }}>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
         style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 0, padding: 0, marginBottom: open ? 6 : 0, cursor: 'pointer', color: textColor, textAlign: 'left' }}>
-        <span style={{ fontSize: 10, fontWeight: 900, letterSpacing: '.1em', textTransform: 'uppercase', color: metaColor }}>Parallèles</span>
+        <span style={{ fontSize: 10, fontWeight: 900, letterSpacing: '.1em', textTransform: 'uppercase', color: metaColor }}>{T('paralleles2')}</span>
         <div style={{ flex: 1, height: 6, background: 'rgba(128,128,128,.25)' }}><div style={{ width: (owned / rows.length * 100) + '%', height: '100%', background: '#1e9e57' }} /></div>
         <b style={{ fontSize: 11, color: textColor }}>{owned} / {rows.length}</b>
         <span aria-hidden="true" style={{ fontSize: 10, color: metaColor, transition: 'transform .2s', transform: open ? 'rotate(180deg)' : 'none' }}>▼</span>
@@ -213,7 +226,7 @@ export default function ParallelsPanel({ card, currentUserId, metaColor, textCol
           const clickable = !!own || !!com
           const col = colorOf(e.variation)
           return (
-            <button key={e.id} type="button" onClick={openIt} title={(e.variation || 'Base') + (own ? ' · tu l’as : ouvrir en 3D' : com ? ' · il te manque : voir la carte de ce membre en 3D' : ' · il te manque')}
+            <button key={e.id} type="button" onClick={openIt} title={(e.variation || 'Base') + (own ? T('tuLAsOuvrir') : com ? T('ilTeManqueVoir') : T('ilTeManque'))}
               style={{ background: 'none', border: 0, padding: 0, cursor: clickable ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, color: textColor }}>
               <div style={{ width: '100%', aspectRatio: '5 / 7', position: 'relative', border: '2px ' + (own ? 'solid' : 'dashed') + ' ' + col, overflow: 'hidden', background: 'rgba(128,128,128,.12)' }}>
                 {img
@@ -222,7 +235,7 @@ export default function ParallelsPanel({ card, currentUserId, metaColor, textCol
                   : <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: col, font: '800 14px system-ui' }}>?</div>}
                 {own && <span style={{ position: 'absolute', top: 1, right: 1, background: '#1e9e57', color: '#fff', font: '900 10px system-ui', padding: '0 4px' }}>✓</span>}
                 {!own && currentUserId && (
-                  <span role="button" aria-label={wish.has(norm(e.variation || '')) ? 'Retirer de ma wishlist' : 'Ajouter à ma wishlist'} title={wish.has(norm(e.variation || '')) ? 'Dans ta wishlist : retirer' : 'Ajouter à ma wishlist'}
+                  <span role="button" aria-label={wish.has(norm(e.variation || '')) ? 'Retirer de ma wishlist' : T('ajouterAMaWishlist')} title={wish.has(norm(e.variation || '')) ? 'Dans ta wishlist : retirer' : T('ajouterAMaWishlist')}
                     onClick={ev => { ev.stopPropagation(); toggleWish(e) }}
                     style={{ position: 'absolute', bottom: 1, left: 1, background: wish.has(norm(e.variation || '')) ? '#e0a526' : 'rgba(0,0,0,.6)', color: '#fff', font: '700 10px system-ui', padding: '1px 4px', cursor: 'pointer' }}>{wish.has(norm(e.variation || '')) ? '★' : '☆'}</span>
                 )}
@@ -232,7 +245,7 @@ export default function ParallelsPanel({ card, currentUserId, metaColor, textCol
           )
         })}
       </div>
-      <div style={{ fontSize: 9, color: metaColor, marginTop: 3 }}>En couleur : tes cartes. Grisées : la carte d’un autre membre (un clic l’ouvre en 3D). ☆ : ajouter à ta wishlist.</div>
+      <div style={{ fontSize: 9, color: metaColor, marginTop: 3 }}>{T('enCouleurTesCartes')}</div>
       </>}
     </div>
   )

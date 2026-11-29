@@ -1,5 +1,6 @@
 'use client'
 import { createContext, useContext, useEffect, useState } from 'react'
+import { markLangReady } from '@/lib/uiLocale'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { fr } from '@/lib/translations.fr'
@@ -57,6 +58,7 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
     // périmé indéfiniment et la redirection vers les guides traduits ne se déclenchait
     // jamais pour lui malgré un site bien affiché en anglais/allemand.
     if (resolved !== geo) document.cookie = `geo-lang=${resolved}; path=/; max-age=31536000; samesite=lax`
+    markLangReady()
   }, [])
 
   // Synchronise sur le profil pour que le serveur (crons, notifications push)

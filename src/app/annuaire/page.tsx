@@ -13,6 +13,7 @@ import ScrollToTopButton from '@/components/ScrollToTopButton'
 import TeamBadge from '@/components/TeamBadge'
 import DensityToggle from '@/components/DensityToggle'
 import { saveScroll, readScroll, arrivedByBack, scrollToWhenReady } from '@/lib/scrollMemory'
+import { currentLocale } from '@/lib/uiLocale'
 
 interface Stats { total: number; rc: number; auto: number; num: number; patch: number }
 interface Collector { id: string; display_name: string; avatar_url: string; lien_csv: string; stats?: Stats; favorite_teams?: string[]; is_donor?: boolean }
@@ -279,7 +280,7 @@ function AnnuaireContent() {
   )
 
   const badge = (val: number, bg: string, color: string) => (
-    <span className="da-display" style={{ fontSize: isMobile ? 22 : 40, lineHeight: 1, color: bg === 'total' ? (dark ? '#fff' : '#06122e') : color }}>{val == null ? '—' : val.toLocaleString('fr-FR')}</span>
+    <span className="da-display" style={{ fontSize: isMobile ? 22 : 40, lineHeight: 1, color: bg === 'total' ? (dark ? '#fff' : '#06122e') : color }}>{val == null ? '—' : val.toLocaleString(currentLocale())}</span>
   )
 
 

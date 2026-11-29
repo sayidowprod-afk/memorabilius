@@ -2,8 +2,25 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  lesMotsDePasse: ['Les mots de passe ne correspondent pas', 'The passwords do not match', 'Die Passwörter stimmen nicht überein', 'Las contraseñas no coinciden', 'Le password non corrispondono'],
+  minimum6Caracteres: ['Minimum 6 caractères', 'Minimum 6 characters', 'Mindestens 6 Zeichen', 'Mínimo 6 caracteres', 'Minimo 6 caratteri'],
+  ceLienAExpire: ['Ce lien a expiré ou a déjà été utilisé. Redemandez un email de réinitialisation.', 'This link has expired or has already been used. Request a new reset email.', 'Dieser Link ist abgelaufen oder wurde bereits verwendet. Fordere eine neue E-Mail zum Zurücksetzen an.', 'Este enlace ha caducado o ya se ha usado. Solicita un nuevo correo de restablecimiento.', 'Questo link è scaduto o è già stato usato. Richiedi una nuova email di reimpostazione.'],
+  verificationDuLienEn: ['Vérification du lien en cours...', 'Checking the link...', 'Link wird überprüft...', 'Comprobando el enlace...', 'Verifica del link...'],
+  nouveauMotDePasse: ['Nouveau mot de passe', 'New password', 'Neues Passwort', 'Nueva contraseña', 'Nuova password'],
+  choisissezUnNouveauMot: ['Choisissez un nouveau mot de passe pour votre compte.', 'Choose a new password for your account.', 'Wähle ein neues Passwort für dein Konto.', 'Elige una nueva contraseña para tu cuenta.', 'Scegli una nuova password per il tuo account.'],
+  min6Caracteres: ['Min. 6 caractères', 'Min. 6 characters', 'Mind. 6 Zeichen', 'Mín. 6 caracteres', 'Min. 6 caratteri'],
+  confirmer: ['Confirmer', 'Confirm', 'Bestätigen', 'Confirmar', 'Conferma'],
+  repetezLeMotDe: ['Répétez le mot de passe', 'Repeat the password', 'Passwort wiederholen', 'Repite la contraseña', 'Ripeti la password'],
+  miseAJour: ['Mise à jour...', 'Updating...', 'Wird aktualisiert...', 'Actualizando...', 'Aggiornamento...'],
+  changerMonMotDe: ['Changer mon mot de passe', 'Change my password', 'Mein Passwort ändern', 'Cambiar mi contraseña', 'Cambia la mia password'],
+})
+type TFn = ReturnType<typeof useT>
 
 export default function ResetPassword() {
+  const T = useT()
   const router = useRouter()
   const searchParams = useSearchParams()
   const [password, setPassword] = useState('')
@@ -39,8 +56,8 @@ export default function ResetPassword() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (password !== confirm) { setError('Les mots de passe ne correspondent pas'); return }
-    if (password.length < 6) { setError('Minimum 6 caractères'); return }
+    if (password !== confirm) { setError(T('lesMotsDePasse')); return }
+    if (password.length < 6) { setError(T('minimum6Caracteres')); return }
     setLoading(true)
     setError('')
 
@@ -49,7 +66,7 @@ export default function ResetPassword() {
       if (verifyError) {
         const expired = /expired|invalid/i.test(verifyError.message)
         setError(expired
-          ? 'Ce lien a expiré ou a déjà été utilisé. Redemandez un email de réinitialisation.'
+          ? T('ceLienAExpire')
           : verifyError.message)
         setLoading(false)
         return
@@ -66,27 +83,27 @@ export default function ResetPassword() {
   if (!ready && !tokenHash) return (
     <div style={{ maxWidth: 480, margin: '80px auto', textAlign: 'center', fontFamily: 'Inter, sans-serif' }}>
       <div style={{ fontSize: 64, marginBottom: 24 }}>⏳</div>
-      <p style={{ color: 'var(--text2, #666)' }}>Vérification du lien en cours...</p>
+      <p style={{ color: 'var(--text2, #666)' }}>{T('verificationDuLienEn')}</p>
     </div>
   )
 
   return (
     <div style={{ maxWidth: 460, margin: '60px auto', fontFamily: 'Inter, sans-serif', padding: '0 16px', boxSizing: 'border-box' }}>
       <div style={{ background: 'var(--card-bg, #fff)', borderRadius: 16, padding: 40, boxShadow: '0 10px 40px rgba(0,0,0,0.08)', maxWidth: '100%', boxSizing: 'border-box' }}>
-        <h1 style={{ fontWeight: 900, fontSize: 28, marginBottom: 8 }}>Nouveau mot de passe</h1>
-        <p style={{ color: 'var(--text2, #666)', marginBottom: 30, fontSize: 14 }}>Choisissez un nouveau mot de passe pour votre compte.</p>
+        <h1 style={{ fontWeight: 900, fontSize: 28, marginBottom: 8 }}>{T('nouveauMotDePasse')}</h1>
+        <p style={{ color: 'var(--text2, #666)', marginBottom: 30, fontSize: 14 }}>{T('choisissezUnNouveauMot')}</p>
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <label htmlFor="reset-password-new" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text3, #888)', display: 'block', marginBottom: 6 }}>Nouveau mot de passe</label>
-            <input id="reset-password-new" type="password" required placeholder="Min. 6 caractères" value={password} onChange={e => setPassword(e.target.value)} />
+            <label htmlFor="reset-password-new" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text3, #888)', display: 'block', marginBottom: 6 }}>{T('nouveauMotDePasse')}</label>
+            <input id="reset-password-new" type="password" required placeholder={T('min6Caracteres')} value={password} onChange={e => setPassword(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="reset-password-confirm" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text3, #888)', display: 'block', marginBottom: 6 }}>Confirmer</label>
-            <input id="reset-password-confirm" type="password" required placeholder="Répétez le mot de passe" value={confirm} onChange={e => setConfirm(e.target.value)} />
+            <label htmlFor="reset-password-confirm" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text3, #888)', display: 'block', marginBottom: 6 }}>{T('confirmer')}</label>
+            <input id="reset-password-confirm" type="password" required placeholder={T('repetezLeMotDe')} value={confirm} onChange={e => setConfirm(e.target.value)} />
           </div>
           {error && <p style={{ color: '#e74c3c', fontSize: 13 }}>{error}</p>}
           <button type="submit" className="btn-main btn-primary" disabled={loading}>
-            {loading ? 'Mise à jour...' : 'Changer mon mot de passe'}
+            {loading ? T('miseAJour') : T('changerMonMotDe')}
           </button>
         </form>
       </div>

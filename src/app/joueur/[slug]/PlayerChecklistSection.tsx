@@ -3,6 +3,27 @@ import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
 import TagIcon from '@/components/TagIcon'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  listedN: ['{n} cartes répertoriées', '{n} cards listed', '{n} Karten erfasst', '{n} cartas registradas', '{n} carte censite'],
+  noneOwned: ['Aucune carte possédée dans ce set.', 'No owned card in this set.', 'Keine besessene Karte in diesem Set.', 'Ninguna carta poseída en este set.', 'Nessuna carta posseduta in questo set.'],
+  noneWish: ['Aucune carte en wishlist dans ce set.', 'No wishlist card in this set.', 'Keine Wunschlisten-Karte in diesem Set.', 'Ninguna carta en la wishlist en este set.', 'Nessuna carta in wishlist in questo set.'],
+  noneAuto: ['Aucune carte auto dans ce set.', 'No auto card in this set.', 'Keine Auto-Karte in diesem Set.', 'Ninguna carta auto en este set.', 'Nessuna carta auto in questo set.'],
+  noneMissing: ['Aucune carte manquante dans ce set.', 'No missing card in this set.', 'Keine fehlende Karte in diesem Set.', 'Ninguna carta que falte en este set.', 'Nessuna carta mancante in questo set.'],
+  tout: ['Tout', 'All', 'Alle', 'Todas', 'Tutte'],
+  possede: ['Possédé', 'Owned', 'Besessen', 'Poseídas', 'Possedute'],
+  nAfficherQueLes: ['N\'afficher que les autographes', 'Only show autographs', 'Nur Autogramme anzeigen', 'Mostrar solo los autógrafos', 'Mostra solo gli autografi'],
+  chargementDeLaChecklist: ['Chargement de la checklist…', 'Loading the checklist…', 'Checkliste wird geladen…', 'Cargando la checklist…', 'Caricamento della checklist…'],
+  aucuneCarteRepertorieePour: ['Aucune carte répertoriée pour ce joueur.', 'No card listed for this player.', 'Keine Karte für diesen Spieler erfasst.', 'Ninguna carta registrada para este jugador.', 'Nessuna carta censita per questo giocatore.'],
+  connecteToiPourCocher: ['Connecte-toi pour cocher tes cartes et gérer ta wishlist.', 'Sign in to tick your cards and manage your wishlist.', 'Melde dich an, um deine Karten abzuhaken und deine Wunschliste zu verwalten.', 'Inicia sesión para marcar tus cartas y gestionar tu wishlist.', 'Accedi per spuntare le tue carte e gestire la tua wishlist.'],
+  seConnecter: ['Se connecter →', 'Sign in →', 'Anmelden →', 'Iniciar sesión →', 'Accedi →'],
+  setsCliquerPourDevelopper: ['{v0} sets · cliquer pour développer', '{v0} sets · click to expand', '{v0} Sets · zum Ausklappen klicken', '{v0} sets · haz clic para desplegar', '{v0} set · clicca per espandere'],
+  retirerDeMaCollection: ['Retirer de ma collection', 'Remove from my collection', 'Aus meiner Sammlung entfernen', 'Quitar de mi colección', 'Rimuovi dalla mia collezione'],
+  retirerDeLaWishlist: ['Retirer de la wishlist', 'Remove from the wishlist', 'Von der Wunschliste entfernen', 'Quitar de la wishlist', 'Rimuovi dalla wishlist'],
+  ajouterAMaWishlist: ['Ajouter à ma wishlist', 'Add to my wishlist', 'Zu meiner Wunschliste hinzufügen', 'Añadir a mi wishlist', 'Aggiungi alla mia wishlist'],
+})
+type TFn = ReturnType<typeof useT>
 
 interface EntryWithSet {
   id: number
@@ -33,6 +54,7 @@ interface SetGroup {
 type Filter = 'all' | 'owned' | 'missing' | 'wishlist'
 
 export default function PlayerChecklistSection({ playerName }: { playerName: string }) {
+  const T = useT()
   const [userId, setUserId] = useState<string | null | undefined>(undefined)
   const [loading, setLoading] = useState(true)
   const [entries, setEntries] = useState<EntryWithSet[]>([])
@@ -198,7 +220,7 @@ export default function PlayerChecklistSection({ playerName }: { playerName: str
             <p style={{ fontSize: 13, color: 'var(--jp-muted)', margin: '4px 0 0', fontWeight: 600 }}>
               {userId
                 ? `${totalOwned} / ${totalCards} carte${totalCards > 1 ? 's' : ''} dans ta collection${totalWishlist ? ` · ${totalWishlist} en wishlist` : ''}`
-                : `${totalCards} carte${totalCards > 1 ? 's' : ''} répertoriées`}
+                : T('listedN', { n: totalCards })}
             </p>
           )}
         </div>
@@ -216,14 +238,14 @@ export default function PlayerChecklistSection({ playerName }: { playerName: str
                     borderRadius: 6, padding: '5px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer',
                   }}
                 >
-                  {f === 'all' ? 'Tout' : f === 'owned' ? 'Possédé' : f === 'missing' ? 'Manquant' : 'Wishlist'}
+                  {f === 'all' ? T('tout') : f === 'owned' ? T('possede') : f === 'missing' ? 'Manquant' : 'Wishlist'}
                 </button>
               ))}
             </div>
             {totalAutos > 0 && (
               <button
                 onClick={() => setAutosOnly(v => !v)}
-                title="N'afficher que les autographes"
+                title={T('nAfficherQueLes')}
                 style={{
                   background: autosOnly ? '#3B82F6' : 'var(--jp-surface)',
                   color: autosOnly ? 'white' : 'var(--jp-text2)',
@@ -240,20 +262,20 @@ export default function PlayerChecklistSection({ playerName }: { playerName: str
 
       {loading && (
         <div style={{ textAlign: 'center', padding: 40, color: 'var(--jp-muted)', fontSize: 14 }}>
-          Chargement de la checklist…
+          {T('chargementDeLaChecklist')}
         </div>
       )}
 
       {!loading && totalCards === 0 && (
         <div style={{ textAlign: 'center', padding: 32, color: 'var(--jp-muted)', fontSize: 14, background: 'var(--jp-surface)', borderRadius: 12, border: '1.5px solid var(--jp-border)' }}>
-          Aucune carte répertoriée pour ce joueur.
+          {T('aucuneCarteRepertorieePour')}
         </div>
       )}
 
       {!loading && !userId && totalCards > 0 && (
         <div style={{ marginBottom: 12, padding: '10px 16px', background: 'var(--jp-surface)', borderRadius: 10, border: '1.5px solid var(--jp-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ color: 'var(--jp-muted)', fontSize: 13 }}>Connecte-toi pour cocher tes cartes et gérer ta wishlist.</span>
-          <Link href="/connexion" style={{ color: 'var(--jp-accent)', fontWeight: 800, fontSize: 13, textDecoration: 'none' }}>Se connecter →</Link>
+          <span style={{ color: 'var(--jp-muted)', fontSize: 13 }}>{T('connecteToiPourCocher')}</span>
+          <Link href="/connexion" style={{ color: 'var(--jp-accent)', fontWeight: 800, fontSize: 13, textDecoration: 'none' }}>{T('seConnecter')}</Link>
         </div>
       )}
 
@@ -274,7 +296,7 @@ export default function PlayerChecklistSection({ playerName }: { playerName: str
           )}
           {setGroups.length > 8 && (
             <p style={{ fontSize: 11, color: 'var(--jp-muted)', margin: '0 0 4px' }}>
-              {setGroups.length} sets · cliquer pour développer
+              {T('setsCliquerPourDevelopper', { v0: setGroups.length })}
             </p>
           )}
           <div style={{ maxHeight: 640, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4, paddingRight: 4 }}>
@@ -349,7 +371,7 @@ export default function PlayerChecklistSection({ playerName }: { playerName: str
                                   <button
                                     type="button"
                                     className={`pc-tbtn own${status === 'owned' ? ' on' : ''}`}
-                                    title={status === 'owned' ? "Retirer de ma collection" : "Je l'ai"}
+                                    title={status === 'owned' ? T('retirerDeMaCollection') : "Je l'ai"}
                                     disabled={isSaving}
                                     onClick={() => setEntryStatus(entry.id, status === 'owned' ? 'none' : 'owned')}
                                   >
@@ -358,7 +380,7 @@ export default function PlayerChecklistSection({ playerName }: { playerName: str
                                   <button
                                     type="button"
                                     className={`pc-tbtn wish${status === 'wishlist' ? ' on' : ''}`}
-                                    title={status === 'wishlist' ? 'Retirer de la wishlist' : 'Ajouter à ma wishlist'}
+                                    title={status === 'wishlist' ? T('retirerDeLaWishlist') : T('ajouterAMaWishlist')}
                                     disabled={isSaving}
                                     onClick={() => setEntryStatus(entry.id, status === 'wishlist' ? 'none' : 'wishlist')}
                                   >
@@ -376,7 +398,7 @@ export default function PlayerChecklistSection({ playerName }: { playerName: str
                       </div>
                       {visibleEntries.length === 0 && (
                         <div style={{ padding: '10px 14px', color: 'var(--jp-muted)', fontSize: 12, textAlign: 'center' }}>
-                          Aucune carte {filter === 'owned' ? 'possédée' : filter === 'wishlist' ? 'en wishlist' : autosOnly ? 'auto' : 'manquante'} dans ce set.
+                          {T(filter === 'owned' ? 'noneOwned' : filter === 'wishlist' ? 'noneWish' : autosOnly ? 'noneAuto' : 'noneMissing')}
                         </div>
                       )}
                     </div>

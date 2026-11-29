@@ -13,6 +13,13 @@ import { fireConfetti } from '@/components/Confetti'
 import CardTagBadges from '@/components/CardTagBadges'
 import ModalCloseButton from '@/components/ModalCloseButton'
 import { TRADE_STATUS_COLOR, type TradeStatus } from '@/lib/tradeStatus'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  livraison: ['📦 Livraison', '📦 Delivery', '📦 Lieferung', '📦 Entrega', '📦 Consegna'],
+  livraisonVoirLesDetails: ['📦 Livraison — voir les détails dans Messages', '📦 Delivery — see the details in Messages', '📦 Lieferung – Details in den Nachrichten ansehen', '📦 Entrega: ver los detalles en Mensajes', '📦 Consegna: vedi i dettagli in Messaggi'],
+})
+type TFn = ReturnType<typeof useT>
 
 const IMG_PREFIX = '[[img]]'
 const isImageMsg = (c: string) => typeof c === 'string' && c.startsWith(IMG_PREFIX)
@@ -26,6 +33,7 @@ const tradeIdOf = (c: string) => c.slice(TRADE_PREFIX.length, -2)
 
 export default function ChatBubble() {
   const { t, lang } = useLang()
+  const T = useT()
   const STATUS_LABEL: Record<string, string> = {
     pending: t('chat_status_pending'),
     accepted: t('chat_status_accepted'),
@@ -129,7 +137,7 @@ export default function ChatBubble() {
     for (const msg of data) {
       const otherId = msg.from_user_id === uid ? msg.to_user_id : msg.from_user_id
       if (!convMap[otherId]) convMap[otherId] = {
-        lastMsg: isShipmentMsg(msg.contenu) ? '📦 Livraison' : isTradeMsg(msg.contenu) ? t('chat_trade_offer_label') : msg.contenu,
+        lastMsg: isShipmentMsg(msg.contenu) ? T('livraison') : isTradeMsg(msg.contenu) ? t('chat_trade_offer_label') : msg.contenu,
         date: msg.created_at, unread: 0,
       }
       if (!msg.lu && msg.to_user_id === uid) convMap[otherId].unread++
@@ -343,7 +351,7 @@ export default function ChatBubble() {
                     return (
                       <div key={msg.id} style={{ display: 'flex', justifyContent: 'center', margin: '4px 0' }}>
                         <a href={`/messages?to=${activeConv}`} style={{ fontSize: 12, fontWeight: 700, color: '#003DA6', background: dark ? '#1e2a3a' : '#f0f4ff', border: `1px solid ${dark ? '#2a3a5a' : '#c5d5ff'}`, borderRadius: 12, padding: '8px 12px', textDecoration: 'none' }}>
-                          📦 Livraison — voir les détails dans Messages
+                          {T('livraisonVoirLesDetails')}
                         </a>
                       </div>
                     )

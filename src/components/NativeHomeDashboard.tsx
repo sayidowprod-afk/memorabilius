@@ -711,7 +711,7 @@ export default function NativeHomeDashboard({ siteStats, cardOfTheDay, extras }:
             </div>
           )}
           <button type="button" className="dd-news dd-tourbtn" onClick={() => window.dispatchEvent(new Event('start-tour'))}>{({ fr: 'Visite guidée', en: 'Guided tour', de: 'Geführte Tour', es: 'Visita guiada', it: 'Tour guidato' } as Record<string, string>)[lang] || 'Guided tour'}</button>
-          <Link href="/nouveautes" onClick={hapticTap} className="dd-news">Quoi de nouveau ?</Link>
+          <Link href="/nouveautes" onClick={hapticTap} className="dd-news">{({ fr: 'Quoi de nouveau ?', en: 'What’s new?', de: 'Was ist neu?', es: '¿Qué hay de nuevo?', it: 'Novità?' } as Record<string, string>)[lang] || 'What’s new?'}</Link>
         </div>
       </header>
 
@@ -723,7 +723,7 @@ export default function NativeHomeDashboard({ siteStats, cardOfTheDay, extras }:
         if (EXTRA_IDS.includes(id) && !extras?.[id] && !editMode) return null
         const body = id === 'hero' ? renderHero() : id === 'score' ? renderScore() : id === 'actions' ? renderActions() : id === 'search' ? renderSearch()
           : id === 'activity' ? renderActivity() : id === 'progress' ? renderProgress() : id === 'cotd' ? cardOfTheDay : id === 'site' ? renderSite() : extras?.[id]
-        const label = id === 'activity' ? L.blkActivity : id === 'progress' ? L.blkProgress : id === 'site' ? L.blkSite : (BLOCK_NAMES[id]?.[lang === 'fr' ? 'fr' : 'en'] || id)
+        const label = id === 'activity' ? L.blkActivity : id === 'progress' ? L.blkProgress : id === 'site' ? L.blkSite : (BLOCK_NAMES[id]?.[lang] || BLOCK_NAMES[id]?.en || id)
         return (
           <Reveal key={id} className={'dd-blk' + (hidden ? ' dd-blk--off' : '')}>
             {editMode && (
@@ -757,11 +757,17 @@ type BlockId = 'hero' | 'score' | 'actions' | 'search' | 'activity' | 'progress'
 // tous les blocs de l'accueil, dans l'ordre par défaut : chacun peut être déplacé ou masqué
 const DEFAULT_BLOCKS: BlockId[] = ['hero', 'score', 'actions', 'search', 'activity', 'progress', 'cotd', 'joueur', 'site', 'tcg', 'pronos', 'pepites', 'podium']
 const EXTRA_IDS: string[] = ['joueur', 'tcg', 'pronos', 'pepites', 'podium']
-const BLOCK_NAMES: Record<string, { fr: string; en: string }> = {
-  hero: { fr: 'Ma galerie (compteur et dernières cartes)', en: 'My gallery' }, score: { fr: 'RC · Auto · Patch · Num', en: 'RC · Auto · Patch · Num' },
-  actions: { fr: 'Raccourcis', en: 'Shortcuts' }, search: { fr: 'Recherche', en: 'Search' },
-  cotd: { fr: 'Carte du jour et packs', en: 'Daily card and packs' }, tcg: { fr: 'Cartes à jouer (TCG)', en: 'Trading card games' },
-  joueur: { fr: 'Joueur mystère', en: 'Mystery player' }, pronos: { fr: 'Pronos', en: 'Predictions' }, pepites: { fr: 'Dernières pépites', en: 'Latest finds' }, podium: { fr: 'Podium du mois', en: 'Monthly podium' },
+const BLOCK_NAMES: Record<string, Record<string, string>> = {
+  hero: { fr: 'Ma galerie (compteur et dernières cartes)', en: 'My gallery', de: 'Meine Galerie', es: 'Mi galería', it: 'La mia galleria' },
+  score: { fr: 'RC · Auto · Patch · Num', en: 'RC · Auto · Patch · Num', de: 'RC · Auto · Patch · Num', es: 'RC · Auto · Patch · Num', it: 'RC · Auto · Patch · Num' },
+  actions: { fr: 'Raccourcis', en: 'Shortcuts', de: 'Shortcuts', es: 'Atajos', it: 'Scorciatoie' },
+  search: { fr: 'Recherche', en: 'Search', de: 'Suche', es: 'Búsqueda', it: 'Ricerca' },
+  cotd: { fr: 'Carte du jour et packs', en: 'Daily card and packs', de: 'Tageskarte und Packs', es: 'Carta del día y sobres', it: 'Carta del giorno e pacchetti' },
+  tcg: { fr: 'Cartes à jouer (TCG)', en: 'Trading card games', de: 'Sammelkartenspiele (TCG)', es: 'Juegos de cartas (TCG)', it: 'Giochi di carte (TCG)' },
+  joueur: { fr: 'Joueur mystère', en: 'Mystery player', de: 'Mystery-Spieler', es: 'Jugador misterioso', it: 'Giocatore misterioso' },
+  pronos: { fr: 'Pronos', en: 'Predictions', de: 'Tipps', es: 'Pronósticos', it: 'Pronostici' },
+  pepites: { fr: 'Dernières pépites', en: 'Latest finds', de: 'Neueste Schätze', es: 'Últimas joyas', it: 'Ultime perle' },
+  podium: { fr: 'Podium du mois', en: 'Monthly podium', de: 'Podium des Monats', es: 'Podio del mes', it: 'Podio del mese' },
 }
 // ajoute à un ancien réglage les blocs qu'il ne connaît pas, à leur place habituelle
 function mergeOrder(saved: BlockId[]): BlockId[] {

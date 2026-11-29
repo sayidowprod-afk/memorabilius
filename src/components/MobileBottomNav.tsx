@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getMyBasics, getUnreadNotifs } from '@/lib/sharedMe'
+import { setAppBadge } from '@/lib/appBadge'
 import { unsubscribeAllPush } from '@/lib/pushUnsubscribe'
 import { useAuth } from '@/lib/AuthContext'
 import { useTheme } from '@/lib/ThemeContext'
@@ -132,6 +133,7 @@ export default function MobileBottomNav() {
   const handleLogout = async () => {
     setSheet(null)
     await unsubscribeAllPush()
+    setAppBadge(0)
     clearOfflineUserData()
     await supabase.auth.signOut()
     router.push('/')

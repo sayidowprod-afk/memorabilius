@@ -1,11 +1,18 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  title: ['Top 10 draft {year}', 'Top 10 draft {year}', 'Top-10-Draft {year}', 'Top 10 del draft {year}', 'Top 10 draft {year}'],
+  firstPicks: ['Les premiers choix', 'First picks', 'Die ersten Picks', 'Las primeras elecciones', 'Le prime scelte'],
+})
 
 // Top 10 de la draft de l'année de la saison affichée (source ESPN, comme le « Top 5 rookies » des pages de set)
 const API: Record<string, string> = { nba: 'nba', nfl: 'nfl', hockey: 'nhl', baseball: 'mlb' }
 const ini = (n: string) => n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
 
 export default function DraftTop({ sport, year }: { sport: string; year: number }) {
+  const T = useT()
   const [picks, setPicks] = useState<{ pick: number; name: string }[]>([])
   const [photos, setPhotos] = useState<Record<string, string>>({})
   useEffect(() => {
@@ -39,7 +46,7 @@ export default function DraftTop({ sport, year }: { sport: string; year: number 
         .sl-draft-n { padding: 5px 6px; font: 800 11px/1.2 system-ui, sans-serif; color: var(--text); overflow-wrap: anywhere; }
         @media (max-width: 900px) { .sl-draft-row { display: flex; overflow-x: auto; } .sl-draft-c { flex: 0 0 96px; } }
       `}</style>
-      <h3>Top 10 draft {year}<small>Les premiers choix</small></h3>
+      <h3>{T('title', { year })}<small>{T('firstPicks')}</small></h3>
       <div className="sl-draft-row">
         {picks.map(p => (
           <div className="sl-draft-c" key={p.pick}>

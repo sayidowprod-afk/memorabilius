@@ -7,6 +7,20 @@ import { supabase } from '@/lib/supabase'
 import { playerSlug } from '@/lib/playerSlug'
 import { useTheme } from '@/lib/ThemeContext'
 import { useLang } from '@/lib/LangContext'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  myCards: ['Mes cartes', 'My cards', 'Meine Karten', 'Mis cartas', 'Le mie carte'],
+  close: ['Fermer', 'Close', 'Schließen', 'Cerrar', 'Chiudi'],
+  searchPh: ['Rechercher un joueur ou #...', 'Search a player or #...', 'Spieler oder # suchen...', 'Buscar un jugador o #...', 'Cerca un giocatore o #...'],
+  reportProblem: ['Signaler un problème sur cette carte', 'Report a problem with this card', 'Ein Problem mit dieser Karte melden', 'Informar de un problema con esta carta', 'Segnala un problema con questa carta'],
+  whoTitle: ['Des membres ont cette carte à échanger', 'Members have this card for trade', 'Mitglieder haben diese Karte zum Tausch', 'Hay miembros que tienen esta carta para intercambiar', 'Alcuni membri hanno questa carta da scambiare'],
+  haveItOne: ['l’a', 'has it', 'hat sie', 'la tiene', 'ce l’ha'],
+  haveItMany: ['l’ont', 'have it', 'haben sie', 'la tienen', 'ce l’hanno'],
+  tradeWith: ['À échanger chez', 'For trade with', 'Zum Tausch bei', 'Para intercambiar con', 'Da scambiare con'],
+  wishRemove: ['Retirer de la wishlist', 'Remove from wishlist', 'Von der Wunschliste entfernen', 'Quitar de la wishlist', 'Rimuovi dalla wishlist'],
+  wishAdd: ['Ajouter à la wishlist', 'Add to wishlist', 'Zur Wunschliste hinzufügen', 'Añadir a la wishlist', 'Aggiungi alla wishlist'],
+})
 import TagIcon from '@/components/TagIcon'
 
 const normStr = (s: string) =>
@@ -45,6 +59,7 @@ interface CardSet {
 export default function SetlistClient({ setId }: { setId: string }) {
   const { dark } = useTheme()
   const { t } = useLang()
+  const T = useT()
   const [set, setSet] = useState<CardSet | null>(null)
   const [variations, setVariations] = useState<VariationMeta[]>([])
   const [loading, setLoading] = useState(true)
@@ -627,7 +642,7 @@ export default function SetlistClient({ setId }: { setId: string }) {
       {userId && mySetCards.length > 0 && (
         <div style={{ background: dark ? '#111d33' : '#f0f4ff', borderRadius: 14, padding: '16px 20px', marginBottom: 24 }}>
           <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 12, color: dark ? '#7aabf7' : '#003DA6', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-            🃏 Mes cartes · {mySetCards.length}
+            🃏 {T('myCards')} · {mySetCards.length}
           </div>
           <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4 }}>
             {mySetCards.map((card, i) => (
@@ -663,7 +678,7 @@ export default function SetlistClient({ setId }: { setId: string }) {
             )}
             <button onClick={() => setPreviewCard(null)}
               style={{ padding: '10px 24px', borderRadius: 10, border: `1.5px solid ${dark ? '#444' : '#ddd'}`, background: 'none', color: dark ? '#ccc' : '#666', fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>
-              Fermer
+              {T('close')}
             </button>
           </div>
         </div>,
@@ -672,7 +687,7 @@ export default function SetlistClient({ setId }: { setId: string }) {
 
       {/* Filtres */}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 20 }}>
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un joueur ou #..."
+        <input value={search} onChange={e => setSearch(e.target.value)} placeholder={T('searchPh')}
           style={{ flex: '1 1 200px', minWidth: 160, padding: '10px 14px', border: `1.5px solid ${search ? '#003DA6' : (dark ? '#444' : '#e0e0e0')}`, borderRadius: 8, fontSize: 14, outline: 'none', background: dark ? '#2a2a2a' : 'white', color: dark ? '#eee' : '#111' }} />
         <select value={filterTeam} onChange={e => setFilterTeam(e.target.value)}
           style={{ padding: '10px 14px', border: `1.5px solid ${filterTeam ? '#003DA6' : (dark ? '#444' : '#e0e0e0')}`, borderRadius: 8, fontSize: 13, background: dark ? '#2a2a2a' : 'white', cursor: 'pointer', fontWeight: filterTeam ? 700 : 400, color: filterTeam ? '#003DA6' : (dark ? '#bbb' : '#666'), minWidth: 160 }}>
@@ -792,17 +807,17 @@ export default function SetlistClient({ setId }: { setId: string }) {
                             <Link href={`/joueur/${playerSlug(entry.player_name)}`} prefetch={false} style={{ fontSize: 14, fontWeight: entry.owned ? 700 : 400, color: entry.owned ? (dark ? '#eee' : '#111') : (dark ? '#999' : '#444'), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: 'none' }} onClick={e => e.stopPropagation()}>{entry.player_name}</Link>
                             {entry.is_rc && <TagIcon kind="rc" h={20} />}
                             {entry.manually_checked && <span style={{ fontSize: 10, color: '#2ecc71', fontWeight: 700, flexShrink: 0 }}>✓</span>}
-                            <button type="button" onClick={ev => { ev.stopPropagation(); setReportEntry({ entry, variation: variation.name }) }} title="Signaler un problème sur cette carte" aria-label="Signaler un problème sur cette carte"
+                            <button type="button" onClick={ev => { ev.stopPropagation(); setReportEntry({ entry, variation: variation.name }) }} title={T('reportProblem')} aria-label={T('reportProblem')}
                               style={{ background: 'none', border: 0, padding: '2px 4px', cursor: 'pointer', fontSize: 13, opacity: .35, flexShrink: 0, color: 'inherit' }}>⚑</button>
                             {!entry.owned && whoHas.get(entry.id) && (
                               <span style={{ position: 'relative', flexShrink: 0 }}>
-                                <button type="button" onClick={ev => { ev.stopPropagation(); setWhoOpen(whoOpen === entry.id ? null : entry.id) }} title="Des membres ont cette carte à échanger"
+                                <button type="button" onClick={ev => { ev.stopPropagation(); setWhoOpen(whoOpen === entry.id ? null : entry.id) }} title={T('whoTitle')}
                                   style={{ border: '1px solid #1e9e57', background: 'rgba(30,158,87,.12)', color: '#1e9e57', borderRadius: 10, padding: '1px 7px', fontSize: 11, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                                  👥 {whoHas.get(entry.id)!.count} l’{whoHas.get(entry.id)!.count > 1 ? 'ont' : 'a'}
+                                  👥 {whoHas.get(entry.id)!.count} {T(whoHas.get(entry.id)!.count > 1 ? 'haveItMany' : 'haveItOne')}
                                 </button>
                                 {whoOpen === entry.id && (
                                   <div onClick={ev => ev.stopPropagation()} style={{ position: 'absolute', zIndex: 30, top: '100%', left: 0, marginTop: 4, minWidth: 190, background: dark ? '#1a1a1a' : '#fff', border: '1px solid ' + (dark ? '#333' : '#ddd'), boxShadow: '0 8px 24px rgba(0,0,0,.25)', padding: 6, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                                    <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', color: '#888', padding: '2px 6px' }}>À échanger chez</div>
+                                    <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', color: '#888', padding: '2px 6px' }}>{T('tradeWith')}</div>
                                     {whoHas.get(entry.id)!.members.map(m => (
                                       <Link key={m.id} href={'/galerie/' + m.id + '?q=' + encodeURIComponent(entry.player_name)} prefetch={false} style={{ fontSize: 13, fontWeight: 700, padding: '5px 6px', textDecoration: 'none', color: dark ? '#eee' : '#111' }}>{m.name} →</Link>
                                     ))}
@@ -814,7 +829,7 @@ export default function SetlistClient({ setId }: { setId: string }) {
                           {!isMobile && <span style={{ fontSize: 12, color: '#999', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.team || '—'}</span>}
                           {userId ? (
                             <button onClick={ev => toggleWishlist(entry, ev)}
-                              title={inWishlist ? 'Retirer de la wishlist' : 'Ajouter à la wishlist'}
+                              title={inWishlist ? T('wishRemove') : T('wishAdd')}
                               style={{ width: 34, height: 34, borderRadius: '50%', border: '2px solid', borderColor: inWishlist ? '#f39c12' : (dark ? '#444' : '#ddd'), background: inWishlist ? '#f39c12' : (dark ? '#2a2a2a' : 'white'), cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
                               <svg width="16" height="16" viewBox="0 0 24 24" fill={inWishlist ? 'white' : 'none'} stroke={inWishlist ? 'white' : '#ccc'} strokeWidth="2" strokeLinejoin="round">
                                 <path d="M12 2.5l2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.9-6.2 3.9 1.6-7-5.4-4.8 7.1-.7z" />

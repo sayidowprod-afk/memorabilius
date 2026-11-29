@@ -23,6 +23,34 @@ import { hapticSuccess } from '@/lib/haptics'
 import CameraCapture from '@/components/CameraCapture'
 import CollectionTagSelect from '@/components/CollectionTagSelect'
 import { SELECTABLE_FORMATS, getFormat } from '@/lib/cardFormats'
+import { makeUseT } from '@/lib/i18nFeature'
+import { currentLocale } from '@/lib/uiLocale'
+
+const useT = makeUseT({
+  carteEnCours: ['Carte en cours', 'Card in progress', 'Karte in Bearbeitung', 'Carta en curso', 'Carta in corso'],
+  exAutoInPerson: ['Ex : auto in person, achetée 40€ le 12/03...', 'E.g.: auto in person, bought for €40 on 12/03...', 'Z. B.: Autogramm persönlich, für 40 € am 12.03. gekauft...', 'Ej.: autógrafo en persona, comprada por 40 € el 12/03...', 'Es.: autografo di persona, acquistata a 40 € il 12/03...'],
+  publiqueVisibleSurLa: ['Publique — visible sur la fiche de la carte. Cliquer pour rendre privée.', 'Public — visible on the card page. Click to make private.', 'Öffentlich – auf der Kartenseite sichtbar. Klicken, um privat zu machen.', 'Pública: visible en la ficha de la carta. Haz clic para hacerla privada.', 'Pubblica: visibile sulla scheda della carta. Clicca per renderla privata.'],
+  priveeVisibleSeulementPar: ['Privée — visible seulement par toi. Cliquer pour rendre publique.', 'Private — visible only to you. Click to make public.', 'Privat – nur für dich sichtbar. Klicken, um öffentlich zu machen.', 'Privada: solo visible para ti. Haz clic para hacerla pública.', 'Privata: visibile solo a te. Clicca per renderla pubblica.'],
+  publiqueVisibleSurLa2: ['🌍 Publique — visible sur la fiche de la carte.', '🌍 Public — visible on the card page.', '🌍 Öffentlich – auf der Kartenseite sichtbar.', '🌍 Pública: visible en la ficha de la carta.', '🌍 Pubblica: visibile sulla scheda della carta.'],
+  priveeVisibleSeulementPar2: ['🔒 Privée — visible seulement par toi.', '🔒 Private — visible only to you.', '🔒 Privat – nur für dich sichtbar.', '🔒 Privada: solo visible para ti.', '🔒 Privata: visibile solo a te.'],
+  connexionInstableLaPhoto: ['Connexion instable : la photo n’a pas pu être envoyée, réessaie dans un instant.', 'Unstable connection: the photo could not be sent, try again in a moment.', 'Instabile Verbindung: Das Foto konnte nicht gesendet werden, versuche es gleich noch einmal.', 'Conexión inestable: no se pudo enviar la foto, inténtalo de nuevo en un momento.', 'Connessione instabile: impossibile inviare la foto, riprova tra un momento.'],
+  erreurUpload: ['Erreur upload : ', 'Upload error: ', 'Fehler beim Hochladen: ', 'Error al subir: ', 'Errore di caricamento: '],
+  erreur: ['Erreur {v0}', 'Error {v0}', 'Fehler {v0}', 'Error {v0}', 'Errore {v0}'],
+  erreur2: ['Erreur : ', 'Error: ', 'Fehler: ', 'Error: ', 'Errore: '],
+  connexionInstableLaCarte: ['Connexion instable : la carte n’a pas été enregistrée, réessaie dans un instant.', 'Unstable connection: the card was not saved, try again in a moment.', 'Instabile Verbindung: Die Karte wurde nicht gespeichert, versuche es gleich noch einmal.', 'Conexión inestable: la carta no se guardó, inténtalo de nuevo en un momento.', 'Connessione instabile: la carta non è stata salvata, riprova tra un momento.'],
+  ajouterPlusieursCartesD: ['📚 Ajouter plusieurs cartes d’un coup (recto + verso) →', '📚 Add several cards at once (front + back) →', '📚 Mehrere Karten auf einmal hinzufügen (Vorder- + Rückseite) →', '📚 Añadir varias cartas de golpe (anverso + reverso) →', '📚 Aggiungi più carte in una volta (fronte + retro) →'],
+  reprendreTonBrouillon: ['Reprendre ton brouillon ?', 'Resume your draft?', 'Deinen Entwurf fortsetzen?', '¿Retomar tu borrador?', 'Riprendere la tua bozza?'],
+  enregistre: ['{v0} — enregistré {v1}', '{v0} — saved {v1}', '{v0} – gespeichert {v1}', '{v0} — guardado {v1}', '{v0} — salvato {v1}'],
+  repartirDeZero: ['Repartir de zéro', 'Start from scratch', 'Von vorn beginnen', 'Empezar de cero', 'Ricomincia da zero'],
+  versionParticuliereDeLa: ['Version particulière de la carte : autre couleur, autre finition ou tirage plus rare (Silver, Gold, Refractor…). Laisse vide pour une carte de base.', 'A particular version of the card: another colour, another finish or a rarer print run (Silver, Gold, Refractor…). Leave empty for a base card.', 'Eine besondere Version der Karte: andere Farbe, anderes Finish oder seltenere Auflage (Silver, Gold, Refractor…). Leer lassen für eine Basiskarte.', 'Una versión particular de la carta: otro color, otro acabado o una tirada más rara (Silver, Gold, Refractor…). Déjalo vacío para una carta base.', 'Una versione particolare della carta: altro colore, altra finitura o tiratura più rara (Silver, Gold, Refractor…). Lascia vuoto per una carta base.'],
+  morceauDeMaillotOu: ['Morceau de maillot ou d’équipement inséré dans la carte.', 'A piece of jersey or equipment inserted into the card.', 'Ein Stück Trikot oder Ausrüstung, das in die Karte eingearbeitet ist.', 'Un trozo de camiseta o de equipamiento insertado en la carta.', 'Un pezzo di maglia o di attrezzatura inserito nella carta.'],
+  noteDonneeParUne: ['Note donnée par une société de gradation (PSA, BGS, SGC) de 1 à 10. Laisse vide si la carte n’est pas gradée.', 'Grade given by a grading company (PSA, BGS, SGC) from 1 to 10. Leave empty if the card is not graded.', 'Note einer Grading-Firma (PSA, BGS, SGC) von 1 bis 10. Leer lassen, wenn die Karte nicht gegradet ist.', 'Nota dada por una empresa de gradación (PSA, BGS, SGC) de 1 a 10. Déjalo vacío si la carta no está gradada.', 'Voto dato da una società di gradazione (PSA, BGS, SGC) da 1 a 10. Lascia vuoto se la carta non è gradata.'],
+  leNumeroImprimeSur: ['Le numéro imprimé sur la carte dans son set, par exemple 124.', 'The number printed on the card within its set, for example 124.', 'Die auf die Karte gedruckte Nummer innerhalb ihres Sets, zum Beispiel 124.', 'El número impreso en la carta dentro de su set, por ejemplo 124.', 'Il numero stampato sulla carta all’interno del suo set, ad esempio 124.'],
+  pourUneCarteA: ['Pour une carte à tirage limité : 12/99 veut dire la 12e carte sur 99 exemplaires. 1/1 = carte unique.', 'For a limited-print card: 12/99 means the 12th card out of 99 copies. 1/1 = unique card.', 'Bei limitierter Auflage: 12/99 bedeutet die 12. Karte von 99 Exemplaren. 1/1 = Unikat.', 'Para una carta de tirada limitada: 12/99 significa la carta 12 de 99 ejemplares. 1/1 = carta única.', 'Per una carta a tiratura limitata: 12/99 significa la 12ª carta su 99 esemplari. 1/1 = carta unica.'],
+  numeroDeCertificationInscrit: ['Numéro de certification inscrit sur l’étiquette du boîtier d’une carte gradée.', 'Certification number on the label of a graded card’s case.', 'Zertifizierungsnummer auf dem Etikett des Gehäuses einer gegradeten Karte.', 'Número de certificación inscrito en la etiqueta de la caja de una carta gradada.', 'Numero di certificazione riportato sull’etichetta della custodia di una carta gradata.'],
+  memeCarteEnPlusieurs: ['même carte en plusieurs exemplaires : une seule fiche', 'same card in several copies: a single entry', 'dieselbe Karte in mehreren Exemplaren: ein einziger Eintrag', 'la misma carta en varios ejemplares: una sola ficha', 'stessa carta in più esemplari: una sola scheda'],
+})
+type TFn = ReturnType<typeof useT>
 const CardScanner = dynamic(() => import('@/components/CardScanner'), { ssr: false })
 const BinderLibrary = dynamic(() => import('@/components/BinderLibrary'), { ssr: false })
 
@@ -199,13 +227,14 @@ function EyeIcon({ open }: { open: boolean }) {
 function NotesPersoField({ value, isPublic, onChange, onTogglePublic }: {
   value: string; isPublic: boolean; onChange: (v: string) => void; onTogglePublic: () => void
 }) {
+  const T = useT()
   return (
     <div>
       <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>Notes personnelles</label>
       <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
-        <input value={value} onChange={e => onChange(e.target.value)} placeholder="Ex : auto in person, achetée 40€ le 12/03..." style={{ flex: 1, minWidth: 0 }} />
+        <input value={value} onChange={e => onChange(e.target.value)} placeholder={T('exAutoInPerson')} style={{ flex: 1, minWidth: 0 }} />
         <button type="button" onClick={onTogglePublic}
-          title={isPublic ? 'Publique — visible sur la fiche de la carte. Cliquer pour rendre privée.' : 'Privée — visible seulement par toi. Cliquer pour rendre publique.'}
+          title={isPublic ? T('publiqueVisibleSurLa') : T('priveeVisibleSeulementPar')}
           style={{
             flexShrink: 0, width: 40, borderRadius: 8, border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -215,7 +244,7 @@ function NotesPersoField({ value, isPublic, onChange, onTogglePublic }: {
         </button>
       </div>
       <p style={{ fontSize: 11, color: '#999', marginTop: 4 }}>
-        {isPublic ? '🌍 Publique — visible sur la fiche de la carte.' : '🔒 Privée — visible seulement par toi.'}
+        {isPublic ? T('publiqueVisibleSurLa2') : T('priveeVisibleSeulementPar2')}
       </p>
     </div>
   )
@@ -225,6 +254,7 @@ function ImageUploader({ side, label, preview, uploading, aspect, lang, onClear,
   side: 'recto' | 'verso' | 'il' | 'ir'; label: string; preview: string | null; uploading: boolean; aspect?: string
   lang: string; onClear: () => void; onFileChange: (e: React.ChangeEvent<HTMLInputElement>, side: 'recto' | 'verso' | 'il' | 'ir') => void; onCameraClick: (side: 'recto' | 'verso' | 'il' | 'ir') => void
 }) {
+  const T = useT()
   const { t } = useLang()
   // Juste apres l'upload, l'URL Supabase Storage peut ne pas encore etre
   // propagee sur le CDN -- le <img> echoue alors une fois et affichait
@@ -285,6 +315,7 @@ function ImageUploader({ side, label, preview, uploading, aspect, lang, onClear,
 }
 
 export default function AjouterCarte({ params }: { params: Promise<{ userId: string }> }) {
+  const T = useT()
   const { userId } = use(params)
   const { uid: ownerId } = useRouteUserId(userId) // identifiant réel (l'adresse peut contenir le pseudo lisible)
   const router = useRouter()
@@ -584,7 +615,7 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
       if (!user) {
         setUploadingRecto(false); setUploadingVerso(false); setUploadingIL(false); setUploadingIR(false)
         // réseau injoignable : pas de renvoi vers la connexion (le membre est toujours connecté), simple nouvel essai
-        if (unreachable) toast.error('Connexion instable : la photo n’a pas pu être envoyée, réessaie dans un instant.')
+        if (unreachable) toast.error(T('connexionInstableLaPhoto'))
         else router.push('/connexion')
         return
       }
@@ -607,7 +638,7 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
       })() : null
       hdUp?.catch(() => {})
       const { error } = await mainUp
-      if (error) { toast.error('Erreur upload : ' + error.message); setUploadingRecto(false); setUploadingVerso(false); setUploadingIL(false); setUploadingIR(false); return }
+      if (error) { toast.error(T('erreurUpload') + error.message); setUploadingRecto(false); setUploadingVerso(false); setUploadingIL(false); setUploadingIR(false); return }
       const { data } = supabase.storage.from('avatars').getPublicUrl(path)
       const url = data.publicUrl
       let hdUrl: string | null = null
@@ -679,7 +710,7 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
       })
       const card = await resp.json()
       if (!resp.ok || card.error) {
-        setScanError(card.error || `Erreur ${resp.status}`)
+        setScanError(card.error || T('erreur', { v0: resp.status }))
         return
       }
       geminiPrediction.current = card
@@ -725,7 +756,7 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
         body: JSON.stringify({ imageBase64: rectoBase64Ref.current, ebayHints: ebayHintsRef.current, itemType: form.item_type }),
       })
       const card = await resp.json()
-      if (!resp.ok || card.error) { setScanError(card.error || `Erreur ${resp.status}`); return }
+      if (!resp.ok || card.error) { setScanError(card.error || T('erreur', { v0: resp.status })); return }
       geminiPrediction.current = card
       const kept2 = touchedFieldsRef.current
       setForm(f => ({
@@ -945,7 +976,7 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
     let { error } = await supabase.from('cartes_manuelles').insert(row)
     // colonne image_recto_thumb ajoutée par la migration 20261117 : tant qu'elle manque, on enregistre sans la miniature
     if (error && /image_recto_thumb/.test(error.message)) { delete row.image_recto_thumb; ({ error } = await supabase.from('cartes_manuelles').insert(row)) }
-    if (error) { toast.error('Erreur : ' + error.message); setSaving(false); return }
+    if (error) { toast.error(T('erreur2') + error.message); setSaving(false); return }
     // prix privé (ou valeur estimée d'une carte en vente) : enregistré comme valeur de la carte, visible par le propriétaire seul
     { const amt = parsePrice(form.prix_vente); if (amt != null && form.image_recto) await supabase.from('card_values').upsert({ user_id: uid, card_key: form.image_recto, valeur: amt }, { onConflict: 'user_id,card_key' }) }
     galleryMemClear(userId) // la galerie en mémoire n'a pas cette carte : elle sera rechargée
@@ -1010,7 +1041,7 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
     setSaving(true)
 
     const { user, unreachable } = await checkUser()
-    if (!user && unreachable) { toast.error('Connexion instable : la carte n’a pas été enregistrée, réessaie dans un instant.'); setSaving(false); return }
+    if (!user && unreachable) { toast.error(T('connexionInstableLaCarte')); setSaving(false); return }
     if (!user || user.id !== (await resolveRouteUserId(userId))) { router.push('/connexion'); return }
 
     // Doublon = nom + année + marque + collection + variation + numérotation + RC/auto/patch
@@ -1085,15 +1116,15 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
         ))}
       </div>
 
-      <Link href={`/galerie/${userId}/ajouter-lot`} className="da-lot-entry">📚 Ajouter plusieurs cartes d’un coup (recto + verso) →</Link>
+      <Link href={`/galerie/${userId}/ajouter-lot`} className="da-lot-entry">{T('ajouterPlusieursCartesD')}</Link>
       {draftOffer && (
         <div className="da-draft" role="status">
           <div style={{ flex: '1 1 100%', minWidth: 0 }}>
-            <b>Reprendre ton brouillon ?</b>
-            <div className="da-draft-sub">{[draftOffer.form.nom, draftOffer.form.annee, draftOffer.form.marque].filter(Boolean).join(' · ') || 'Carte en cours'} — enregistré {new Date(draftOffer.at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>
+            <b>{T('reprendreTonBrouillon')}</b>
+            <div className="da-draft-sub">{T('enregistre', { v0: [draftOffer.form.nom, draftOffer.form.annee, draftOffer.form.marque].filter(Boolean).join(' · ') || T('carteEnCours'), v1: new Date(draftOffer.at).toLocaleString(currentLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) })}</div>
           </div>
           <button type="button" className="da-confirm-btn primary" onClick={resumeDraft}>Reprendre</button>
-          <button type="button" className="da-confirm-btn" onClick={discardDraft}>Repartir de zéro</button>
+          <button type="button" className="da-confirm-btn" onClick={discardDraft}>{T('repartirDeZero')}</button>
         </div>
       )}
       <form onSubmit={handleSubmit}>
@@ -1271,12 +1302,12 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
               <input value={form.collection} onChange={e => setField('collection', e.target.value)} placeholder={t('addcard_ex_collection')} />
             </div>
             <div>
-              <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>{t('addcard_label_variation')} <HelpTip text="Version particulière de la carte : autre couleur, autre finition ou tirage plus rare (Silver, Gold, Refractor…). Laisse vide pour une carte de base." /></label>
+              <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>{t('addcard_label_variation')} <HelpTip text={T('versionParticuliereDeLa')} /></label>
               <input value={form.variation} onChange={e => setField('variation', e.target.value)} placeholder={t('addcard_ex_variation')} />
             </div>
             {form.item_type === 'memorabilia' ? (
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>Patch <HelpTip text="Morceau de maillot ou d’équipement inséré dans la carte." /></label>
+                <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>Patch <HelpTip text={T('morceauDeMaillotOu')} /></label>
                 <input value={form.card_number} onChange={e => setField('card_number', e.target.value)} placeholder={t('addcard_ex_patch_desc')} />
               </div>
             ) : (
@@ -1294,21 +1325,21 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
             <>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>Grade <HelpTip text="Note donnée par une société de gradation (PSA, BGS, SGC) de 1 à 10. Laisse vide si la carte n’est pas gradée." /></label>
+                  <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>Grade <HelpTip text={T('noteDonneeParUne')} /></label>
                   <input value={form.grade} onChange={e => setField('grade', e.target.value)} placeholder={t('addcard_ex_grade')} />
                 </div>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>{t('addcard_label_card_num')} <HelpTip text="Le numéro imprimé sur la carte dans son set, par exemple 124." /></label>
+                  <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>{t('addcard_label_card_num')} <HelpTip text={T('leNumeroImprimeSur')} /></label>
                   <input value={form.card_number} onChange={e => setField('card_number', e.target.value)} placeholder={t('addcard_ex_card_num')} />
                 </div>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>{t('addcard_label_numbering')} <HelpTip text="Pour une carte à tirage limité : 12/99 veut dire la 12e carte sur 99 exemplaires. 1/1 = carte unique." /></label>
+                  <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>{t('addcard_label_numbering')} <HelpTip text={T('pourUneCarteA')} /></label>
                   <input value={form.num} onChange={e => setField('num', e.target.value)} placeholder={t('addcard_ex_numbering')} />
                 </div>
               </div>
               {form.grade.trim() && form.grade.trim().toLowerCase() !== 'raw' && (
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>{t('addcard_label_cert_num')} <HelpTip text="Numéro de certification inscrit sur l’étiquette du boîtier d’une carte gradée." /></label>
+                  <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>{t('addcard_label_cert_num')} <HelpTip text={T('numeroDeCertificationInscrit')} /></label>
                   <input value={form.cert_number} onChange={e => setForm({ ...form, cert_number: e.target.value })} placeholder={t('addcard_ex_cert_num')} />
                 </div>
               )}
@@ -1358,7 +1389,7 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
             <label htmlFor="qte" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888' }}>Exemplaires</label>
             <input id="qte" type="number" inputMode="numeric" min={1} max={999} value={form.quantite} onChange={e => setForm(f => ({ ...f, quantite: e.target.value }))}
               style={{ width: 80, padding: '8px 10px', borderRadius: 8, border: '1.5px solid #ddd', fontSize: 14 }} />
-            <span style={{ fontSize: 12, color: '#888' }}>même carte en plusieurs exemplaires : une seule fiche</span>
+            <span style={{ fontSize: 12, color: '#888' }}>{T('memeCarteEnPlusieurs')}</span>
           </div>
           <PriceFormField value={form.prix_vente} onChange={v => setForm(f => ({ ...f, prix_vente: v }))} isPublic={form.disponible_vente} onPublicChange={v => setForm(f => ({ ...f, disponible_vente: v }))} />
           {form.disponible_vente && (

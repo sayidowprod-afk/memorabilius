@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createServerServiceClient } from '@/lib/supabaseServer'
 import CardTagBadges from '@/components/CardTagBadges'
+import { Txt } from './Txt'
 
 // Wishlist d'un membre partagée par lien (lecture seule, sans connexion). Jamais indexée.
 export const dynamic = 'force-dynamic'
@@ -29,9 +30,9 @@ export default async function SharedWishlistPage({ params }: { params: Promise<{
   if (!owner) {
     return (
       <main style={{ maxWidth: 640, margin: '60px auto', padding: '0 16px', textAlign: 'center' }}>
-        <h1 style={{ fontSize: 'clamp(2rem, 4.5vw, 2.75rem)' }}>Lien introuvable</h1>
-        <p style={{ color: 'var(--text2, #666)' }}>Cette wishlist n’est plus partagée, ou le lien est incorrect.</p>
-        <Link href="/" style={{ textDecoration: 'underline' }}>Retour à l’accueil</Link>
+        <h1 style={{ fontSize: 'clamp(2rem, 4.5vw, 2.75rem)' }}><Txt k="notFoundTitle" /></h1>
+        <p style={{ color: 'var(--text2, #666)' }}><Txt k="notFound" /></p>
+        <Link href="/" style={{ textDecoration: 'underline' }}><Txt k="backHome" /></Link>
       </main>
     )
   }
@@ -44,13 +45,13 @@ export default async function SharedWishlistPage({ params }: { params: Promise<{
           <img src={owner.avatar_url} alt="" width={52} height={52} style={{ width: 52, height: 52, borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--text, #fff)' }} />
         )}
         <div style={{ minWidth: 0 }}>
-          <div style={{ font: '800 12px system-ui, sans-serif', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text2, #666)' }}>Wishlist de</div>
-          <h1 style={{ fontSize: 'clamp(2rem, 4.5vw, 2.75rem)', margin: 0, lineHeight: 1 }}>{owner.display_name || 'Collectionneur'}</h1>
+          <div style={{ font: '800 12px system-ui, sans-serif', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text2, #666)' }}><Txt k="wishlistOf" /></div>
+          <h1 style={{ fontSize: 'clamp(2rem, 4.5vw, 2.75rem)', margin: 0, lineHeight: 1 }}>{owner.display_name || <Txt k="collector" />}</h1>
         </div>
-        <Link href={`/galerie/${owner.slug || owner.id}`} className="btn-main btn-secondary" style={{ marginLeft: 'auto', padding: '10px 16px', fontSize: 13 }}>Voir sa galerie</Link>
+        <Link href={`/galerie/${owner.slug || owner.id}`} className="btn-main btn-secondary" style={{ marginLeft: 'auto', padding: '10px 16px', fontSize: 13 }}><Txt k="viewGallery" /></Link>
       </div>
-      <p style={{ color: 'var(--text2, #666)', margin: '0 0 18px' }}>{items.length} carte{items.length > 1 ? 's' : ''} recherchée{items.length > 1 ? 's' : ''}. Tu en as une ? Écris-lui depuis sa galerie.</p>
-      {items.length === 0 && <p>Cette wishlist est vide pour le moment.</p>}
+      <p style={{ color: 'var(--text2, #666)', margin: '0 0 18px' }}><Txt k={items.length > 1 ? 'countMany' : 'countOne'} n={items.length} /></p>
+      {items.length === 0 && <p><Txt k="empty" /></p>}
       <div style={{ display: 'grid', gap: 10 }}>
         {items.map(item => (
           <div key={item.id} style={{ border: '2px solid var(--border, #243063)', background: 'var(--card-bg, transparent)', padding: '14px 18px' }}>

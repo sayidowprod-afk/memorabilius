@@ -5,6 +5,14 @@ import QRCode from 'qrcode'
 import { useLang } from '@/lib/LangContext'
 import { useIsNative } from '@/lib/useIsNative'
 import { saveOrShareFile } from '@/lib/saveOrShare'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  telechargerLeQr: ['⬇ Télécharger le QR', '⬇ Download the QR', '⬇ QR herunterladen', '⬇ Descargar el QR', '⬇ Scarica il QR'],
+  copie: ['Copié', 'Copied', 'Kopiert', 'Copiado', 'Copiato'],
+  copier: ['Copier', 'Copy', 'Kopieren', 'Copiar', 'Copia'],
+})
+type TFn = ReturnType<typeof useT>
 
 interface Props {
   url: string
@@ -41,6 +49,7 @@ function rrect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h
 
 
 export default function ShareButton({ url, title, subtitle, compact, showLabel, buttonStyle, open, onOpenChange, hideTrigger }: Props) {
+  const T = useT()
   const [internalOpen, setInternalOpen] = useState(false)
   const showModal = open !== undefined ? open : internalOpen
   const setShowModal = (v: boolean) => {
@@ -205,7 +214,7 @@ export default function ShareButton({ url, title, subtitle, compact, showLabel, 
                 background: BRAND, color: 'white', border: 'none', borderRadius: 8,
                 padding: '8px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 13,
               }}>
-                ⬇ Télécharger le QR
+                {T('telechargerLeQr')}
               </button>
             </div>
 
@@ -220,7 +229,7 @@ export default function ShareButton({ url, title, subtitle, compact, showLabel, 
                 fontSize: 13, whiteSpace: 'nowrap', transition: 'background 0.2s',
                 display: 'flex', alignItems: 'center', gap: 5,
               }}>
-                {copied ? <><span className="selection-check-pop">✓</span> Copié</> : 'Copier'}
+                {copied ? <><span className="selection-check-pop">✓</span> {T('copie')}</> : T('copier')}
               </button>
             </div>
 

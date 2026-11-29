@@ -1,5 +1,34 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { makeUseT } from '@/lib/i18nFeature'
+import { currentLocale } from '@/lib/uiLocale'
+
+const useT = makeUseT({
+  weekOf: ['Semaine du {a} au {b}', 'Week of {a} to {b}', 'Woche vom {a} bis {b}', 'Semana del {a} al {b}', 'Settimana dal {a} al {b}'],
+  p30: ['30 j', '30 d', '30 T.', '30 d', '30 g'],
+  p3m: ['3 mois', '3 months', '3 Monate', '3 meses', '3 mesi'],
+  p6m: ['6 mois', '6 months', '6 Monate', '6 meses', '6 mesi'],
+  p12m: ['12 mois', '12 months', '12 Monate', '12 meses', '12 mesi'],
+  pYear: ['Cette année', 'This year', 'Dieses Jahr', 'Este año', 'Quest’anno'],
+  pAll: ['Tout', 'All', 'Alle', 'Todo', 'Tutto'],
+  granJour: ['jour', 'day', 'Tag', 'día', 'giorno'],
+  granSemaine: ['semaine', 'week', 'Woche', 'semana', 'settimana'],
+  granMois: ['mois', 'month', 'Monat', 'mes', 'mese'],
+  autoGran: ['Auto ({g})', 'Auto ({g})', 'Auto ({g})', 'Auto ({g})', 'Auto ({g})'],
+  zoomOut: ['↩ Dézoomer', '↩ Zoom out', '↩ Zoom zurücksetzen', '↩ Alejar', '↩ Riduci zoom'],
+  perAvg: ['par {u} en moyenne', 'per {u} on average', 'pro {u} im Durchschnitt', 'por {u} de media', 'per {u} in media'],
+  vsPrev: ['vs période précédente', 'vs previous period', 'vs. vorheriger Zeitraum', 'vs período anterior', 'vs periodo precedente'],
+  chartAria: ['Dépenses sur la période choisie', 'Spending over the chosen period', 'Ausgaben im gewählten Zeitraum', 'Gastos en el período elegido', 'Spese nel periodo scelto'],
+  noPurchase: ['Aucun achat sur cette période', 'No purchase in this period', 'Kein Kauf in diesem Zeitraum', 'Ninguna compra en este período', 'Nessun acquisto in questo periodo'],
+  tooFine: ['Précision « {w} » trop fine pour cette durée : affichage par {g}.', 'Precision “{w}” is too fine for this duration: showing by {g}.', 'Genauigkeit „{w}“ ist für diesen Zeitraum zu fein: Anzeige nach {g}.', 'La precisión «{w}» es demasiado fina para esta duración: se muestra por {g}.', 'La precisione «{w}» è troppo fine per questa durata: visualizzazione per {g}.'],
+  hintZoom: ['Glisse sur le graphique pour zoomer sur une période', 'Drag on the chart to zoom into a period', 'Ziehe im Diagramm, um auf einen Zeitraum zu zoomen', 'Desliza sobre el gráfico para ampliar un período', 'Trascina sul grafico per ingrandire un periodo'],
+  hintBar: [' · clique sur une barre pour la détailler', ' · click a bar to see its details', ' · klicke auf einen Balken für Details', ' · haz clic en una barra para ver el detalle', ' · clicca su una barra per vederne i dettagli'],
+  overviewAria: ['Vue d’ensemble : déplace ou redimensionne la fenêtre', 'Overview: move or resize the window', 'Übersicht: Fenster verschieben oder in der Größe ändern', 'Vista general: mueve o cambia el tamaño de la ventana', 'Panoramica: sposta o ridimensiona la finestra'],
+  overviewHint: ['Vue d’ensemble : déplace la fenêtre jaune ou tire ses bords pour choisir la période.', 'Overview: move the yellow window or drag its edges to choose the period.', 'Übersicht: Verschiebe das gelbe Fenster oder ziehe an den Rändern, um den Zeitraum zu wählen.', 'Vista general: mueve la ventana amarilla o arrastra sus bordes para elegir el período.', 'Panoramica: sposta la finestra gialla o trascina i bordi per scegliere il periodo.'],
+  periodAria: ['Période', 'Period', 'Zeitraum', 'Período', 'Periodo'],
+  precisionAria: ['Précision', 'Precision', 'Genauigkeit', 'Precisión', 'Precisione'],
+})
+type TFn = ReturnType<typeof useT>
 
 // Graphique détaillé des dépenses : période choisie à la souris (glisser sur le graphique pour zoomer, mini-carte pour
 // déplacer / redimensionner la fenêtre), raccourcis de période, dates exactes, granularité jour / semaine / mois,
@@ -9,7 +38,7 @@ type Gran = 'jour' | 'semaine' | 'mois'
 type Bucket = { start: number; end: number; total: number; n: number; ebay: number; vinted: number; titres: string[] }
 
 const DAY = 86400000
-const eur = (v: number) => v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: v >= 100 ? 0 : 2 })
+const eur = (v: number) => v.toLocaleString(currentLocale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: v >= 100 ? 0 : 2 })
 const sod = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() }
 const som = (t: number) => { const d = new Date(sod(t)); d.setDate(1); return d.getTime() }
 const sow = (t: number) => { const d = new Date(sod(t)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime() }
@@ -17,7 +46,7 @@ const startOf = (t: number, g: Gran) => (g === 'jour' ? sod(t) : g === 'semaine'
 const nextOf = (t: number, g: Gran) => { const d = new Date(t); if (g === 'jour') d.setDate(d.getDate() + 1); else if (g === 'semaine') d.setDate(d.getDate() + 7); else d.setMonth(d.getMonth() + 1); return d.getTime() }
 const inputDate = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const fromInput = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).getTime() }
-const fmtDay = (t: number) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+const fmtDay = (t: number) => new Date(t).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })
 
 function niceMax(v: number) {
   if (v <= 0) return 10
@@ -25,24 +54,26 @@ function niceMax(v: number) {
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p
 }
 
-function labelOf(b: Bucket, g: Gran) {
+function labelOf(b: Bucket, g: Gran, TT: TFn) {
   const d = new Date(b.start)
-  if (g === 'jour') return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })
-  if (g === 'semaine') return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
-  return d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '') + (d.getMonth() === 0 ? ' ' + String(d.getFullYear()).slice(2) : '')
+  if (g === 'jour') return d.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'numeric' })
+  if (g === 'semaine') return d.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })
+  return d.toLocaleDateString(currentLocale(), { month: 'short' }).replace('.', '') + (d.getMonth() === 0 ? ' ' + String(d.getFullYear()).slice(2) : '')
 }
-function fullLabel(b: Bucket, g: Gran) {
-  if (g === 'jour') return new Date(b.start).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-  if (g === 'semaine') return `Semaine du ${fmtDay(b.start)} au ${fmtDay(b.end - DAY)}`
-  return new Date(b.start).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+function fullLabel(b: Bucket, g: Gran, TT: TFn) {
+  if (g === 'jour') return new Date(b.start).toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  if (g === 'semaine') return TT('weekOf', { a: fmtDay(b.start), b: fmtDay(b.end - DAY) })
+  return new Date(b.start).toLocaleDateString(currentLocale(), { month: 'long', year: 'numeric' })
 }
 
 const T = 16, B = 34
 const MW = 800, MH = 56, MP = 6
 
-const PRESETS: Array<[string, number | 'annee' | 'tout']> = [['30 j', 30], ['3 mois', 90], ['6 mois', 182], ['12 mois', 365], ['Cette année', 'annee'], ['Tout', 'tout']]
+const PRESETS: Array<['p30' | 'p3m' | 'p6m' | 'p12m' | 'pYear' | 'pAll', number | 'annee' | 'tout']> = [['p30', 30], ['p3m', 90], ['p6m', 182], ['p12m', 365], ['pYear', 'annee'], ['pAll', 'tout']]
+const GRAN_KEY = { jour: 'granJour', semaine: 'granSemaine', mois: 'granMois' } as const
 
 export default function SpendingChart({ purchases, budget, onPickMonth }: { purchases: ChartPurchase[]; budget: number | null; onPickMonth?: (y: number, m: number) => void }) {
+  const TT = useT()
   const today = sod(Date.now())
   const minT = useMemo(() => (purchases.length ? Math.min(...purchases.map(p => p.t)) : today - 365 * DAY), [purchases, today])
   const lo = som(Math.min(minT, today)), hi = today
@@ -192,8 +223,8 @@ export default function SpendingChart({ purchases, budget, onPickMonth }: { purc
       <style>{CSS}</style>
 
       <div className="spc-bar">
-        <div className="spc-presets" role="group" aria-label="Période">
-          {PRESETS.map(([label, v]) => <button key={label} className={isActive(v) ? 'on' : ''} onClick={() => setPreset(v)}>{label}</button>)}
+        <div className="spc-presets" role="group" aria-label={TT('periodAria')}>
+          {PRESETS.map(([label, v]) => <button key={label} className={isActive(v) ? 'on' : ''} onClick={() => setPreset(v)}>{TT(label)}</button>)}
         </div>
         <div className="spc-dates">
           <label>Du <input type="date" value={inputDate(range.from)} min={inputDate(lo)} max={inputDate(hi)} onChange={e => { const v = e.target.value; if (v) { setHover(null); setRange(r => { const f = Math.min(Math.max(lo, fromInput(v)), hi); return { from: f, to: Math.max(r.to, f) } }) } }} /></label>
@@ -202,31 +233,31 @@ export default function SpendingChart({ purchases, budget, onPickMonth }: { purc
       </div>
 
       <div className="spc-bar">
-        <div className="spc-seg" role="group" aria-label="Précision">
-          {(['auto', 'jour', 'semaine', 'mois'] as const).map(g => <button key={g} className={granPref === g ? 'on' : ''} onClick={() => setGranPref(g)}>{g === 'auto' ? `Auto (${gran})` : g}</button>)}
+        <div className="spc-seg" role="group" aria-label={TT('precisionAria')}>
+          {(['auto', 'jour', 'semaine', 'mois'] as const).map(g => <button key={g} className={granPref === g ? 'on' : ''} onClick={() => setGranPref(g)}>{g === 'auto' ? TT('autoGran', { g: TT(GRAN_KEY[gran]) }) : TT(GRAN_KEY[g])}</button>)}
         </div>
         <div className="spc-opts">
           <label><input type="checkbox" checked={stacked} onChange={e => setStacked(e.target.checked)} /> Par source</label>
           <label><input type="checkbox" checked={cumul} onChange={e => setCumul(e.target.checked)} /> Cumul</label>
-          {stack.length > 0 && <button className="spc-link" onClick={() => { const p = stack[stack.length - 1]; setStack(s => s.slice(0, -1)); setRange(p) }}>↩ Dézoomer</button>}
+          {stack.length > 0 && <button className="spc-link" onClick={() => { const p = stack[stack.length - 1]; setStack(s => s.slice(0, -1)); setRange(p) }}>{TT('zoomOut')}</button>}
         </div>
       </div>
 
       <div className="spc-sum">
         <div><b>{eur(total)}</b><span>{fmtDay(range.from)} → {fmtDay(range.to)} · {days} j</span></div>
         <div><b>{count}</b><span>achat{count > 1 ? 's' : ''}</span></div>
-        <div><b>{eur(total / n)}</b><span>par {gran === 'jour' ? 'jour' : gran === 'semaine' ? 'semaine' : 'mois'} en moyenne</span></div>
-        <div><b>{peak && peak.total > 0 ? eur(peak.total) : '—'}</b><span>pic{peak && peak.total > 0 ? ` (${labelOf(peak, gran)})` : ''}</span></div>
+        <div><b>{eur(total / n)}</b><span>{TT('perAvg', { u: TT(GRAN_KEY[gran]) })}</span></div>
+        <div><b>{peak && peak.total > 0 ? eur(peak.total) : '—'}</b><span>pic{peak && peak.total > 0 ? ` (${labelOf(peak, gran, TT)})` : ''}</span></div>
         <div>
           <b className={hasPrev && total > prevTotal ? 'up' : hasPrev && total < prevTotal ? 'down' : ''}>
             {hasPrev ? `${total >= prevTotal ? '+' : '−'}${eur(Math.abs(total - prevTotal))}` : '—'}
           </b>
-          <span>vs période précédente{hasPrev ? ` (${eur(prevTotal)})` : ''}</span>
+          <span>{TT('vsPrev')}{hasPrev ? ` (${eur(prevTotal)})` : ''}</span>
         </div>
       </div>
 
       <div className="spc-plot" ref={plotRef}>
-        <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="spc-svg" role="img" aria-label="Dépenses sur la période choisie" onPointerLeave={() => { if (!drag) setHover(null) }}>
+        <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="spc-svg" role="img" aria-label={TT('chartAria')} onPointerLeave={() => { if (!drag) setHover(null) }}>
           {ticks.map(k => (
             <g key={k}>
               <line x1={L} x2={W - R} y1={T + IH - k * IH} y2={T + IH - k * IH} stroke="currentColor" opacity={k === 0 ? 0.4 : 0.12} />
@@ -257,9 +288,9 @@ export default function SpendingChart({ purchases, budget, onPickMonth }: { purc
               points={cum.map((v, i) => `${L + i * slot + slot / 2},${yAt(v, cmax)}`).join(' ')} />
           )}
 
-          {count === 0 && <text x={L + IW / 2} y={T + IH / 2} textAnchor="middle" fontSize="13" fill="currentColor" opacity="0.55">Aucun achat sur cette période</text>}
+          {count === 0 && <text x={L + IW / 2} y={T + IH / 2} textAnchor="middle" fontSize="13" fill="currentColor" opacity="0.55">{TT('noPurchase')}</text>}
           {buckets.map((b, i) => (i % labelEvery === 0 ? (
-            <text key={b.start} x={L + i * slot + slot / 2} y={H - 12} textAnchor="middle" fontSize="11" fill="currentColor" opacity="0.7">{labelOf(b, gran)}</text>
+            <text key={b.start} x={L + i * slot + slot / 2} y={H - 12} textAnchor="middle" fontSize="11" fill="currentColor" opacity="0.7">{labelOf(b, gran, TT)}</text>
           ) : null))}
 
           {drag && drag.a !== drag.b && (
@@ -272,18 +303,18 @@ export default function SpendingChart({ purchases, budget, onPickMonth }: { purc
 
         {hb && !drag && (
           <div className="spc-tip" style={{ width: Math.min(250, W - 8), left: Math.min(Math.max(L + hover! * slot + slot / 2 - Math.min(250, W - 8) / 2, 4), Math.max(4, W - Math.min(250, W - 8) - 4)) }}>
-            <b>{fullLabel(hb, gran)}</b>
+            <b>{fullLabel(hb, gran, TT)}</b>
             <div className="spc-tip-total">{eur(hb.total)}{budgetPer ? <small> / {eur(budgetPer)}</small> : null}</div>
             <div>{hb.n} achat{hb.n > 1 ? 's' : ''}{hb.ebay > 0 && hb.vinted > 0 ? ` · eBay ${eur(hb.ebay)} · Vinted ${eur(hb.vinted)}` : hb.n > 0 ? ` · ${hb.vinted > 0 ? 'Vinted' : 'eBay'}` : ''}</div>
             {hb.titres.map((t, k) => <div key={k} className="spc-tip-item">{t.length > 44 ? t.slice(0, 42) + '…' : t}</div>)}
             {cumul && <div>Cumul : {eur(cum[hover!])}</div>}
           </div>
         )}
-        {adjusted && <div className="spc-hint">Précision « {wanted} » trop fine pour cette durée : affichage par {gran}.</div>}
-        <div className="spc-hint">Glisse sur le graphique pour zoomer sur une période{gran !== 'jour' ? ' · clique sur une barre pour la détailler' : ''}.</div>
+        {adjusted && <div className="spc-hint">{TT('tooFine', { w: TT(GRAN_KEY[wanted as keyof typeof GRAN_KEY]), g: TT(GRAN_KEY[gran]) })}</div>}
+        <div className="spc-hint">{TT('hintZoom')}{gran !== 'jour' ? TT('hintBar') : ''}.</div>
       </div>
 
-      <svg ref={miniRef} viewBox={`0 0 ${MW} ${MH}`} className="spc-mini" role="img" aria-label="Vue d’ensemble : déplace ou redimensionne la fenêtre">
+      <svg ref={miniRef} viewBox={`0 0 ${MW} ${MH}`} className="spc-mini" role="img" aria-label={TT('overviewAria')}>
         {miniMonths.map(m => { const h = (m.v / mmax) * (MH - 14); return <rect key={m.s} x={tx(m.s) + 1} y={MH - 8 - h} width={Math.max(1, tx(nextOf(m.s, 'mois')) - tx(m.s) - 2)} height={Math.max(m.v > 0 ? 2 : 0, h)} fill="#5b8def" opacity="0.55" /> })}
         <rect x={MP} y={4} width={Math.max(0, tx(range.from) - MP)} height={MH - 12} fill="#000" opacity="0.38" />
         <rect x={tx(range.to + DAY)} y={4} width={Math.max(0, MP + mw - tx(range.to + DAY))} height={MH - 12} fill="#000" opacity="0.38" />
@@ -293,7 +324,7 @@ export default function SpendingChart({ purchases, budget, onPickMonth }: { purc
         <rect x="0" y="0" width={MW} height={MH} fill="transparent" style={{ cursor: 'ew-resize', touchAction: 'none' }}
           onPointerDown={mDown} onPointerMove={mMove} onPointerUp={mUp} onPointerCancel={mUp} />
       </svg>
-      <div className="spc-hint">Vue d’ensemble : déplace la fenêtre jaune ou tire ses bords pour choisir la période.</div>
+      <div className="spc-hint">{TT('overviewHint')}</div>
     </div>
   )
 }

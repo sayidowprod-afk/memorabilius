@@ -8,6 +8,14 @@ import { useTheme } from '@/lib/ThemeContext'
 import { useLang } from '@/lib/LangContext'
 import EmptyState from '@/components/EmptyState'
 import RelTime from '@/components/RelTime'
+import { currentLocale } from '@/lib/uiLocale'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  ceQueDisentSes: ['⭐ Ce que disent ses partenaires d’échange', '⭐ What their trading partners say', '⭐ Was seine Tauschpartner sagen', '⭐ Lo que dicen sus compañeros de intercambio', '⭐ Cosa dicono i suoi partner di scambio'],
+  unMembre: ['Un membre', 'A member', 'Ein Mitglied', 'Un miembro', 'Un membro'],
+})
+type TFn = ReturnType<typeof useT>
 
 const EMOJIS = [
   '😀','😂','🥰','😍','🤩','😎','🥳','🤯','😮','🔥',
@@ -199,6 +207,7 @@ export default function GalerieComments({ galerieUserId, accent, isOwner, cardKe
   galerieUserId: string; accent: string; isOwner: boolean
   cardKey?: string; binderId?: number; notifyUserId?: string; emptyLabel?: string
 }) {
+  const T = useT()
   const [comments, setComments] = useState<Comment[]>([])
   // 966 : avis positifs (4-5 étoiles avec un mot) laissés après des échanges terminés, affichés en vitrine sur les commentaires de la galerie
   const [praise, setPraise] = useState<{ id: string; rating: number; comment: string; created_at: string; profile: Profile | null }[]>([])
@@ -445,7 +454,7 @@ export default function GalerieComments({ galerieUserId, accent, isOwner, cardKe
 
       {praise.length > 0 && (
         <div style={{ marginBottom: 20, background: dark ? '#1f2a1f' : '#f1faf3', border: `1px solid ${dark ? '#2d4a33' : '#cfe9d6'}`, borderRadius: 14, padding: '14px 16px' }}>
-          <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 10, color: dark ? '#7fd69a' : '#1f7a3f' }}>⭐ Ce que disent ses partenaires d’échange</div>
+          <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 10, color: dark ? '#7fd69a' : '#1f7a3f' }}>{T('ceQueDisentSes')}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {praise.map(p => (
               <div key={p.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
@@ -454,7 +463,7 @@ export default function GalerieComments({ galerieUserId, accent, isOwner, cardKe
                   <div style={{ fontSize: 13, color: textMain, lineHeight: 1.4, overflowWrap: 'anywhere' }}>« {p.comment} »</div>
                   <div style={{ fontSize: 11, color: textMuted, marginTop: 2 }}>
                     <span style={{ color: '#e0a526' }}>{'★'.repeat(p.rating)}</span>{' '}
-                    {p.profile ? (p.profile.slug ? <Link href={`/galerie/${p.profile.slug}`} style={{ color: 'inherit', fontWeight: 700 }}>{p.profile.display_name}</Link> : <b>{p.profile.display_name}</b>) : 'Un membre'} · échange du {new Date(p.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
+                    {p.profile ? (p.profile.slug ? <Link href={`/galerie/${p.profile.slug}`} style={{ color: 'inherit', fontWeight: 700 }}>{p.profile.display_name}</Link> : <b>{p.profile.display_name}</b>) : T('unMembre')} · échange du {new Date(p.created_at).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'long' })}
                   </div>
                 </div>
               </div>

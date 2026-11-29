@@ -11,6 +11,32 @@ import { teamSlug, normalizeName } from '@/lib/playerSlug'
 import FunkoBox from '@/components/FunkoBox'
 import { TEAM_COLORS, teamPalette } from '@/lib/teamColors'
 import type { BobbleFig } from '@/lib/bobbleheadsServer'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  typePlayer: ['Joueur', 'Player', 'Spieler', 'Jugador', 'Giocatore'],
+  typeTeam: ['Équipe', 'Team', 'Team', 'Equipo', 'Squadra'],
+  typeCollection: ['Collection', 'Collection', 'Sammlung', 'Colección', 'Collezione'],
+  retourAuxPcs: ['← Retour aux PCs', '← Back to PCs', '← Zurück zu den PCs', '← Volver a las PC', '← Torna alle PC'],
+  aucuneCarteDansTa: ['Aucune carte dans ta collection', 'No cards in your collection', 'Keine Karten in deiner Sammlung', 'Ninguna carta en tu colección', 'Nessuna carta nella tua collezione'],
+  fermer: ['Fermer', 'Close', 'Schließen', 'Cerrar', 'Chiudi'],
+  ajouteCeQueTu: ['Ajoute ce que tu collectionnes', 'Add what you collect', 'Füge hinzu, was du sammelst', 'Añade lo que coleccionas', 'Aggiungi ciò che collezioni'],
+  aucunPcPartage: ['Aucun PC partagé', 'No shared PC', 'Keine geteilte PC', 'Ninguna PC compartida', 'Nessuna PC condivisa'],
+  annuler: ['✕ Annuler', '✕ Cancel', '✕ Abbrechen', '✕ Cancelar', '✕ Annulla'],
+  ajouter: ['+ Ajouter', '+ Add', '+ Hinzufügen', '+ Añadir', '+ Aggiungi'],
+  chargementDeLaGalerie: ['Chargement de la galerie…', 'Loading the gallery…', 'Galerie wird geladen…', 'Cargando la galería…', 'Caricamento della galleria…'],
+  aucunPcSuivi: ['Aucun PC suivi', 'No PC followed', 'Keine PC verfolgt', 'Ninguna PC seguida', 'Nessuna PC seguita'],
+  joueurEquipeOuCollection: ['Joueur, équipe ou collection — suis tes cartes', 'Player, team or collection — follow your cards', 'Spieler, Team oder Sammlung – verfolge deine Karten', 'Jugador, equipo o colección: sigue tus cartas', 'Giocatore, squadra o collezione: segui le tue carte'],
+  aucunPcPartagePour: ['Aucun PC partagé pour l\'instant.', 'No shared PC for now.', 'Vorerst keine geteilte PC.', 'Ninguna PC compartida por ahora.', 'Nessuna PC condivisa per ora.'],
+  glisserPourReordonner: ['⠿ Glisser pour réordonner', '⠿ Drag to reorder', '⠿ Zum Umsortieren ziehen', '⠿ Arrastra para reordenar', '⠿ Trascina per riordinare'],
+  complete: ['{v0}% complété', '{v0}% complete', '{v0} % vollständig', '{v0} % completado', '{v0}% completato'],
+  cartes: ['cartes', 'cards', 'Karten', 'cartas', 'carte'],
+  checklistCompleteDuJoueur: ['Checklist complète du joueur', 'Player’s full checklist', 'Vollständige Checkliste des Spielers', 'Checklist completa del jugador', 'Checklist completa del giocatore'],
+  tousLesJoueursDe: ['Tous les joueurs de la franchise', 'All the franchise’s players', 'Alle Spieler der Franchise', 'Todos los jugadores de la franquicia', 'Tutti i giocatori della franchigia'],
+  retirer: ['Retirer', 'Remove', 'Entfernen', 'Quitar', 'Rimuovi'],
+  cartes2: ['✓ {v0} / {v1} cartes ›', '✓ {v0} / {v1} cards ›', '✓ {v0} / {v1} Karten ›', '✓ {v0} / {v1} cartas ›', '✓ {v0} / {v1} carte ›'],
+})
+type TFn = ReturnType<typeof useT>
 
 // PC "equipe" -> franchise connue (nom complet, ou dernier mot : "76ers" -> Philadelphia 76ers)
 function findFranchiseTeam(name: string) {
@@ -38,7 +64,7 @@ interface PCEntry {
 
 interface PlayerStats { total: number; owned: number; loading: boolean }
 
-const TYPE_LABEL: Record<PCType, string> = { player: 'Joueur', team: 'Équipe', collection: 'Collection' }
+const TYPE_KEY = { player: 'typePlayer', team: 'typeTeam', collection: 'typeCollection' } as const
 const TYPE_COLOR: Record<PCType, string> = { player: '#3b82f6', team: '#10b981', collection: '#f59e0b' }
 
 function getBestCard(pool: Card[]): Card | undefined {
@@ -58,6 +84,7 @@ function getBestCard(pool: Card[]): Card | undefined {
 export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, dark, isOwner, initialPCs }: {
   cards: Card[]; cardsLoaded?: boolean; userId: string; accent: string; dark: boolean; isOwner: boolean; initialPCs?: PCEntry[]
 }) {
+  const T = useT()
   const storageKey = `memorabilius_pcs_${userId}`
   const [pcs, setPCs]   = useState<PCEntry[]>([])
   const [pStats, setPStats] = useState<Map<string, PlayerStats>>(new Map())
@@ -282,7 +309,7 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
           padding: '7px 14px', borderRadius: 8, background: bg2,
           border: `1.5px solid ${border}`, color: muted,
           fontSize: 13, fontWeight: 700, cursor: 'pointer', marginBottom: 16,
-        }}>← Retour aux PCs</button>
+        }}>{T('retourAuxPcs')}</button>
 
         <div>
           <div style={{ marginBottom: 16 }}>
@@ -291,7 +318,7 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
           </div>
           {pool.length === 0 ? (
             <div style={{ textAlign: 'center', padding: 32, background: bg2, borderRadius: 12, border: `1.5px solid ${border}`, color: muted, fontSize: 14 }}>
-              Aucune carte dans ta collection
+              {T('aucuneCarteDansTa')}
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3, maxHeight: 600, overflowY: 'auto' }}>
@@ -322,7 +349,7 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
       {frOpen && frTeam && frList && (
         <div onClick={() => setFrOpen(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 3000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '4vh 12px', overflowY: 'auto' }}>
           <div onClick={e => e.stopPropagation()} style={{ position: 'relative', width: '100%', maxWidth: 980, background: dark ? '#10162b' : '#ffffff', border: `3px solid ${dark ? '#ffffff55' : '#111'}`, padding: '22px 20px 26px' }}>
-            <button onClick={() => setFrOpen(null)} aria-label="Fermer" style={{ position: 'absolute', top: 8, right: 10, background: 'none', border: 'none', fontSize: 26, cursor: 'pointer', color: muted, lineHeight: 1 }}>×</button>
+            <button onClick={() => setFrOpen(null)} aria-label={T('fermer')} style={{ position: 'absolute', top: 8, right: 10, background: 'none', border: 'none', fontSize: 26, cursor: 'pointer', color: muted, lineHeight: 1 }}>×</button>
             <FranchiseChecklist team={frTeam.name} players={frList} color={frTeam.color} ownedNames={ownedNames} ownedFlags={ownedFlags} sport={frTeam.sport}
               overrides={frOpen.manualChecks || {}}
               onToggle={isOwner ? (key, value) => {
@@ -339,7 +366,7 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
       {playerPopupOpen && (
         <div onClick={() => setPlayerPopupOpen(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 3000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '4vh 12px', overflowY: 'auto' }}>
           <div onClick={e => e.stopPropagation()} style={{ position: 'relative', width: '100%', maxWidth: 980, background: dark ? '#10162b' : '#ffffff', border: `3px solid ${dark ? '#ffffff55' : '#111'}`, padding: '22px 20px 26px' }}>
-            <button onClick={() => setPlayerPopupOpen(null)} aria-label="Fermer" style={{ position: 'absolute', top: 8, right: 10, background: 'none', border: 'none', fontSize: 26, cursor: 'pointer', color: muted, lineHeight: 1 }}>×</button>
+            <button onClick={() => setPlayerPopupOpen(null)} aria-label={T('fermer')} style={{ position: 'absolute', top: 8, right: 10, background: 'none', border: 'none', fontSize: 26, cursor: 'pointer', color: muted, lineHeight: 1 }}>×</button>
             <PlayerCardPopup playerName={playerPopupOpen.name} userId={userId} color={TYPE_COLOR.player} />
           </div>
         </div>
@@ -349,7 +376,7 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
           <h2 className="on-deco" style={{ fontSize: 18, fontWeight: 900, color: text, margin: '0 0 2px' }}>PCs</h2>
           <p className="on-deco-2" style={{ fontSize: 12, color: muted, margin: 0 }}>
             {pcs.length === 0
-              ? (isOwner ? 'Ajoute ce que tu collectionnes' : 'Aucun PC partagé')
+              ? (isOwner ? T('ajouteCeQueTu') : T('aucunPcPartage'))
               : `${pcs.length} PC${pcs.length > 1 ? 's' : ''} suivi${pcs.length > 1 ? 's' : ''}`}
           </p>
         </div>
@@ -358,7 +385,7 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
             padding: '9px 16px', background: showAdd ? bg2 : accent,
             color: showAdd ? muted : 'white', border: `1.5px solid ${showAdd ? border : accent}`,
             borderRadius: 10, cursor: 'pointer', fontWeight: 800, fontSize: 13,
-          }}>{showAdd ? '✕ Annuler' : '+ Ajouter'}</button>
+          }}>{showAdd ? T('annuler') : T('ajouter')}</button>
         )}
       </div>
 
@@ -371,7 +398,7 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
                 background: addType === t ? TYPE_COLOR[t] : bg,
                 color: addType === t ? 'white' : muted,
                 border: `1.5px solid ${addType === t ? TYPE_COLOR[t] : border}`,
-              }}>{TYPE_LABEL[t]}</button>
+              }}>{T(TYPE_KEY[t])}</button>
             ))}
           </div>
           <input
@@ -388,7 +415,7 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
           />
           {showSug && !cardsLoaded && cards.length === 0 && !addSearch.trim() && (
             <div style={{ position: 'absolute', top: 'calc(100% - 6px)', left: 16, right: 16, background: bg, border: `1.5px solid ${border}`, borderRadius: 10, boxShadow: '0 8px 28px rgba(0,0,0,0.14)', zIndex: 60, padding: '12px 14px', fontSize: 13, color: muted, fontStyle: 'italic' }}>
-              Chargement de la galerie…
+              {T('chargementDeLaGalerie')}
             </div>
           )}
           {showSug && (cardsLoaded || addSearch.trim()) && (suggestions.length > 0 || addSearch.trim()) && (
@@ -415,22 +442,22 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
       {pcs.length === 0 && !showAdd && isOwner && (
         <div style={{ textAlign: 'center', padding: '52px 24px', background: bg2, borderRadius: 16, border: `2px dashed ${border}` }}>
           <div style={{ fontSize: 42, marginBottom: 12 }}>⭐</div>
-          <div style={{ fontSize: 15, fontWeight: 800, color: text, marginBottom: 6 }}>Aucun PC suivi</div>
-          <div style={{ fontSize: 13, color: muted, marginBottom: 20 }}>Joueur, équipe ou collection — suis tes cartes</div>
-          <button onClick={() => setShowAdd(true)} style={{ padding: '10px 22px', background: accent, color: 'white', border: 'none', borderRadius: 10, cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>+ Ajouter</button>
+          <div style={{ fontSize: 15, fontWeight: 800, color: text, marginBottom: 6 }}>{T('aucunPcSuivi')}</div>
+          <div style={{ fontSize: 13, color: muted, marginBottom: 20 }}>{T('joueurEquipeOuCollection')}</div>
+          <button onClick={() => setShowAdd(true)} style={{ padding: '10px 22px', background: accent, color: 'white', border: 'none', borderRadius: 10, cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>{T('ajouter')}</button>
         </div>
       )}
 
       {pcs.length === 0 && !isOwner && (
         <div style={{ textAlign: 'center', padding: '40px 24px', color: muted, fontSize: 14 }}>
-          Aucun PC partagé pour l&apos;instant.
+          {T('aucunPcPartagePour')}
         </div>
       )}
 
       {pcs.length > 0 && (
         <div>
           {isOwner && pcs.length > 1 && (
-            <p style={{ fontSize: 11, color: muted, marginBottom: 10, marginTop: -8 }}>⠿ Glisser pour réordonner</p>
+            <p style={{ fontSize: 11, color: muted, marginBottom: 10, marginTop: -8 }}>{T('glisserPourReordonner')}</p>
           )}
           <div className="pc-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 224px)', gap: 16 }}>
             {pcs.map((pc, idx) => {
@@ -452,7 +479,7 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
                 else if (s && s.total > 0) {
                   pct = (count / s.total) * 100; done = count >= s.total
                   statLine = `${count} / ${s.total}`
-                  sub = `${Math.round(pct)}% complété`
+                  sub = T('complete', { v0: Math.round(pct) })
                 } else if (s) { statLine = '—'; sub = 'Non répertorié' }
               } else if (pc.type === 'team') {
                 statLine = String(count); sub = `${sets} set${sets > 1 ? 's' : ''}`
@@ -488,12 +515,12 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
                       badge={badge}
                       top={isPlayer
                         ? (s?.loading ? <b>…</b> : s && s.total > 0 ? <><b>{count}</b><i /><b>{s.total}</b></> : <b>—</b>)
-                        : <><b>{count}</b><small>cartes</small></>}
-                      statsTitle={isPlayer ? 'Checklist complète du joueur' : `${sets} set${sets > 1 ? 's' : ''}`}
+                        : <><b>{count}</b><small>{T('cartes')}</small></>}
+                      statsTitle={isPlayer ? T('checklistCompleteDuJoueur') : `${sets} set${sets > 1 ? 's' : ''}`}
                       onStats={() => { if (isPlayer) { if (s && s.total > 0) setPlayerPopupOpen(pc) } else setSelected(pc) }}
                       side={!isPlayer && list ? <><b>{have}</b><i /><b>{list.length}</b></> : undefined}
                       sidePct={list && list.length ? (have / list.length) * 100 : 0}
-                      sideTitle="Tous les joueurs de la franchise"
+                      sideTitle={T('tousLesJoueursDe')}
                       onSide={() => setFrOpen(pc)}
                       onOpen={!isPlayer ? () => setSelected(pc) : undefined}
                       isOwner={isOwner}
@@ -523,7 +550,7 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
                   }}
                 >
                   {isOwner && (
-                    <button onClick={() => removePC(pc.id)} title="Retirer" style={{
+                    <button onClick={() => removePC(pc.id)} title={T('retirer')} style={{
                       position: 'absolute', top: 8, right: 8, zIndex: 2,
                       width: 24, height: 24, borderRadius: '50%',
                       background: 'rgba(0,0,0,0.5)', border: 'none', cursor: 'pointer',
@@ -541,7 +568,7 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
                     <span style={{
                       position: 'absolute', bottom: 6, left: 8, background: badgeColor, color: 'white',
                       fontSize: 9, fontWeight: 800, padding: '2px 7px', borderRadius: 10, textTransform: 'uppercase', letterSpacing: '0.04em',
-                    }}>{TYPE_LABEL[pc.type]}</span>
+                    }}>{T(TYPE_KEY[pc.type])}</span>
                   </div>
                   <div style={{ padding: '10px 12px 12px', display: 'flex', flexDirection: 'column', gap: 7, flex: 1 }}>
                     <div style={{ fontSize: 13, fontWeight: 800, color: text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -568,17 +595,17 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
                       // meme calcul que la liste de la franchise : cases cochees / decochees a la main par-dessus la detection automatique
                       const have = list.filter(p => { const k = normalizeName(p[0]); return pc.manualChecks && k in pc.manualChecks ? pc.manualChecks[k] : ownedKeys.has(k) }).length
                       return (
-                        <button onClick={e => { e.stopPropagation(); setFrOpen(pc) }} title="Tous les joueurs de la franchise" style={{
+                        <button onClick={e => { e.stopPropagation(); setFrOpen(pc) }} title={T('tousLesJoueursDe')} style={{
                           alignSelf: 'flex-start', padding: '2px 8px', background: `${TYPE_COLOR.team}1f`, color: TYPE_COLOR.team,
                           border: `1px solid ${TYPE_COLOR.team}66`, borderRadius: 10, cursor: 'pointer', fontWeight: 800, fontSize: 11,
                         }}>🏛 {have} / {list.length} joueurs ›</button>
                       )
                     })()}
                     {pc.type === 'player' && s && !s.loading && s.total > 0 && (
-                      <button onClick={e => { e.stopPropagation(); setPlayerPopupOpen(pc) }} title="Checklist complète du joueur" style={{
+                      <button onClick={e => { e.stopPropagation(); setPlayerPopupOpen(pc) }} title={T('checklistCompleteDuJoueur')} style={{
                         alignSelf: 'flex-start', padding: '2px 8px', background: `${TYPE_COLOR.player}1f`, color: TYPE_COLOR.player,
                         border: `1px solid ${TYPE_COLOR.player}66`, borderRadius: 10, cursor: 'pointer', fontWeight: 800, fontSize: 11,
-                      }}>✓ {count} / {s.total} cartes ›</button>
+                      }}>{T('cartes2', { v0: count, v1: s.total })}</button>
                     )}
                     {pc.type !== 'player' && (
                       <button onClick={() => setSelected(pc)} style={{

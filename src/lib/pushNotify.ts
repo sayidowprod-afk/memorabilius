@@ -39,9 +39,12 @@ async function sendFcmToUser(userId: string, payload: PushPayload) {
       token: t.token,
       notification: { title: payload.title, body: payload.body },
       data: payload.url ? { url: payload.url } : undefined,
+      // iOS : nombre affiché sur l'icône de l'app (sans lui, la pastille ne bouge jamais).
+      ...(typeof payload.badge === 'number' ? { apns: { payload: { aps: { badge: payload.badge } } } } : {}),
       android: {
         priority: 'high' as const,
         notification: {
+          ...(typeof payload.badge === 'number' && payload.badge > 0 ? { notificationCount: payload.badge } : {}),
           channelId: payload.channelId || 'community',
           ...(payload.imageUrl ? { imageUrl: payload.imageUrl } : {}),
         },
@@ -76,6 +79,8 @@ export interface PushPayload {
   url?: string
   channelId?: 'messages' | 'trades' | 'wishlist' | 'community'
   imageUrl?: string
+  // Nombre de notifications non lues, ajouté automatiquement par sendPushToUser (pastille sur l'icône).
+  badge?: number
 }
 
 const CHANNEL_PREF_COLUMN: Record<NonNullable<PushPayload['channelId']>, string> = {
@@ -96,8 +101,15 @@ export async function isChannelAllowed(userId: string, channelId?: PushPayload['
   return (data as any)?.[column] !== false
 }
 
-export async function sendPushToUser(userId: string, payload: PushPayload) {
-  if (!(await isChannelAllowed(userId, payload.channelId))) return
+export async function sendPushToUser(userId: string, rawPayload: PushPayload) {
+  if (!(await isChannelAllowed(userId, rawPayload.channelId))) return
+  // Pastille sur l'icône : notifications non lues + celle qu'on envoie si elle n'est pas déjà enregistrée en base.
+  let badge: number | undefined
+  try {
+    const { count } = await supabaseAdmin.from('notifications').select('*', { count: 'exact', head: true }).eq('user_id', userId).eq('lu', false)
+    badge = Math.max(1, count || 0)
+  } catch { /* sans pastille : la notification part quand même */ }
+  const payload: PushPayload = { ...rawPayload, ...(badge ? { badge } : {}) }
   await sendFcmToUser(userId, payload)
 
   const { data: subs } = await supabaseAdmin

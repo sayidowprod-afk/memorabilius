@@ -15,6 +15,17 @@ import HeaderSearch from '@/components/HeaderSearch'
 import SettingsMenu, { SettingsInline } from '@/components/SettingsMenu'
 import type { User } from '@supabase/supabase-js'
 import Icon from '@/components/Icon'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  mesAchatsVentes: ['Mes achats & ventes', 'My purchases & sales', 'Meine Käufe & Verkäufe', 'Mis compras y ventas', 'I miei acquisti e vendite'],
+  profil: ['Profil', 'Profile', 'Profil', 'Perfil', 'Profilo'],
+  deco: ['Déco', 'Log out', 'Abmelden', 'Salir', 'Esci'],
+  monProfil: ['Mon profil', 'My profile', 'Mein Profil', 'Mi perfil', 'Il mio profilo'],
+  nouveautes: ['Nouveautés', 'What’s new', 'Neuigkeiten', 'Novedades', 'Novità'],
+  seDeconnecter: ['Se déconnecter', 'Log out', 'Abmelden', 'Cerrar sesión', 'Disconnetti'],
+})
+type TFn = ReturnType<typeof useT>
 
 const LANGS = [
   { code: 'fr' as const, flag: '🇫🇷', label: 'Français' },
@@ -25,6 +36,7 @@ const LANGS = [
 ]
 
 export default function Navbar() {
+  const T = useT()
   const { user } = useAuth()
   const [isAdmin, setIsAdmin] = useState(false)
   const [notifs, setNotifs] = useState(0)
@@ -211,7 +223,7 @@ export default function Navbar() {
             {openDrop === 'outils' && (
               <div style={{ position: 'absolute', top: 56, left: 0, background: dropBg, border: `1px solid ${dropBorder}`, borderRadius: 12, padding: 6, boxShadow: '0 8px 24px rgba(0,0,0,0.12)', minWidth: 160, zIndex: 300 }}>
                 <Link href="/scanner" style={dropItemStyle} onClick={closeDrop}><Icon name="camera" /> {t('nav_scanner')}</Link>
-                {user && <Link href="/mes-achats" style={dropItemStyle} onClick={closeDrop}><Icon name="cart" /> Mes achats & ventes</Link>}
+                {user && <Link href="/mes-achats" style={dropItemStyle} onClick={closeDrop}><Icon name="cart" /> {T('mesAchatsVentes')}</Link>}
                 <Link href="/gradation" style={dropItemStyle} onClick={closeDrop}><Icon name="search" /> {t('nav_gradation')}</Link>
                 <Link href="/setlist" style={dropItemStyle} onClick={closeDrop}><Icon name="list" /> {t('nav_setlist')}</Link>
                 <Link href="/guides" style={dropItemStyle} onClick={closeDrop}><Icon name="book" /> {t('nav_guides')}</Link>
@@ -243,10 +255,10 @@ export default function Navbar() {
           {user === undefined ? (
             <div style={{ visibility: 'hidden', display: 'flex', gap: 8, alignItems: 'center', pointerEvents: 'none' }}>
               <span style={{ fontWeight: 600 }}><Icon name="bell" /></span>
-              <span style={{ fontWeight: 600 }}>Profil</span>
+              <span style={{ fontWeight: 600 }}>{T('profil')}</span>
               <button style={{ background: 'none', border: '1px solid #ddd', borderRadius: 20, padding: '4px 10px', fontSize: 12, fontWeight: 700 }}>FR</button>
               <button style={{ background: 'none', border: '1px solid #ddd', borderRadius: 20, padding: '4px 12px', fontSize: 14 }}>🌙</button>
-              <button style={{ background: 'none', border: '1px solid #ddd', borderRadius: 20, padding: '6px 14px', fontSize: 13 }}>Déco</button>
+              <button style={{ background: 'none', border: '1px solid #ddd', borderRadius: 20, padding: '6px 14px', fontSize: 13 }}>{T('deco')}</button>
             </div>
           ) : user ? (
             <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
@@ -267,11 +279,11 @@ export default function Navbar() {
                 </button>
                 {openDrop === 'user' && (
                   <div role="menu" style={{ position: 'absolute', top: 56, right: 0, background: dropBg, border: `1px solid ${dropBorder}`, borderRadius: 12, padding: 6, boxShadow: '0 8px 24px rgba(0,0,0,0.12)', minWidth: 190, zIndex: 300 }}>
-                    <Link href="/profil" role="menuitem" style={dropItemStyle} onClick={closeDrop}><Icon name="user" /> Mon profil</Link>
-                    <Link href="/nouveautes" role="menuitem" style={dropItemStyle} onClick={closeDrop}><Icon name="sparkle" /> Nouveautés</Link>
+                    <Link href="/profil" role="menuitem" style={dropItemStyle} onClick={closeDrop}><Icon name="user" /> {T('monProfil')}</Link>
+                    <Link href="/nouveautes" role="menuitem" style={dropItemStyle} onClick={closeDrop}><Icon name="sparkle" /> {T('nouveautes')}</Link>
                     <div style={{ margin: '4px 8px', borderTop: `1px solid ${dropBorder}` }} />
                     <button type="button" role="menuitem" className="sm-out" onClick={() => { closeDrop(); handleLogout() }}
-                      style={{ ...dropItemStyle, width: '100%', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', color: dark ? '#ff8a8a' : '#b42318' }}>Se déconnecter</button>
+                      style={{ ...dropItemStyle, width: '100%', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', color: dark ? '#ff8a8a' : '#b42318' }}>{T('seDeconnecter')}</button>
                   </div>
                 )}
               </div>
@@ -311,7 +323,7 @@ export default function Navbar() {
           {user && <Link href="/activite" style={ls} onClick={() => setMenuOpen(false)}><Icon name="news" /> {t('nav_activite')}</Link>}
           <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', color: '#999', letterSpacing: 1, padding: '16px 0 4px' }}>{t('nav_outils')}</div>
           <Link href="/scanner" style={ls} onClick={() => setMenuOpen(false)}><Icon name="camera" /> {t('nav_scanner')}</Link>
-          {user && <Link href="/mes-achats" style={ls} onClick={() => setMenuOpen(false)}><Icon name="cart" /> Mes achats & ventes</Link>}
+          {user && <Link href="/mes-achats" style={ls} onClick={() => setMenuOpen(false)}><Icon name="cart" /> {T('mesAchatsVentes')}</Link>}
           <Link href="/gradation" style={ls} onClick={() => setMenuOpen(false)}><Icon name="search" /> {t('nav_gradation')}</Link>
           <Link href="/setlist" style={ls} onClick={() => setMenuOpen(false)}><Icon name="list" /> {t('nav_setlist')}</Link>
           <Link href="/guides" style={ls} onClick={() => setMenuOpen(false)}><Icon name="book" /> {t('nav_guides')}</Link>

@@ -1,6 +1,7 @@
 // Requêtes « membre connecté » partagées : NavBar, barre du bas, barre du haut, bandeau admin des guides… posaient chacun la même question
 // à la base à chaque page (profil, nombre de notifications). Ici elles sont mémorisées quelques instants et les appels simultanés sont regroupés.
 import { supabase } from '@/lib/supabase'
+import { setAppBadge } from '@/lib/appBadge'
 
 type Entry = { at: number; p: Promise<unknown> }
 const cache = new Map<string, Entry>()
@@ -32,6 +33,7 @@ export function getUnreadNotifs(uid: string, force = false): Promise<number> {
   return memo(`notifs:${uid}`, 4_000, async () => {
     const { count, error } = await supabase.from('notifications').select('*', { count: 'exact', head: true }).eq('user_id', uid).eq('lu', false)
     if (error) throw error
+    setAppBadge(count || 0)
     return count || 0
   }, force)
 }

@@ -1,6 +1,13 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  dansLesCollections: ['Dans les collections ({v0})', 'In collections ({v0})', 'In Sammlungen ({v0})', 'En colecciones ({v0})', 'Nelle collezioni ({v0})'],
+  chargement: ['Chargement…', 'Loading…', 'Wird geladen…', 'Cargando…', 'Caricamento…'],
+})
+type TFn = ReturnType<typeof useT>
 
 type Card = {
   id: string | number; img: string; nom: string; annee: string; marque: string
@@ -13,6 +20,7 @@ type Card = {
 export default function TeamCardsSection({ slug, initialCards, totalCount }: {
   slug: string; initialCards: Card[]; totalCount: number
 }) {
+  const T = useT()
   const [cards, setCards] = useState<Card[]>(initialCards)
   const [hasMore, setHasMore] = useState(totalCount > initialCards.length)
   const [loading, setLoading] = useState(false)
@@ -45,7 +53,7 @@ export default function TeamCardsSection({ slug, initialCards, totalCount }: {
 
   return (
     <section style={{ marginBottom: 40 }}>
-      <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 14, color: 'var(--text, #111)' }}>Dans les collections ({totalCount})</h2>
+      <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 14, color: 'var(--text, #111)' }}>{T('dansLesCollections', { v0: totalCount })}</h2>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12 }}>
         {cards.map((card) => (
           <Link key={card.id} href={`/galerie/${card.user_id}`} style={{ textDecoration: 'none' }}>
@@ -66,7 +74,7 @@ export default function TeamCardsSection({ slug, initialCards, totalCount }: {
       </div>
       {hasMore && (
         <div ref={sentinelRef} style={{ height: 40, marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: 'var(--text3, #999)' }}>
-          {loading ? 'Chargement…' : ''}
+          {loading ? T('chargement') : ''}
         </div>
       )}
     </section>

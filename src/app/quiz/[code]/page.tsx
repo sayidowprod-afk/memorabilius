@@ -3,6 +3,22 @@ import { use, useEffect, useRef, useState } from 'react'
 import { fdlcFont } from '@/lib/fdlcFont'
 import { FDLC_LOGO_URL, FDLC_NAVY, FDLC_NAVY_DEEP, FDLC_RED, FDLC_CHOICE_COLORS } from '@/lib/fdlcBranding'
 import SignatureCrop from '@/components/SignatureCrop'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  echecDeLEnvoi: ['Échec de l\'envoi, réessaie.', 'Sending failed, try again.', 'Senden fehlgeschlagen, versuche es erneut.', 'Falló el envío, inténtalo de nuevo.', 'Invio non riuscito, riprova.'],
+  codeInvalideOuSession: ['Code invalide ou session terminée.', 'Invalid code or session ended.', 'Ungültiger Code oder Sitzung beendet.', 'Código no válido o sesión terminada.', 'Codice non valido o sessione terminata.'],
+  rejoindreLeQuiz: ['Rejoindre le quiz {v0}', 'Join the {v0} quiz', 'Dem {v0}-Quiz beitreten', 'Unirse al quiz {v0}', 'Unisciti al quiz {v0}'],
+  tonPseudo: ['Ton pseudo', 'Your username', 'Dein Benutzername', 'Tu nombre de usuario', 'Il tuo nome utente'],
+  salutLaProchaineQuestion: ['Salut {v0} 👋 La prochaine question arrive', 'Hi {v0} 👋 The next question is coming', 'Hallo {v0} 👋 Die nächste Frage kommt gleich', 'Hola {v0} 👋 La siguiente pregunta llega enseguida', 'Ciao {v0} 👋 La prossima domanda sta arrivando'],
+  merciDAvoirJoue: ['🏁 Merci d\'avoir joué !', '🏁 Thanks for playing!', '🏁 Danke fürs Mitspielen!', '🏁 ¡Gracias por jugar!', '🏁 Grazie per aver giocato!'],
+  bienJoue: ['Bien joué !', 'Well played!', 'Gut gespielt!', '¡Bien jugado!', 'Ben giocato!'],
+  rate: ['Raté !', 'Missed!', 'Daneben!', '¡Fallaste!', 'Sbagliato!'],
+  quelleEstCetteSignature: ['✍️ Quelle est cette signature ?', '✍️ Whose signature is this?', '✍️ Wessen Unterschrift ist das?', '✍️ ¿De quién es esta firma?', '✍️ Di chi è questa firma?'],
+  voteEnregistreEnAttente: ['Vote enregistré, en attente des autres', 'Vote recorded, waiting for the others', 'Stimme gespeichert, warte auf die anderen', 'Voto registrado, esperando a los demás', 'Voto registrato, in attesa degli altri'],
+  tempsEcoule: ['Temps écoulé.', 'Time’s up.', 'Zeit abgelaufen.', 'Tiempo agotado.', 'Tempo scaduto.'],
+})
+type TFn = ReturnType<typeof useT>
 
 interface PromptImage { url: string; cropX: number; cropY: number; cropW: number; cropH: number; rotationDeg: number }
 interface SessionState {
@@ -40,6 +56,7 @@ function useCountdown(startedAt: string | null, durationSeconds: number | null):
 }
 
 export default function QuizJoinPage({ params }: { params: Promise<{ code: string }> }) {
+  const T = useT()
   const { code: rawCode } = use(params)
   const code = rawCode.toUpperCase()
 
@@ -113,14 +130,14 @@ export default function QuizJoinPage({ params }: { params: Promise<{ code: strin
       // pourquoi. Ne marquer comme répondu qu'après un succès confirmé.
       if (!res.ok) {
         const json = await res.json().catch(() => ({}))
-        setAnswerError(json.error || 'Échec de l\'envoi, réessaie.')
+        setAnswerError(json.error || T('echecDeLEnvoi'))
         return
       }
       const next = { ...myAnswers, [poll.session.roundKey]: choiceIndex }
       setMyAnswers(next)
       localStorage.setItem(`quiz_my_answers_${code}`, JSON.stringify(next))
     } catch {
-      setAnswerError('Échec de l\'envoi, réessaie.')
+      setAnswerError(T('echecDeLEnvoi'))
     } finally {
       setSubmitting(false)
     }
@@ -134,7 +151,7 @@ export default function QuizJoinPage({ params }: { params: Promise<{ code: strin
   }
 
   if (notFound) {
-    return <Centered><p style={{ fontSize: 18, fontWeight: 700 }}>Code invalide ou session terminée.</p></Centered>
+    return <Centered><p style={{ fontSize: 18, fontWeight: 700 }}>{T('codeInvalideOuSession')}</p></Centered>
   }
 
   if (!joined) {
@@ -142,13 +159,13 @@ export default function QuizJoinPage({ params }: { params: Promise<{ code: strin
       <Centered>
         <Logo />
         <p style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10 }}>
-          Rejoindre le quiz {code}
+          {T('rejoindreLeQuiz', { v0: code })}
         </p>
         <input
           value={pseudo}
           onChange={e => setPseudo(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && doJoin()}
-          placeholder="Ton pseudo"
+          placeholder={T('tonPseudo')}
           maxLength={20}
           autoFocus
           style={{ width: '100%', maxWidth: 280, padding: '16px 18px', borderRadius: 14, border: '1px solid rgba(255,255,255,0.18)', background: 'rgba(255,255,255,0.07)', color: 'white', fontSize: 17, fontWeight: 700, textAlign: 'center', marginBottom: 14 }}
@@ -172,7 +189,7 @@ export default function QuizJoinPage({ params }: { params: Promise<{ code: strin
         <Logo small />
         <p className={fdlcFont.className} style={{ fontSize: 21, marginBottom: 8, textAlign: 'center' }}>{session.title}</p>
         <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', fontWeight: 700, textAlign: 'center', marginBottom: leaderboard.length > 0 ? 24 : 0 }}>
-          Salut {pseudo} 👋 La prochaine question arrive<span className="quiz-dots" />
+          {T('salutLaProchaineQuestion', { v0: pseudo })}<span className="quiz-dots" />
         </p>
         {leaderboard.length > 0 ? <Leaderboard leaderboard={leaderboard} pseudo={pseudo} /> : <Spinner />}
       </Centered>
@@ -182,7 +199,7 @@ export default function QuizJoinPage({ params }: { params: Promise<{ code: strin
   if (session.status === 'ended') {
     return (
       <Centered>
-        <p className={fdlcFont.className} style={{ fontSize: 22, marginBottom: 20 }}>🏁 Merci d'avoir joué !</p>
+        <p className={fdlcFont.className} style={{ fontSize: 22, marginBottom: 20 }}>{T('merciDAvoirJoue')}</p>
         <Leaderboard leaderboard={leaderboard} pseudo={pseudo} />
       </Centered>
     )
@@ -221,7 +238,7 @@ export default function QuizJoinPage({ params }: { params: Promise<{ code: strin
           <div className="quiz-pop" style={{ textAlign: 'center', marginBottom: 18 }}>
             <div style={{ fontSize: 40, lineHeight: 1 }}>{myCorrect ? '🎉' : '💥'}</div>
             <div className={fdlcFont.className} style={{ fontSize: 22, color: myCorrect ? '#2ecc71' : FDLC_RED, marginTop: 6 }}>
-              {myCorrect ? 'Bien joué !' : 'Raté !'}
+              {myCorrect ? T('bienJoue') : T('rate')}
             </div>
             {myPoints !== null && (
               <div style={{ fontSize: 16, fontWeight: 800, color: 'rgba(255,255,255,0.6)', marginTop: 2 }}>
@@ -234,7 +251,7 @@ export default function QuizJoinPage({ params }: { params: Promise<{ code: strin
         {session.roundType === 'autograph' && session.promptImage ? (
           <div style={{ width: '100%', maxWidth: 300, margin: '0 auto 20px' }}>
             <p style={{ fontSize: 13, fontWeight: 800, color: 'rgba(255,255,255,0.5)', textAlign: 'center', marginBottom: 10, textTransform: 'uppercase', letterSpacing: 1 }}>
-              ✍️ Quelle est cette signature ?
+              {T('quelleEstCetteSignature')}
             </p>
             <SignatureCrop {...session.promptImage} style={{ boxShadow: '0 14px 34px rgba(0,0,0,0.55)' }} />
           </div>
@@ -282,13 +299,13 @@ export default function QuizJoinPage({ params }: { params: Promise<{ code: strin
         </div>
 
         {myChoice !== undefined && !revealed && (
-          <p style={{ marginTop: 18, fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.55)' }}>Vote enregistré, en attente des autres<span className="quiz-dots" /></p>
+          <p style={{ marginTop: 18, fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.55)' }}>{T('voteEnregistreEnAttente')}<span className="quiz-dots" /></p>
         )}
         {answerError && myChoice === undefined && (
           <p style={{ marginTop: 18, fontSize: 13, fontWeight: 700, color: FDLC_RED }}>{answerError}</p>
         )}
         {timeUp && myChoice === undefined && !revealed && (
-          <p style={{ marginTop: 18, fontSize: 13, fontWeight: 700, color: FDLC_RED }}>Temps écoulé.</p>
+          <p style={{ marginTop: 18, fontSize: 13, fontWeight: 700, color: FDLC_RED }}>{T('tempsEcoule')}</p>
         )}
 
         {revealed && (

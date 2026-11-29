@@ -3,6 +3,23 @@ import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '@/lib/supabase'
 import { findVariantGroups, findTeamGroups, resolveTeam, type VariantGroup } from '@/lib/nameVariants'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  impossibleDeModifierPour: ['Impossible de modifier pour le moment. Réessaie dans un instant.', 'Cannot modify right now. Try again in a moment.', 'Änderung derzeit nicht möglich. Versuche es gleich noch einmal.', 'No se puede modificar por ahora. Inténtalo de nuevo en un momento.', 'Impossibile modificare al momento. Riprova tra un momento.'],
+  parExempleLebronJames: ['Par exemple « Lebron James » et « LeBron James ». Les filtres par joueur et par équipe les comptent à part.', 'For example “Lebron James” and “LeBron James”. Player and team filters count them separately.', 'Zum Beispiel „Lebron James“ und „LeBron James“. Die Spieler- und Teamfilter zählen sie getrennt.', 'Por ejemplo «Lebron James» y «LeBron James». Los filtros por jugador y por equipo los cuentan por separado.', 'Per esempio «Lebron James» e «LeBron James». I filtri per giocatore e per squadra li contano separatamente.'],
+  voir: ['Voir →', 'See →', 'Ansehen →', 'Ver →', 'Vedi →'],
+  nettoyerMesNoms: ['Nettoyer mes noms', 'Clean up my names', 'Meine Namen bereinigen', 'Limpiar mis nombres', 'Pulisci i miei nomi'],
+  fermer: ['Fermer', 'Close', 'Schließen', 'Cerrar', 'Chiudi'],
+  seulesLesDifferencesDe: ['Seules les différences de majuscules, d’accents, de ponctuation et d’espaces sont proposées : jamais deux noms qui se ressemblent seulement. Seules les cartes que tu as ajoutées toi-même sont modifiées.', 'Only differences in capitals, accents, punctuation and spaces are suggested: never two names that merely look alike. Only cards you added yourself are modified.', 'Vorgeschlagen werden nur Unterschiede bei Groß-/Kleinschreibung, Akzenten, Satzzeichen und Leerzeichen: nie zwei Namen, die sich nur ähneln. Nur von dir selbst hinzugefügte Karten werden geändert.', 'Solo se proponen las diferencias de mayúsculas, acentos, puntuación y espacios: nunca dos nombres que solo se parecen. Solo se modifican las cartas que añadiste tú.', 'Vengono proposte solo le differenze di maiuscole, accenti, punteggiatura e spazi: mai due nomi che si assomigliano soltanto. Vengono modificate solo le carte che hai aggiunto tu.'],
+  toutEstUnifie: ['Tout est unifié.', 'Everything is unified.', 'Alles ist vereinheitlicht.', 'Todo está unificado.', 'Tutto è unificato.'],
+  joueur: ['Joueur', 'Player', 'Spieler', 'Jugador', 'Giocatore'],
+  equipe: ['Équipe', 'Team', 'Team', 'Equipo', 'Squadra'],
+  nomOfficiel: ['(nom officiel)', '(official name)', '(offizieller Name)', '(nombre oficial)', '(nome ufficiale)'],
+  laPlusUtilisee: ['(la plus utilisée)', '(most used)', '(am häufigsten verwendet)', '(la más usada)', '(la più usata)'],
+  ceSontDeuxChoses: ['Ce sont deux choses différentes', 'These are two different things', 'Das sind zwei verschiedene Dinge', 'Son dos cosas distintas', 'Sono due cose diverse'],
+})
+type TFn = ReturnType<typeof useT>
 
 // 783 · « Nettoyer mes noms » : propose d'unifier les écritures d'un même joueur ou d'une même équipe dans MA galerie.
 // Rien ne s'affiche s'il n'y a rien à unifier. Rien n'est modifié sans clic ; seules mes cartes ajoutées à la main sont corrigées.
@@ -16,6 +33,7 @@ const ignoredKey = (uid: string) => `name-cleanup-ignored-${uid}`
 const readIgnored = (uid: string): Set<string> => { try { return new Set(JSON.parse(localStorage.getItem(ignoredKey(uid)) || '[]')) } catch { return new Set() } }
 
 export default function NameCleanup({ userId, cards, onApplied }: Props) {
+  const T = useT()
   const [ignored, setIgnored] = useState<Set<string>>(() => (typeof window === 'undefined' ? new Set() : readIgnored(userId)))
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
@@ -50,7 +68,7 @@ export default function NameCleanup({ userId, cards, onApplied }: Props) {
     setBusy(id(field, g)); setError('')
     const { error: err } = await supabase.from('cartes_manuelles').update({ [field]: value }).in('id', all).eq('user_id', userId)
     setBusy(null)
-    if (err) { setError('Impossible de modifier pour le moment. Réessaie dans un instant.'); return }
+    if (err) { setError(T('impossibleDeModifierPour')); return }
     onApplied(field, all, value)
     setDone(d => [...d, `${all.length} carte${all.length > 1 ? 's' : ''} → « ${value} »`])
   }
@@ -66,41 +84,41 @@ export default function NameCleanup({ userId, cards, onApplied }: Props) {
         <div className="da-draft" role="status">
           <div style={{ flex: 1, minWidth: 0 }}>
             <b>{groups.length} nom{groups.length > 1 ? 's' : ''} écrit{groups.length > 1 ? 's' : ''} de plusieurs façons</b>
-            <div className="da-draft-sub">Par exemple « Lebron James » et « LeBron James ». Les filtres par joueur et par équipe les comptent à part.</div>
+            <div className="da-draft-sub">{T('parExempleLebronJames')}</div>
           </div>
-          <button type="button" className="da-confirm-btn primary" onClick={() => { setDone([]); setOpen(true) }}>Voir →</button>
+          <button type="button" className="da-confirm-btn primary" onClick={() => { setDone([]); setOpen(true) }}>{T('voir')}</button>
         </div>
       )}
       {open && typeof document !== 'undefined' && createPortal(
-        <div role="dialog" aria-modal="true" aria-label="Nettoyer mes noms" onClick={e => { if (e.target === e.currentTarget) setOpen(false) }}
+        <div role="dialog" aria-modal="true" aria-label={T('nettoyerMesNoms')} onClick={e => { if (e.target === e.currentTarget) setOpen(false) }}
           style={{ position: 'fixed', inset: 0, zIndex: 20000000, background: 'rgba(0,0,0,.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <div style={{ background: 'var(--bg2, #0e1530)', color: 'var(--text, #f0f0f0)', border: '2px solid var(--border, #243063)', width: 'min(560px, 100%)', maxHeight: '86vh', overflowY: 'auto', padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <b style={{ fontSize: 17, flex: 1 }}>Nettoyer mes noms</b>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Fermer" style={{ background: 'none', border: 0, color: 'inherit', fontSize: 22, cursor: 'pointer' }}>×</button>
+              <b style={{ fontSize: 17, flex: 1 }}>{T('nettoyerMesNoms')}</b>
+              <button type="button" onClick={() => setOpen(false)} aria-label={T('fermer')} style={{ background: 'none', border: 0, color: 'inherit', fontSize: 22, cursor: 'pointer' }}>×</button>
             </div>
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--text2, #aab3d1)' }}>Seules les différences de majuscules, d’accents, de ponctuation et d’espaces sont proposées : jamais deux noms qui se ressemblent seulement. Seules les cartes que tu as ajoutées toi-même sont modifiées.</p>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--text2, #aab3d1)' }}>{T('seulesLesDifferencesDe')}</p>
             {done.map((d, i) => <div key={i} style={{ fontSize: 13, color: '#4fd18b' }}>✓ {d}</div>)}
             {error && <div style={{ fontSize: 13, color: '#ff6b6b' }}>{error}</div>}
-            {groups.length === 0 && <div style={{ fontSize: 14 }}>Tout est unifié.</div>}
+            {groups.length === 0 && <div style={{ fontSize: 14 }}>{T('toutEstUnifie')}</div>}
             {groups.map(({ field, g }) => {
               const all = [g.canonical, ...g.variants.map(v => v.value)]
               const sel = finalValue(field, g)
               return (
                 <div key={id(field, g)} style={{ border: '1px solid var(--border, #243063)', padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--text2, #aab3d1)' }}>{field === 'nom' ? 'Joueur' : 'Équipe'}</div>
+                  <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--text2, #aab3d1)' }}>{field === 'nom' ? T('joueur') : T('equipe')}</div>
                   <div role="radiogroup" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {all.map(v => (
                       <label key={v} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, cursor: 'pointer' }}>
                         <input type="radio" name={id(field, g)} checked={sel === v} onChange={() => setChosen(c => ({ ...c, [id(field, g)]: v }))} />
                         <span style={{ fontWeight: sel === v ? 800 : 500 }}>{v}</span>
-                        {v === g.canonical && <span style={{ fontSize: 11, opacity: .65 }}>{g.key.startsWith('team:') ? '(nom officiel)' : '(la plus utilisée)'}</span>}
+                        {v === g.canonical && <span style={{ fontSize: 11, opacity: .65 }}>{g.key.startsWith('team:') ? T('nomOfficiel') : T('laPlusUtilisee')}</span>}
                       </label>
                     ))}
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button type="button" className="da-confirm-btn primary" disabled={busy === id(field, g)} onClick={() => apply(field, g)}>{busy === id(field, g) ? '…' : `Unifier en « ${sel} »`}</button>
-                    <button type="button" className="da-confirm-btn" onClick={() => ignore(field, g)}>Ce sont deux choses différentes</button>
+                    <button type="button" className="da-confirm-btn" onClick={() => ignore(field, g)}>{T('ceSontDeuxChoses')}</button>
                   </div>
                 </div>
               )

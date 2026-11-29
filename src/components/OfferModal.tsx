@@ -15,6 +15,46 @@ import LevelBadge from '@/components/LevelBadge'
 import OnlineIndicator from '@/components/OnlineIndicator'
 import { InstagramIcon, XIcon, DiscordIcon } from '@/components/SocialIcons'
 import { useTheme } from '@/lib/ThemeContext'
+import { makeUseT } from '@/lib/i18nFeature'
+import { currentLocale } from '@/lib/uiLocale'
+
+const useT = makeUseT({
+  cardsLbl: ['Cartes', 'Cards', 'Karten', 'Cartas', 'Carte'],
+  chosen1: ['({n} choisie)', '({n} chosen)', '({n} gewählt)', '({n} elegida)', '({n} scelta)'],
+  chosenN: ['({n} choisies)', '({n} chosen)', '({n} gewählt)', '({n} elegidas)', '({n} scelte)'],
+  step1: ['1 · Cartes ', '1 · Cards ', '1 · Karten ', '1 · Cartas ', '1 · Carte '],
+  askingPrice: ['Prix demandé', 'Asking price', 'Wunschpreis', 'Precio pedido', 'Prezzo richiesto'],
+  step2: ['2 · Ton offre', '2 · Your offer', '2 · Dein Angebot', '2 · Tu oferta', '2 · La tua offerta'],
+  quickDiscount: ['Remise rapide', 'Quick discount', 'Schneller Rabatt', 'Descuento rápido', 'Sconto rapido'],
+  pseudoDiscordCopie: ['Pseudo Discord copié', 'Discord username copied', 'Discord-Name kopiert', 'Nombre de Discord copiado', 'Nome Discord copiato'],
+  voirSaGalerie: ['Voir sa galerie ↗', 'View their gallery ↗', 'Seine Galerie ansehen ↗', 'Ver su galería ↗', 'Vedi la sua galleria ↗'],
+  cartesMaximumParOffre: ['{v0} cartes maximum par offre.', '{v0} cards maximum per offer.', 'Höchstens {v0} Karten pro Angebot.', 'Máximo {v0} cartas por oferta.', 'Massimo {v0} carte per offerta.'],
+  choisisDAbordUne: ['Choisis d’abord une carte.', 'Choose a card first.', 'Wähle zuerst eine Karte.', 'Elige primero una carta.', 'Scegli prima una carta.'],
+  choisisAuMoinsUne: ['Choisis au moins une carte.', 'Choose at least one card.', 'Wähle mindestens eine Karte.', 'Elige al menos una carta.', 'Scegli almeno una carta.'],
+  indiqueUnPrixValide: ['Indique un prix valide.', 'Enter a valid price.', 'Gib einen gültigen Preis ein.', 'Indica un precio válido.', 'Indica un prezzo valido.'],
+  tonOffreDoitEtre: ['Ton offre doit être inférieure au prix demandé ({v0}).', 'Your offer must be below the asking price ({v0}).', 'Dein Angebot muss unter dem Wunschpreis liegen ({v0}).', 'Tu oferta debe ser inferior al precio pedido ({v0}).', 'La tua offerta deve essere inferiore al prezzo richiesto ({v0}).'],
+  envoiImpossible: ['Envoi impossible.', 'Could not send.', 'Senden nicht möglich.', 'No se pudo enviar.', 'Invio non riuscito.'],
+  offreGroupeeEnvoyee: ['Offre groupée envoyée.', 'Bundle offer sent.', 'Sammelangebot gesendet.', 'Oferta de lote enviada.', 'Offerta di gruppo inviata.'],
+  offreEnvoyee: ['Offre envoyée.', 'Offer sent.', 'Angebot gesendet.', 'Oferta enviada.', 'Offerta inviata.'],
+  connexionImpossibleReessaie: ['Connexion impossible. Réessaie.', 'Cannot connect. Try again.', 'Verbindung nicht möglich. Versuche es erneut.', 'No se puede conectar. Inténtalo de nuevo.', 'Impossibile connettersi. Riprova.'],
+  offreA: ['💶 Offre à {v0}', '💶 Offer to {v0}', '💶 Angebot an {v0}', '💶 Oferta a {v0}', '💶 Offerta a {v0}'],
+  envoi: ['Envoi…', 'Sending…', 'Wird gesendet…', 'Enviando…', 'Invio…'],
+  envoyerLOffreCartes: ['Envoyer l’offre ({v0} cartes)', 'Send the offer ({v0} cards)', 'Angebot senden ({v0} Karten)', 'Enviar la oferta ({v0} cartas)', 'Invia l’offerta ({v0} carte)'],
+  envoyerLOffre: ['Envoyer l’offre', 'Send the offer', 'Angebot senden', 'Enviar la oferta', 'Invia l’offerta'],
+  annuler: ['Annuler', 'Cancel', 'Abbrechen', 'Cancelar', 'Annulla'],
+  choisisUneOuPlusieurs: ['Choisis une ou plusieurs cartes et propose un prix pour le tout. {v0} a {v1} h pour accepter, refuser ou te répondre par un autre prix. Aucun paiement sur Memorabilius : la suite se règle entre vous.', 'Choose one or more cards and offer a price for all of them. {v0} has {v1} h to accept, decline or reply with another price. No payment on Memorabilius: the rest is settled between you.', 'Wähle eine oder mehrere Karten und schlage einen Preis für alle vor. {v0} hat {v1} Std., um anzunehmen, abzulehnen oder mit einem anderen Preis zu antworten. Keine Zahlung über Memorabilius: Der Rest regelt ihr untereinander.', 'Elige una o varias cartas y propón un precio por todas. {v0} tiene {v1} h para aceptar, rechazar o responderte con otro precio. Ningún pago en Memorabilius: el resto se resuelve entre vosotros.', 'Scegli una o più carte e proponi un prezzo per tutte. {v0} ha {v1} h per accettare, rifiutare o risponderti con un altro prezzo. Nessun pagamento su Memorabilius: il resto si regola tra voi.'],
+  chargement: ['Chargement…', 'Loading…', 'Wird geladen…', 'Cargando…', 'Caricamento…'],
+  ceMembreNA: ['Ce membre n’a aucune carte à vendre avec un prix affiché.', 'This member has no card for sale with a displayed price.', 'Dieses Mitglied hat keine Karte zum Verkauf mit angezeigtem Preis.', 'Este miembro no tiene ninguna carta en venta con precio visible.', 'Questo membro non ha nessuna carta in vendita con un prezzo visibile.'],
+  cartes: [' · {v0} cartes', ' · {v0} cards', ' · {v0} Karten', ' · {v0} cartas', ' · {v0} carte'],
+  pourLeTout: [' pour le tout', ' for all of them', ' für alle zusammen', ' por todas', ' per tutte'],
+  tonPrixMoinsDe: ['ton prix (moins de {v0})', 'your price (less than {v0})', 'dein Preis (weniger als {v0})', 'tu precio (menos de {v0})', 'il tuo prezzo (meno di {v0})'],
+  prixEn: ['Prix en €', 'Price in €', 'Preis in €', 'Precio en €', 'Prezzo in €'],
+  prixProposeEnEuros: ['Prix proposé en euros', 'Price offered in euros', 'Vorgeschlagener Preis in Euro', 'Precio propuesto en euros', 'Prezzo proposto in euro'],
+  soitDeMoinsQue: ['Soit {v0} % de moins que le prix demandé.', 'That is {v0} % less than the asking price.', 'Das sind {v0} % weniger als der Wunschpreis.', 'Es un {v0} % menos que el precio pedido.', 'È il {v0}% in meno del prezzo richiesto.'],
+  unPetitMotFacultatif: ['Un petit mot (facultatif)', 'A short note (optional)', 'Eine kurze Nachricht (optional)', 'Un mensaje breve (opcional)', 'Un breve messaggio (facoltativo)'],
+  messageAuVendeur: ['Message au vendeur', 'Message to the seller', 'Nachricht an den Verkäufer', 'Mensaje al vendedor', 'Messaggio al venditore'],
+})
+type TFn = ReturnType<typeof useT>
 
 interface SellerCard { id: string; nom: string; annee: string | null; marque: string | null; image_recto: string | null; prix_vente: number | null }
 interface SellerProfile {
@@ -32,6 +72,7 @@ const asInput = (n: number) => String(round2(n)).replace('.', ',')
 // Fenêtre de profil du vendeur : EXACTEMENT le bandeau de profil de sa galerie (mêmes classes .da-profile, avatar avec niveau, nom, réputation,
 // abonnés, bio, réseaux, boutons, chiffres, figurines des PCs), mais en colonne.
 function SellerWindow({ sellerId, fallbackName }: { sellerId: string; fallbackName: string }) {
+  const T = useT()
   const { dark } = useTheme()
   const [p, setP] = useState<SellerProfile | null>(null)
   const [narrow, setNarrow] = useState(false)
@@ -46,7 +87,7 @@ function SellerWindow({ sellerId, fallbackName }: { sellerId: string; fallbackNa
   const accent = p?.couleur_bordure || '#003DA6'
   const src = p?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=003DA6&color=fff&size=128`
   const nums = [
-    { val: p?.stats_total, label: 'Cartes', color: undefined as string | undefined },
+    { val: p?.stats_total, label: T('cardsLbl'), color: undefined as string | undefined },
     { val: p?.stats_rc, label: 'RC', color: '#F97316' },
     { val: p?.stats_auto, label: 'Auto', color: '#3B82F6' },
     { val: p?.stats_patch, label: 'Patch', color: '#EF4444' },
@@ -68,7 +109,7 @@ function SellerWindow({ sellerId, fallbackName }: { sellerId: string; fallbackNa
         <div className="om-btns" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
           {p?.instagram && <a href={`https://instagram.com/${p.instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: '50%', color: '#E1306C', background: dark ? '#2a1a20' : '#fce4ec' }}><InstagramIcon size={15} /></a>}
           {p?.twitter && <a href={`https://x.com/${p.twitter.replace('@', '')}`} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: '50%', color: dark ? '#e0e0e0' : '#121212', background: dark ? '#1a1a1a' : '#f0f0f0' }}><XIcon size={13} /></a>}
-          {p?.discord && <button type="button" title={p.discord} onClick={() => { navigator.clipboard.writeText(p.discord!).then(() => toast.success('Pseudo Discord copié'), () => {}) }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: '50%', border: 'none', color: '#5865F2', background: dark ? '#1a1c33' : '#eef0ff', cursor: 'pointer' }}><DiscordIcon size={15} /></button>}
+          {p?.discord && <button type="button" title={p.discord} onClick={() => { navigator.clipboard.writeText(p.discord!).then(() => toast.success(T('pseudoDiscordCopie')), () => {}) }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: '50%', border: 'none', color: '#5865F2', background: dark ? '#1a1c33' : '#eef0ff', cursor: 'pointer' }}><DiscordIcon size={15} /></button>}
           <Link href={`/messages?to=${sellerId}`} style={{ fontSize: 12, fontWeight: 700, color: 'white', background: accent, padding: '5px 12px', borderRadius: 20, textDecoration: 'none' }}>Message</Link>
           <FollowButton targetUserId={sellerId} accent={accent} />
         </div>
@@ -79,12 +120,12 @@ function SellerWindow({ sellerId, fallbackName }: { sellerId: string; fallbackNa
         <div className="om-statsrow" style={{ display: 'grid', gridTemplateColumns: `repeat(${nums.filter(n => n.val != null).length || 1}, 1fr)`, width: '100%', borderTop: '1px solid rgba(255,255,255,.28)', paddingTop: 12 }}>
           {nums.filter(n => n.val != null).map((n, i) => (
             <div key={n.label} style={{ textAlign: 'center', minWidth: 0, borderLeft: i ? '1px solid rgba(255,255,255,.22)' : 'none' }}>
-              <div className="da-num" style={{ fontSize: 22, fontWeight: 900, color: n.color || accent, lineHeight: 1 }}>{Number(n.val).toLocaleString('fr-FR')}</div>
+              <div className="da-num" style={{ fontSize: 22, fontWeight: 900, color: n.color || accent, lineHeight: 1 }}>{Number(n.val).toLocaleString(currentLocale())}</div>
               <div style={{ fontSize: 9, fontWeight: 700, color: '#999', textTransform: 'uppercase', marginTop: 2 }}>{n.label}</div>
             </div>
           ))}
         </div>
-        <Link href={`/galerie/${p?.slug || sellerId}`} target="_blank" style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase', marginTop: 4 }}>Voir sa galerie ↗</Link>
+        <Link href={`/galerie/${p?.slug || sellerId}`} target="_blank" style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase', marginTop: 4 }}>{T('voirSaGalerie')}</Link>
         </div>
       </div>
     </div>
@@ -96,6 +137,7 @@ function SellerWindow({ sellerId, fallbackName }: { sellerId: string; fallbackNa
 export default function OfferModal({ sellerId, sellerName, presetCardId, onClose, onCreated }: {
   sellerId: string; sellerName: string; presetCardId?: string; dark?: boolean; onClose: () => void; onCreated: () => void
 }) {
+  const T = useT()
   const [cards, setCards] = useState<SellerCard[] | null>(null)
   const [picked, setPicked] = useState<string[]>(presetCardId ? [presetCardId] : [])
   const [price, setPrice] = useState('')
@@ -121,9 +163,9 @@ export default function OfferModal({ sellerId, sellerName, presetCardId, onClose
   // une remise choisie suit la sélection (le prix est recalculé si on ajoute / retire une carte)
   useEffect(() => { if (discount != null && total > 0) setPrice(asInput(total * (1 - discount / 100))) }, [total, discount])
 
-  const toggle = (id: string) => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : p.length >= MAX_LOT ? (toast.error(`${MAX_LOT} cartes maximum par offre.`), p) : [...p, id])
+  const toggle = (id: string) => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : p.length >= MAX_LOT ? (toast.error(T('cartesMaximumParOffre', { v0: MAX_LOT })), p) : [...p, id])
   const applyDiscount = (d: number) => {
-    if (!total) { toast.error('Choisis d’abord une carte.'); return }
+    if (!total) { toast.error(T('choisisDAbordUne')); return }
     if (discount === d) { setDiscount(null); setPrice(asInput(total)); return }   // re-clic : la remise s'enlève, le prix complet revient
     setDiscount(d); setPrice(asInput(total * (1 - d / 100)))
   }
@@ -133,33 +175,33 @@ export default function OfferModal({ sellerId, sellerName, presetCardId, onClose
   const p = parsePrice(price)
 
   const submit = async () => {
-    if (!chosen.length) { toast.error('Choisis au moins une carte.'); return }
-    if (p == null) { toast.error('Indique un prix valide.'); return }
-    if (p >= total) { toast.error(`Ton offre doit être inférieure au prix demandé (${fmtPrice(total)}).`); return }
+    if (!chosen.length) { toast.error(T('choisisAuMoinsUne')); return }
+    if (p == null) { toast.error(T('indiqueUnPrixValide')); return }
+    if (p >= total) { toast.error(T('tonOffreDoitEtre', { v0: fmtPrice(total) })); return }
     setBusy(true)
     try {
       const { data: { session } } = await supabase.auth.getSession()
       const res = await fetch('/api/offers', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` }, body: JSON.stringify({ sellerId, cardId: chosen[0].id, cardIds: chosen.map(c => c.id), price: p, message }) })
       const json = await res.json().catch(() => ({}))
-      if (!res.ok) { toast.error(json.error || 'Envoi impossible.'); setBusy(false); return }
-      toast.success(chosen.length > 1 ? 'Offre groupée envoyée.' : 'Offre envoyée.')
+      if (!res.ok) { toast.error(json.error || T('envoiImpossible')); setBusy(false); return }
+      toast.success(chosen.length > 1 ? T('offreGroupeeEnvoyee') : T('offreEnvoyee'))
       onCreated()
-    } catch { toast.error('Connexion impossible. Réessaie.'); setBusy(false) }
+    } catch { toast.error(T('connexionImpossibleReessaie')); setBusy(false) }
   }
 
   return (
-    <ModalShell title={`💶 Offre à ${sellerName}`} onClose={onClose} maxWidth={620} side={<SellerWindow sellerId={sellerId} fallbackName={sellerName} />}
+    <ModalShell title={T('offreA', { v0: sellerName })} onClose={onClose} maxWidth={620} side={<SellerWindow sellerId={sellerId} fallbackName={sellerName} />}
       footer={<>
-        <button type="button" onClick={submit} disabled={busy || !chosen.length} className="btn-main btn-primary">{busy ? 'Envoi…' : chosen.length > 1 ? `Envoyer l’offre (${chosen.length} cartes)` : 'Envoyer l’offre'}</button>
-        <button type="button" onClick={onClose} disabled={busy} className="da-confirm-btn">Annuler</button>
+        <button type="button" onClick={submit} disabled={busy || !chosen.length} className="btn-main btn-primary">{busy ? T('envoi') : chosen.length > 1 ? T('envoyerLOffreCartes', { v0: chosen.length }) : T('envoyerLOffre')}</button>
+        <button type="button" onClick={onClose} disabled={busy} className="da-confirm-btn">{T('annuler')}</button>
       </>}>
       <div className="om-main">
         <div>
-          <p className="om-intro" style={{ fontSize: 'var(--fs-sm)', margin: '0 0 var(--sp-4)', lineHeight: 1.5, ...sub }}>Choisis une ou plusieurs cartes et propose un prix pour le tout. {sellerName} a {OFFER_TTL_HOURS} h pour accepter, refuser ou te répondre par un autre prix. Aucun paiement sur Memorabilius : la suite se règle entre vous.</p>
+          <p className="om-intro" style={{ fontSize: 'var(--fs-sm)', margin: '0 0 var(--sp-4)', lineHeight: 1.5, ...sub }}>{T('choisisUneOuPlusieurs', { v0: sellerName, v1: OFFER_TTL_HOURS })}</p>
 
-          <div style={head}>1 · Cartes {chosen.length > 0 && <span style={{ color: '#2f6bff' }}>({chosen.length} choisie{chosen.length > 1 ? 's' : ''})</span>}</div>
-          {cards === null ? <div style={{ fontSize: 'var(--fs-sm)', ...sub }}>Chargement…</div> : cards.length === 0 ? (
-            <div style={{ fontSize: 'var(--fs-sm)', ...sub }}>Ce membre n’a aucune carte à vendre avec un prix affiché.</div>
+          <div style={head}>{T('step1')}{chosen.length > 0 && <span style={{ color: '#2f6bff' }}>{T(chosen.length > 1 ? 'chosenN' : 'chosen1', { n: chosen.length })}</span>}</div>
+          {cards === null ? <div style={{ fontSize: 'var(--fs-sm)', ...sub }}>{T('chargement')}</div> : cards.length === 0 ? (
+            <div style={{ fontSize: 'var(--fs-sm)', ...sub }}>{T('ceMembreNA')}</div>
           ) : (
             <div className="om-cards">
               {cards.map(c => {
@@ -176,23 +218,23 @@ export default function OfferModal({ sellerId, sellerName, presetCardId, onClose
             </div>
           )}
           {chosen.length > 0 && (
-            <div className="om-total"><span>Prix demandé{chosen.length > 1 ? ` · ${chosen.length} cartes` : ''}</span><b>{fmtPrice(total)}</b></div>
+            <div className="om-total"><span>{T('askingPrice')}{chosen.length > 1 ? T('cartes', { v0: chosen.length }) : ''}</span><b>{fmtPrice(total)}</b></div>
           )}
 
-          <div style={{ ...head, marginTop: 'var(--sp-4)' }}>2 · Ton offre{chosen.length > 1 ? ' pour le tout' : ''}</div>
-          <div className="om-disc" role="group" aria-label="Remise rapide">
+          <div style={{ ...head, marginTop: 'var(--sp-4)' }}>{T('step2')}{chosen.length > 1 ? T('pourLeTout') : ''}</div>
+          <div className="om-disc" role="group" aria-label={T('quickDiscount')}>
             {DISCOUNTS.map(d => (
               <button key={d} type="button" className={discount === d ? 'on' : ''} onClick={() => applyDiscount(d)}>−{d} %</button>
             ))}
           </div>
           <div style={{ display: 'flex', gap: 'var(--sp-2)', alignItems: 'center' }}>
-            <input inputMode="decimal" value={price} onChange={e => { setPrice(e.target.value); setDiscount(null) }} placeholder={total ? `ton prix (moins de ${fmtPrice(total)})` : 'Prix en €'} aria-label="Prix proposé en euros" style={{ flex: 1 }} />
+            <input inputMode="decimal" value={price} onChange={e => { setPrice(e.target.value); setDiscount(null) }} placeholder={total ? T('tonPrixMoinsDe', { v0: fmtPrice(total) }) : T('prixEn')} aria-label={T('prixProposeEnEuros')} style={{ flex: 1 }} />
             <span style={{ fontWeight: 800 }}>€</span>
           </div>
           {p != null && total > 0 && p < total && (
-            <div style={{ fontSize: 'var(--fs-xs)', marginTop: 6, ...sub }}>Soit {Math.round((1 - p / total) * 100)} % de moins que le prix demandé.</div>
+            <div style={{ fontSize: 'var(--fs-xs)', marginTop: 6, ...sub }}>{T('soitDeMoinsQue', { v0: Math.round((1 - p / total) * 100) })}</div>
           )}
-          <input value={message} onChange={e => setMessage(e.target.value.slice(0, 300))} placeholder="Un petit mot (facultatif)" aria-label="Message au vendeur" style={{ marginTop: 'var(--sp-2)' }} />
+          <input value={message} onChange={e => setMessage(e.target.value.slice(0, 300))} placeholder={T('unPetitMotFacultatif')} aria-label={T('messageAuVendeur')} style={{ marginTop: 'var(--sp-2)' }} />
         </div>
       </div>
     </ModalShell>

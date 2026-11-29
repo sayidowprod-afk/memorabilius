@@ -1,4 +1,6 @@
 import type { Row } from '@/components/MesAchatsView'
+import { translate, type Tr } from '@/lib/i18nFeature'
+import { currentLang } from '@/lib/uiLocale'
 
 // Aides d'affichage de « Mes achats » : statut d'un achat, suivi de colis, rappels, recherche, doublons avec la collection
 // et la wishlist. Fonctions pures, sans réseau.
@@ -6,7 +8,14 @@ const DAY = 86400000
 
 // ── Statut ──────────────────────────────────────────────────────────────────
 export type Statut = 'apayer' | 'preparation' | 'transit' | 'recu'
-export const STATUT_LABEL: Record<Statut, string> = { apayer: 'À payer', preparation: 'En préparation', transit: 'En transit', recu: 'Reçu' }
+const STATUT_TR: Record<Statut, Tr> = {
+  apayer: ['À payer', 'To pay', 'Zu bezahlen', 'Por pagar', 'Da pagare'],
+  preparation: ['En préparation', 'Being prepared', 'In Vorbereitung', 'En preparación', 'In preparazione'],
+  transit: ['En transit', 'In transit', 'Unterwegs', 'En tránsito', 'In transito'],
+  recu: ['Reçu', 'Received', 'Erhalten', 'Recibido', 'Ricevuto'],
+}
+/** Libellé d'un statut dans la langue d'affichage (lue dans le cookie de langue). */
+export const statutLabel = (s: Statut) => translate(STATUT_TR[s], currentLang())
 export const STATUT_COLOR: Record<Statut, string> = { apayer: '#c98a12', preparation: '#3a4577', transit: '#2f6bff', recu: '#1e9e57' }
 
 // Reçu = marqué par le membre, ou expédié il y a plus de 30 jours (on suppose le colis arrivé).
@@ -34,7 +43,7 @@ export const CARRIER_NAMES = ['Colissimo', 'Mondial Relay', 'Chronopost', 'DHL',
 // Lien de suivi chez le transporteur (à défaut : un suivi universel qui reconnaît le numéro).
 export function trackingUrl(carrier: string | null, number: string): { url: string; label: string } {
   for (const [re, label, f] of CARRIERS) if (carrier && re.test(carrier)) return { url: f(number), label }
-  return { url: `https://parcelsapp.com/fr/tracking/${encodeURIComponent(number)}`, label: carrier || 'le colis' }
+  return { url: `https://parcelsapp.com/fr/tracking/${encodeURIComponent(number)}`, label: carrier || translate(['le colis', 'the parcel', 'das Paket', 'el paquete', 'il pacco'], currentLang()) }
 }
 
 // ── Rappels ─────────────────────────────────────────────────────────────────
@@ -48,14 +57,15 @@ export function rappels(rows: Row[], now: number): Rappel[] {
     if (r.type !== 'achat' || r.recu_at) continue
     const key = r.order_id && r.source !== 'vinted' ? `${r.source}:${r.order_id}` : r.id
     if (seen.has(key)) continue
-    const title = r.titre || 'Achat'
+    const L = currentLang()
+    const title = r.titre || translate(['Achat', 'Purchase', 'Kauf', 'Compra', 'Acquisto'], L)
     const days = (iso: string | null) => (iso ? Math.floor((now - new Date(iso).getTime()) / DAY) : 0)
     if (!r.paye_at && r.achete_at && days(r.achete_at) <= 14) {
-      seen.add(key); out.push({ id: r.id, kind: 'paiement', texte: 'Paiement à faire', sous: title, row: r })
+      seen.add(key); out.push({ id: r.id, kind: 'paiement', texte: translate(['Paiement à faire', 'Payment due', 'Zahlung ausstehend', 'Pago pendiente', 'Pagamento da fare'], L), sous: title, row: r })
     } else if (r.paye_at && !r.expedie_at && days(r.paye_at) >= 5 && days(r.paye_at) <= 45) {
-      seen.add(key); out.push({ id: r.id, kind: 'nonexp', texte: `Pas encore expédié depuis ${days(r.paye_at)} jours`, sous: `${title}${r.vendeur ? ' · ' + r.vendeur : ''}`, row: r })
+      seen.add(key); out.push({ id: r.id, kind: 'nonexp', texte: translate(['Pas encore expédié depuis {n} jours', 'Not shipped yet after {n} days', 'Seit {n} Tagen noch nicht versendet', 'Aún sin enviar tras {n} días', 'Non ancora spedito da {n} giorni'], L, { n: days(r.paye_at) }), sous: `${title}${r.vendeur ? ' · ' + r.vendeur : ''}`, row: r })
     } else if (r.expedie_at && days(r.expedie_at) >= 12 && days(r.expedie_at) <= 30) {
-      seen.add(key); out.push({ id: r.id, kind: 'transit', texte: `En transit depuis ${days(r.expedie_at)} jours`, sous: `${title}${r.transporteur ? ' · ' + r.transporteur : ''}`, row: r })
+      seen.add(key); out.push({ id: r.id, kind: 'transit', texte: translate(['En transit depuis {n} jours', 'In transit for {n} days', 'Seit {n} Tagen unterwegs', 'En tránsito desde hace {n} días', 'In transito da {n} giorni'], L, { n: days(r.expedie_at) }), sous: `${title}${r.transporteur ? ' · ' + r.transporteur : ''}`, row: r })
     }
   }
   return out

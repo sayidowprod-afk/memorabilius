@@ -4,6 +4,14 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useLang, localeFor } from '@/lib/LangContext'
+
+const TICKER: Record<string, string> = {
+  fr: 'Scan IA ✦ Galerie 3D ✦ Prix eBay en direct ✦ Échanges ✦ Badges ✦ Classeurs ✦ Gratuit ✦ ',
+  en: 'AI scan ✦ 3D gallery ✦ Live eBay prices ✦ Trades ✦ Badges ✦ Binders ✦ Free ✦ ',
+  de: 'KI-Scan ✦ 3D-Galerie ✦ eBay-Preise live ✦ Tausch ✦ Abzeichen ✦ Ordner ✦ Kostenlos ✦ ',
+  es: 'Escaneo IA ✦ Galería 3D ✦ Precios eBay en directo ✦ Intercambios ✦ Insignias ✦ Carpetas ✦ Gratis ✦ ',
+  it: 'Scansione IA ✦ Galleria 3D ✦ Prezzi eBay in diretta ✦ Scambi ✦ Badge ✦ Raccoglitori ✦ Gratis ✦ ',
+}
 import { useTheme } from '@/lib/ThemeContext'
 import LiveNumber from '@/components/LiveNumber'
 
@@ -256,7 +264,7 @@ export default function HomeHero({ total, totalCartes, totalBinders, totalTrade,
       <div className="da-ticker" aria-hidden="true">
         <div>
           {[0, 1, 2, 3, 4, 5, 6, 7].map(k => (
-            <span key={k}>Scan IA ✦ Galerie 3D ✦ Prix eBay en direct ✦ Échanges ✦ Badges ✦ Classeurs ✦ Gratuit ✦ </span>
+            <span key={k}>{TICKER[lang] || TICKER.fr}</span>
           ))}
         </div>
       </div>

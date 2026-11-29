@@ -8,6 +8,19 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { useLang } from '@/lib/LangContext'
 import { useTheme } from '@/lib/ThemeContext'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  seeSet: ['Voir le set →', 'View set →', 'Set ansehen →', 'Ver el set →', 'Vedi il set →'],
+  confirm: ['Confirmer', 'Confirm', 'Bestätigen', 'Confirmar', 'Conferma'],
+  toConfirm: ['À confirmer', 'To confirm', 'Zu bestätigen', 'Por confirmar', 'Da confermare'],
+  view: ['Voir →', 'View →', 'Ansehen →', 'Ver →', 'Vedi →'],
+  soon: ['Bientôt disponible', 'Coming soon', 'Demnächst verfügbar', 'Próximamente', 'Prossimamente'],
+  soonSub: ['Les collections de cette catégorie arrivent bientôt.', 'Collections for this category are coming soon.', 'Die Sammlungen dieser Kategorie kommen bald.', 'Las colecciones de esta categoría llegarán pronto.', 'Le collezioni di questa categoria arriveranno presto.'],
+  searchSet: ['Rechercher un set...', 'Search a set...', 'Set suchen...', 'Buscar un set...', 'Cerca un set...'],
+  close: ['Fermer', 'Close', 'Schließen', 'Cerrar', 'Chiudi'],
+  importTcdb: ['Importer TCDB (PDF)', 'Import TCDB (PDF)', 'TCDB importieren (PDF)', 'Importar TCDB (PDF)', 'Importa TCDB (PDF)'],
+})
 import { candidatesForCard, pickEntry, matchesEntryExact, setCouldMatchCard, nameKey as mNorm, nameVariants, type MSet, type MEntry } from '@/lib/setMatcher'
 
 interface CardSet {
@@ -54,6 +67,7 @@ function seasonLabel(year: number, sport = 'nba') {
 
 export default function SetlistPage() {
   const { t } = useLang()
+  const T = useT()
   const { dark } = useTheme()
   const [sets, setSets] = useState<CardSet[]>([])
   const [loading, setLoading] = useState(true)
@@ -700,7 +714,7 @@ export default function SetlistPage() {
               <button type="button" className="sl-btn primary" onClick={syncAll} disabled={syncing}>
                 {syncing ? `${t('setlist_syncing')} ${syncProgress}%` : t('setlist_sync_btn')}
               </button>
-              <button type="button" className="sl-btn" onClick={() => setImportOpen(o => !o)}>{importOpen ? '✕ Fermer' : '⬆ Importer TCDB (PDF)'}</button>
+              <button type="button" className="sl-btn" onClick={() => setImportOpen(o => !o)}>{importOpen ? `✕ ${T('close')}` : `⬆ ${T('importTcdb')}`}</button>
             </div>
             {syncing && <div className="sl-bar-progress"><i style={{ width: `${syncProgress}%` }} /></div>}
             <TcdbImportPanel open={importOpen} onImported={() => loadSets()} />
@@ -809,13 +823,13 @@ export default function SetlistPage() {
                             target="_blank"
                             style={{ fontSize: 11, color: '#003DA6', textDecoration: 'underline', whiteSpace: 'nowrap' }}
                           >
-                            Voir le set →
+                            {T('seeSet')}
                           </Link>
                           <button
                             onClick={() => { placeCard(pendingPlace.cardIdx, pendingPlace.entryId); setPendingPlace(null) }}
                             style={{ fontSize: 12, fontWeight: 700, color: 'white', background: '#2ecc71', border: 'none', borderRadius: 7, padding: '5px 12px', cursor: 'pointer' }}
                           >
-                            Confirmer
+                            {T('confirm')}
                           </button>
                           <button
                             onClick={() => setPendingPlace(null)}
@@ -827,14 +841,14 @@ export default function SetlistPage() {
                       </div>
                     ) : card.suggested && gotoPickerIdx !== i ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, background: dark ? '#2a2210' : '#fffaf0', border: '1.5px solid #e0a526', borderRadius: 10, padding: '10px 12px', maxWidth: 300 }}>
-                        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', color: '#c98a12' }}>À confirmer</div>
+                        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', color: '#c98a12' }}>{T('toConfirm')}</div>
                         <div style={{ fontWeight: 700, fontSize: 13, color: dark ? '#fff' : '#111' }}>
                           {card.suggested.setName}
                           <span style={{ fontWeight: 400, color: '#888', marginLeft: 6 }}>{card.suggested.ligne}</span>
                         </div>
                         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                          <Link href={`/setlist/${card.suggested.setId}`} target="_blank" style={{ fontSize: 11, color: '#003DA6', textDecoration: 'underline', whiteSpace: 'nowrap' }}>Voir le set →</Link>
-                          <button onClick={() => placeCard(i, card.suggested!.entryId)} style={{ fontSize: 12, fontWeight: 700, color: 'white', background: '#2ecc71', border: 'none', borderRadius: 7, padding: '5px 12px', cursor: 'pointer' }}>Confirmer</button>
+                          <Link href={`/setlist/${card.suggested.setId}`} target="_blank" style={{ fontSize: 11, color: '#003DA6', textDecoration: 'underline', whiteSpace: 'nowrap' }}>{T('seeSet')}</Link>
+                          <button onClick={() => placeCard(i, card.suggested!.entryId)} style={{ fontSize: 12, fontWeight: 700, color: 'white', background: '#2ecc71', border: 'none', borderRadius: 7, padding: '5px 12px', cursor: 'pointer' }}>{T('confirm')}</button>
                           <button onClick={() => { setGotoPickerIdx(i); setGotoSetId('') }} style={{ fontSize: 12, color: dark ? '#bbb' : '#555', background: dark ? '#333' : '#eee', border: 'none', borderRadius: 7, padding: '5px 10px', cursor: 'pointer' }}>{t('setlist_other')}</button>
                         </div>
                       </div>
@@ -893,7 +907,7 @@ export default function SetlistPage() {
                         </button>
                         {gotoSetId && (
                           <Link href={`/setlist/${gotoSetId}`} onClick={() => setShowMissing(false)} style={{ fontSize: 12, padding: '6px 10px', borderRadius: 8, background: '#003DA6', color: 'white', fontWeight: 700, textDecoration: 'none' }}>
-                            Voir →
+                            {T('view')}
                           </Link>
                         )}
                         <button onClick={() => setGotoPickerIdx(null)} style={{ fontSize: 12, padding: '6px 8px', borderRadius: 8, border: '1px solid #ccc', background: dark ? '#2a2a2a' : 'white', cursor: 'pointer', color: '#888' }}>✕</button>
@@ -929,8 +943,8 @@ export default function SetlistPage() {
       {!loading && sets.length === 0 && (
         <div style={{ textAlign: 'center', padding: '48px 20px', color: dark ? '#555' : '#bbb' }}>
           <div style={{ fontSize: 40, marginBottom: 12 }}>🚧</div>
-          <div style={{ fontWeight: 800, fontSize: 18, color: dark ? '#666' : '#aaa', marginBottom: 6 }}>Coming soon</div>
-          <div style={{ fontSize: 14 }}>Les collections de cette catégorie arrivent bientôt.</div>
+          <div style={{ fontWeight: 800, fontSize: 18, color: dark ? '#666' : '#aaa', marginBottom: 6 }}>{T('soon')}</div>
+          <div style={{ fontSize: 14 }}>{T('soonSub')}</div>
         </div>
       )}
 
@@ -1017,7 +1031,7 @@ export default function SetlistPage() {
           <input
             value={searchSet}
             onChange={e => setSearchSet(e.target.value)}
-            placeholder="Rechercher un set..."
+            placeholder={T('searchSet')}
             style={{ flex: '1 1 200px', minWidth: 160, padding: '10px 14px', border: `1.5px solid ${searchSet ? '#003DA6' : (dark ? '#444' : '#e0e0e0')}`, borderRadius: 10, fontSize: 14, background: dark ? '#2a2a2a' : 'white', color: dark ? '#eee' : '#111', outline: 'none' }}
           />
           {userId && setsWithCards > 0 && (

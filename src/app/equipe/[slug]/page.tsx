@@ -7,6 +7,7 @@ import { fetchCsvCardsForProfilesCached } from '@/lib/csvCardsCache'
 import TagIcon from '@/components/TagIcon'
 import FranchiseChecklist, { type FranchisePlayer } from '@/components/FranchiseChecklist'
 import LazySection from '@/components/LazySection'
+import Tr from '@/components/Tr'
 import { cleanFranchise } from '@/lib/franchiseExclude'
 import TeamCardsSection from './TeamCardsSection'
 import TeamSetsSection from './TeamSetsSection'
@@ -134,7 +135,7 @@ export default async function EquipePage({ params }: { params: Promise<{ slug: s
   if (!team) {
     return (
       <div style={{ maxWidth: 700, margin: '0 auto', padding: '80px 16px', textAlign: 'center', fontFamily: 'Inter, sans-serif' }}>
-        <h1 style={{ fontSize: 28, fontWeight: 900, color: 'var(--text, #111)', marginBottom: 12 }}>Équipe introuvable</h1>
+        <h1 style={{ fontSize: 28, fontWeight: 900, color: 'var(--text, #111)', marginBottom: 12 }}><Tr t={['Équipe introuvable', 'Team not found', 'Team nicht gefunden', 'Equipo no encontrado', 'Squadra non trovata']} /></h1>
         <Link href="/recherche" style={{ color: ACCENT, fontWeight: 700, textDecoration: 'none' }}>← Recherche</Link>
       </div>
     )
@@ -166,7 +167,7 @@ export default async function EquipePage({ params }: { params: Promise<{ slug: s
         </div>
       </div>
 
-      {franchise.length > 0 && <LazySection id="checklist-franchise" title="Checklist de la franchise" hint="cliquer pour ouvrir" marginTop={0}><FranchiseChecklist team={team.name} players={franchise} color={teamColor} sport={team.sport} /></LazySection>}
+      {franchise.length > 0 && <LazySection id="checklist-franchise" title={['Checklist de la franchise', 'Franchise checklist', 'Franchise-Checkliste', 'Checklist de la franquicia', 'Checklist della franchigia']} hint={['cliquer pour ouvrir', 'click to open', 'zum Öffnen klicken', 'haz clic para abrir', 'clicca per aprire']} marginTop={0}><FranchiseChecklist team={team.name} players={franchise} color={teamColor} sport={team.sport} /></LazySection>}
 
       {/* Joueurs */}
       {players.length > 0 && (

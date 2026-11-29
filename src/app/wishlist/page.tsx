@@ -10,6 +10,40 @@ import { toast } from '@/lib/toast'
 import SuggestInput from '@/components/SuggestInput'
 import { suggestPlayers, suggestTeams } from '@/lib/wishSuggest'
 import { parsePrice } from '@/lib/marketplace'
+import { currentLocale } from '@/lib/uiLocale'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  foundOne: ['trouvée', 'found', 'gefunden', 'encontrada', 'trovata'],
+  foundMany: ['trouvées', 'found', 'gefunden', 'encontradas', 'trovate'],
+  carteAjouteeSansL: ['Carte ajoutée sans l’équipe (mise à jour de la base à appliquer).', 'Card added without the team (database update pending).', 'Karte ohne Team hinzugefügt (Datenbank-Update steht aus).', 'Carta añadida sin el equipo (actualización de la base de datos pendiente).', 'Carta aggiunta senza la squadra (aggiornamento del database in sospeso).'],
+  carteAjouteeMaisLe: ['Carte ajoutée, mais le prix cible n’a pas pu être enregistré (mise à jour de la base à appliquer).', 'Card added, but the target price could not be saved (database update pending).', 'Karte hinzugefügt, aber der Zielpreis konnte nicht gespeichert werden (Datenbank-Update steht aus).', 'Carta añadida, pero no se pudo guardar el precio objetivo (actualización de la base de datos pendiente).', 'Carta aggiunta, ma non è stato possibile salvare il prezzo obiettivo (aggiornamento del database in sospeso).'],
+  quitterLeModeSalon: ['✕ Quitter le mode salon', '✕ Leave show mode', '✕ Messemodus verlassen', '✕ Salir del modo feria', '✕ Esci dalla modalità fiera'],
+  monQrDeRencontre: ['🤝 Mon QR de rencontre', '🤝 My meet-up QR', '🤝 Mein Treffen-QR', '🤝 Mi QR de encuentro', '🤝 Il mio QR d’incontro'],
+  partagerMaWishlist: ['Partager ma wishlist', 'Share my wishlist', 'Meine Wunschliste teilen', 'Compartir mi wishlist', 'Condividi la mia wishlist'],
+  unLienEnLecture: ['Un lien en lecture seule, sans connexion : pratique pour que tes amis sachent quoi t’offrir ou t’échanger. Tu peux l’arrêter à tout moment.', 'A read-only link, no sign-in needed: handy so your friends know what to give you or trade with you. You can stop it at any time.', 'Ein schreibgeschützter Link ohne Anmeldung: praktisch, damit deine Freunde wissen, was sie dir schenken oder mit dir tauschen können. Du kannst ihn jederzeit beenden.', 'Un enlace de solo lectura, sin iniciar sesión: práctico para que tus amigos sepan qué regalarte o intercambiar contigo. Puedes detenerlo en cualquier momento.', 'Un link in sola lettura, senza accesso: comodo perché i tuoi amici sappiano cosa regalarti o scambiare con te. Puoi interromperlo in qualsiasi momento.'],
+  creerUnLien: ['Créer un lien', 'Create a link', 'Link erstellen', 'Crear un enlace', 'Crea un link'],
+  taWishlistEstPartagee: ['Ta wishlist est partagée', 'Your wishlist is shared', 'Deine Wunschliste ist geteilt', 'Tu wishlist está compartida', 'La tua wishlist è condivisa'],
+  lienDePartage: ['Lien de partage', 'Share link', 'Teilen-Link', 'Enlace para compartir', 'Link di condivisione'],
+  copie: ['Copié ✓', 'Copied ✓', 'Kopiert ✓', 'Copiado ✓', 'Copiato ✓'],
+  copier: ['Copier', 'Copy', 'Kopieren', 'Copiar', 'Copia'],
+  nouveauLienLAncien: ['Nouveau lien (l’ancien ne marche plus)', 'New link (the old one stops working)', 'Neuer Link (der alte funktioniert nicht mehr)', 'Nuevo enlace (el anterior deja de funcionar)', 'Nuovo link (il vecchio smette di funzionare)'],
+  arreterLePartage: ['Arrêter le partage', 'Stop sharing', 'Teilen beenden', 'Dejar de compartir', 'Interrompi la condivisione'],
+  equipeFacultatif: ['Équipe, facultatif', 'Team, optional', 'Team, optional', 'Equipo, opcional', 'Squadra, facoltativa'],
+  avecUnJoueurSeulement: ['Avec un joueur : seulement ses cartes dans cette équipe. Sans joueur : toutes les cartes de l’équipe (ajoute AUTO, RC ou PATCH pour préciser, ex. les autos des 76ers).', 'With a player: only their cards in this team. Without a player: all the team’s cards (add AUTO, RC or PATCH to narrow down, e.g. the 76ers’ autos).', 'Mit Spieler: nur seine Karten in diesem Team. Ohne Spieler: alle Karten des Teams (füge AUTO, RC oder PATCH hinzu, um einzugrenzen, z. B. die Autogramme der 76ers).', 'Con un jugador: solo sus cartas en este equipo. Sin jugador: todas las cartas del equipo (añade AUTO, RC o PATCH para precisar, p. ej. los autos de los 76ers).', 'Con un giocatore: solo le sue carte in questa squadra. Senza giocatore: tutte le carte della squadra (aggiungi AUTO, RC o PATCH per precisare, es. gli autografi dei 76ers).'],
+  prixCibleFacultatif: ['Prix cible (€), facultatif', 'Target price (€), optional', 'Zielpreis (€), optional', 'Precio objetivo (€), opcional', 'Prezzo obiettivo (€), facoltativo'],
+  tuEsPrevenuQuand: ['Tu es prévenu quand un membre met cette carte en vente à ce prix ou moins.', 'You are notified when a member lists this card for sale at this price or less.', 'Du wirst benachrichtigt, wenn ein Mitglied diese Karte zu diesem Preis oder günstiger zum Verkauf anbietet.', 'Se te avisa cuando un miembro pone esta carta en venta a este precio o menos.', 'Vieni avvisato quando un membro mette in vendita questa carta a questo prezzo o meno.'],
+  toutDecocher: ['Tout décocher', 'Uncheck all', 'Alle abwählen', 'Desmarcar todo', 'Deseleziona tutto'],
+  tesCasesTrouveeSont: ['Tes cases « trouvée » sont gardées sur ce téléphone. La liste reste disponible sans réseau une fois chargée.', 'Your “found” boxes are kept on this phone. The list stays available offline once loaded.', 'Deine „gefunden“-Häkchen werden auf diesem Telefon gespeichert. Die Liste bleibt nach dem Laden auch ohne Netz verfügbar.', 'Tus casillas «encontrada» se guardan en este teléfono. La lista sigue disponible sin red una vez cargada.', 'Le tue caselle «trovata» sono conservate su questo telefono. La lista resta disponibile senza rete una volta caricata.'],
+  prixCible: ['🎯 Prix cible : {v0}', '🎯 Target price: {v0}', '🎯 Zielpreis: {v0}', '🎯 Precio objetivo: {v0}', '🎯 Prezzo obiettivo: {v0}'],
+  chercherSurVinted: ['🔎 Chercher sur Vinted', '🔎 Search on Vinted', '🔎 Bei Vinted suchen', '🔎 Buscar en Vinted', '🔎 Cerca su Vinted'],
+  confirmerLaSuppression: ['Confirmer la suppression', 'Confirm deletion', 'Löschen bestätigen', 'Confirmar la eliminación', 'Conferma l’eliminazione'],
+  oui: ['Oui', 'Yes', 'Ja', 'Sí', 'Sì'],
+  annuler: ['Annuler', 'Cancel', 'Abbrechen', 'Cancelar', 'Annulla'],
+  non: ['Non', 'No', 'Nein', 'No', 'No'],
+  retirerDeLaWishlist: ['Retirer {v0} de la wishlist', 'Remove {v0} from the wishlist', '{v0} von der Wunschliste entfernen', 'Quitar {v0} de la wishlist', 'Rimuovi {v0} dalla wishlist'],
+})
+type TFn = ReturnType<typeof useT>
 
 interface WishItem {
   id: string; nom: string; equipe?: string | null; annee: string; marque: string
@@ -29,6 +63,7 @@ export default function WishlistPage() {
   const [removingId, setRemovingId] = useState<string | null>(null)
   const router = useRouter()
   const { t, lang } = useLang()
+  const T = useT()
   const { dark } = useTheme()
   // Partage par lien (lecture seule, sans connexion) : le jeton est géré par /api/wishlist-share
   const [shareToken, setShareToken] = useState<string | null>(null)
@@ -115,7 +150,7 @@ export default function WishlistPage() {
     // on enregistre la carte sans l'équipe et on le dit
     let first = await supabase.from('wishlist').insert({ ...rest, ...(equipe.trim() ? { equipe: equipe.trim() } : {}), user_id: userId }).select().single()
     if (first.error && equipe.trim()) {
-      toast.error('Carte ajoutée sans l’équipe (mise à jour de la base à appliquer).')
+      toast.error(T('carteAjouteeSansL'))
       first = await supabase.from('wishlist').insert({ ...rest, user_id: userId }).select().single()
     }
     const data = first.data as WishItem | null
@@ -123,7 +158,7 @@ export default function WishlistPage() {
     // le prix cible est rangé à part, dans une table que toi seul peux lire
     if (data && target !== null) {
       const { error: e2 } = await supabase.from('wishlist_prix_cible').insert({ wishlist_id: data.id, user_id: userId, prix: target })
-      if (e2) toast.error('Carte ajoutée, mais le prix cible n’a pas pu être enregistré (mise à jour de la base à appliquer).')
+      if (e2) toast.error(T('carteAjouteeMaisLe'))
       else saved = { ...data, prix_cible: target }
     }
     if (saved) setItems(prev => [saved as WishItem, ...prev])
@@ -155,9 +190,9 @@ export default function WishlistPage() {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button type="button" onClick={() => toggleSalon(!salon)} className={'da-salon-btn' + (salon ? ' on' : '')} aria-pressed={salon}>
-          {salon ? '✕ Quitter le mode salon' : '🎪 Mode salon'}
+          {salon ? T('quitterLeModeSalon') : '🎪 Mode salon'}
         </button>
-        {salon && <a href="/trades?tab=rencontre" className="da-salon-btn" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>🤝 Mon QR de rencontre</a>}
+        {salon && <a href="/trades?tab=rencontre" className="da-salon-btn" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>{T('monQrDeRencontre')}</a>}
         {!salon && <button onClick={() => setShowForm(!showForm)} style={{
           background: '#003DA6', color: 'white', border: 'none', borderRadius: 10,
           padding: '10px 20px', fontWeight: 800, fontSize: 14, cursor: 'pointer',
@@ -173,21 +208,21 @@ export default function WishlistPage() {
           {!shareToken ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: 200 }}>
-                <b>Partager ma wishlist</b>
-                <div className="da-share-sub">Un lien en lecture seule, sans connexion : pratique pour que tes amis sachent quoi t’offrir ou t’échanger. Tu peux l’arrêter à tout moment.</div>
+                <b>{T('partagerMaWishlist')}</b>
+                <div className="da-share-sub">{T('unLienEnLecture')}</div>
               </div>
-              <button type="button" className="da-confirm-btn primary" disabled={shareState === 'busy'} onClick={() => shareCall('POST', 'enable')}>Créer un lien</button>
+              <button type="button" className="da-confirm-btn primary" disabled={shareState === 'busy'} onClick={() => shareCall('POST', 'enable')}>{T('creerUnLien')}</button>
             </div>
           ) : (
             <div>
-              <b>Ta wishlist est partagée</b>
+              <b>{T('taWishlistEstPartagee')}</b>
               <div className="da-share-link">
-                <input readOnly value={shareUrl} aria-label="Lien de partage" onFocus={e => e.currentTarget.select()} />
-                <button type="button" className="da-confirm-btn primary" onClick={copyShare}>{shareState === 'copied' ? 'Copié ✓' : 'Copier'}</button>
+                <input readOnly value={shareUrl} aria-label={T('lienDePartage')} onFocus={e => e.currentTarget.select()} />
+                <button type="button" className="da-confirm-btn primary" onClick={copyShare}>{shareState === 'copied' ? T('copie') : T('copier')}</button>
               </div>
               <div className="da-share-actions">
-                <button type="button" onClick={() => shareCall('POST', 'regenerate')} disabled={shareState === 'busy'}>Nouveau lien (l’ancien ne marche plus)</button>
-                <button type="button" onClick={() => shareCall('POST', 'disable')} disabled={shareState === 'busy'}>Arrêter le partage</button>
+                <button type="button" onClick={() => shareCall('POST', 'regenerate')} disabled={shareState === 'busy'}>{T('nouveauLienLAncien')}</button>
+                <button type="button" onClick={() => shareCall('POST', 'disable')} disabled={shareState === 'busy'}>{T('arreterLePartage')}</button>
               </div>
             </div>
           )}
@@ -204,9 +239,9 @@ export default function WishlistPage() {
               <SuggestInput value={form.nom} onChange={v => setForm(p => ({ ...p, nom: v }))} getSuggestions={suggestPlayers} placeholder="Ex: Shai Gilgeous-Alexander" />
             </div>
             <div style={{ gridColumn: '1/-1' }}>
-              <label style={{ fontSize: 10, fontWeight: 800, color: '#888', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Équipe, facultatif</label>
+              <label style={{ fontSize: 10, fontWeight: 800, color: '#888', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>{T('equipeFacultatif')}</label>
               <SuggestInput value={form.equipe} onChange={v => setForm(p => ({ ...p, equipe: v }))} getSuggestions={suggestTeams} minChars={1} placeholder="Ex: Philadelphia 76ers" />
-              <div style={{ fontSize: 11, color: '#888', marginTop: 4 }}>Avec un joueur : seulement ses cartes dans cette équipe. Sans joueur : toutes les cartes de l’équipe (ajoute AUTO, RC ou PATCH pour préciser, ex. les autos des 76ers).</div>
+              <div style={{ fontSize: 11, color: '#888', marginTop: 4 }}>{T('avecUnJoueurSeulement')}</div>
             </div>
             <div>
               <label style={{ fontSize: 10, fontWeight: 800, color: '#888', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>{t('gallery_year_label')}</label>
@@ -229,9 +264,9 @@ export default function WishlistPage() {
               <input value={form.num} onChange={e => setForm(p => ({ ...p, num: e.target.value }))} placeholder="/99" />
             </div>
             <div style={{ gridColumn: '1/-1' }}>
-              <label style={{ fontSize: 10, fontWeight: 800, color: '#888', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Prix cible (€), facultatif</label>
+              <label style={{ fontSize: 10, fontWeight: 800, color: '#888', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>{T('prixCibleFacultatif')}</label>
               <input inputMode="decimal" value={form.prix_cible} onChange={e => setForm(p => ({ ...p, prix_cible: e.target.value }))} placeholder="Ex : 60" />
-              <div style={{ fontSize: 11, color: '#888', marginTop: 4 }}>Tu es prévenu quand un membre met cette carte en vente à ce prix ou moins.</div>
+              <div style={{ fontSize: 11, color: '#888', marginTop: 4 }}>{T('tuEsPrevenuQuand')}</div>
             </div>
             <div style={{ gridColumn: '1/-1' }}>
               <label style={{ fontSize: 10, fontWeight: 800, color: '#888', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>{t('wishlist_notes_label')}</label>
@@ -278,8 +313,8 @@ export default function WishlistPage() {
       {salon && (
         <div className="da-salon">
           <div className="da-salon-top">
-            <b>{found.size} / {items.length} trouvée{found.size > 1 ? 's' : ''}</b>
-            {found.size > 0 && <button type="button" onClick={clearFound}>Tout décocher</button>}
+            <b>{found.size} / {items.length} {T(found.size > 1 ? 'foundMany' : 'foundOne')}</b>
+            {found.size > 0 && <button type="button" onClick={clearFound}>{T('toutDecocher')}</button>}
           </div>
           {items.map(item => {
             const on = found.has(String(item.id))
@@ -291,7 +326,7 @@ export default function WishlistPage() {
               </button>
             )
           })}
-          <p className="da-salon-note">Tes cases « trouvée » sont gardées sur ce téléphone. La liste reste disponible sans réseau une fois chargée.</p>
+          <p className="da-salon-note">{T('tesCasesTrouveeSont')}</p>
         </div>
       )}
 
@@ -310,17 +345,17 @@ export default function WishlistPage() {
               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                 <CardTagBadges rc={!!item.rc} auto={!!item.auto} patch={!!item.patch} num={item.num} size="md" />
               </div>
-              {item.prix_cible != null && <div style={{ fontSize: 12, fontWeight: 800, color: '#1f9d55', marginTop: 6 }}>🎯 Prix cible : {Number(item.prix_cible).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 })}</div>}
-              {item.nom && <a href={`https://www.vinted.fr/catalog?search_text=${encodeURIComponent([item.nom, String(item.annee || '').slice(0, 4), item.collection, item.variation].filter(Boolean).join(' '))}&order=newest_first`} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', marginTop: 6, fontSize: 11, fontWeight: 700, color: '#09B1BA', textDecoration: 'none' }}>🔎 Chercher sur Vinted</a>}
+              {item.prix_cible != null && <div style={{ fontSize: 12, fontWeight: 800, color: '#1f9d55', marginTop: 6 }}>{T('prixCible', { v0: Number(item.prix_cible).toLocaleString(currentLocale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 }) })}</div>}
+              {item.nom && <a href={`https://www.vinted.fr/catalog?search_text=${encodeURIComponent([item.nom, String(item.annee || '').slice(0, 4), item.collection, item.variation].filter(Boolean).join(' '))}&order=newest_first`} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', marginTop: 6, fontSize: 11, fontWeight: 700, color: '#09B1BA', textDecoration: 'none' }}>{T('chercherSurVinted')}</a>}
               {item.notes && <div style={{ fontSize: 11, color: '#888', marginTop: 6, fontStyle: 'italic' }}>"{item.notes}"</div>}
             </div>
             {removingId === item.id ? (
               <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-                <button onClick={() => remove(item.id)} aria-label="Confirmer la suppression" style={{ background: '#e74c3c', color: 'white', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>Oui</button>
-                <button onClick={() => setRemovingId(null)} aria-label="Annuler" style={{ background: 'none', border: '1px solid #eee', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 12 }}>Non</button>
+                <button onClick={() => remove(item.id)} aria-label={T('confirmerLaSuppression')} style={{ background: '#e74c3c', color: 'white', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>{T('oui')}</button>
+                <button onClick={() => setRemovingId(null)} aria-label={T('annuler')} style={{ background: 'none', border: '1px solid #eee', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 12 }}>{T('non')}</button>
               </div>
             ) : (
-              <button onClick={() => setRemovingId(item.id)} aria-label={`Retirer ${item.nom} de la wishlist`} style={{
+              <button onClick={() => setRemovingId(item.id)} aria-label={T('retirerDeLaWishlist', { v0: item.nom })} style={{
                 background: 'none', border: '1px solid #eee', borderRadius: 8,
                 padding: '6px 10px', cursor: 'pointer', color: '#e74c3c', fontSize: 13, flexShrink: 0,
               }}>✕</button>

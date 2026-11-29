@@ -5,6 +5,14 @@ import { createPortal } from 'react-dom'
 import { saveOrShareFile } from '@/lib/saveOrShare'
 import { useLang, localeFor, type Lang } from '@/lib/LangContext'
 import { numTier, numShort, mix, rgba, TAG_BASE } from '@/lib/cardTags'
+import { makeUseT, translate } from '@/lib/i18nFeature'
+import { currentLang } from '@/lib/uiLocale'
+
+const useT = makeUseT({
+  carre: ['Carré', 'Square', 'Quadrat', 'Cuadrado', 'Quadrato'],
+  exporteLeMemorabiliusFr: ['Exporté le {v0} · memorabilius.fr', 'Exported on {v0} · memorabilius.fr', 'Exportiert am {v0} · memorabilius.fr', 'Exportado el {v0} · memorabilius.fr', 'Esportato il {v0} · memorabilius.fr'],
+})
+type TFn = ReturnType<typeof useT>
 
 interface Card {
   f: string; b?: string; n: string; v: string; y: string; br: string; s: string; t: string
@@ -34,7 +42,7 @@ interface Props {
 const FORMATS = {
   a4:     { label: 'A4',    w: 1240, h: 1754 },
   a3:     { label: 'A3',    w: 1754, h: 2480 },
-  square: { label: 'Carré', w: 1080, h: 1080 },
+  square: { get label() { return translate(['Carré', 'Square', 'Quadrat', 'Cuadrado', 'Quadrato'], currentLang()) }, w: 1080, h: 1080 },
   story:  { label: 'Story', w: 1080, h: 1920 },
 } as const
 type FormatKey = keyof typeof FORMATS
@@ -343,6 +351,7 @@ const SL: React.CSSProperties = { fontSize: 11, fontWeight: 800, textTransform: 
 
 // ─── Main ──────────────────────────────────────────────────────────────────────
 export default function GalerieExport({ cards: allCards, profileName, avatarUrl, accent, cardValues = new Map(), isOwner = false, restrictToKeys = null, open: openProp, onOpenChange, hideTrigger = false }: Props) {
+  const T = useT()
   const { lang, t } = useLang()
   const [openInternal, setOpenInternal] = useState(false)
   const isControlled = openProp !== undefined
@@ -577,7 +586,7 @@ export default function GalerieExport({ cards: allCards, profileName, avatarUrl,
           doc.setFont(FONT, 'bold'); doc.setFontSize(13); doc.setTextColor(20, 20, 20)
           doc.text(`${profileName} — Collection (${filtered.length} carte${filtered.length > 1 ? 's' : ''})`, ML, y + 5)
           doc.setFont(FONT, 'normal'); doc.setFontSize(7); doc.setTextColor(150)
-          const sub = [`Exporté le ${new Date().toLocaleDateString(localeFor(lang))} · memorabilius.fr`,
+          const sub = [T('exporteLeMemorabiliusFr', { v0: new Date().toLocaleDateString(localeFor(lang)) }),
             hasPdfValues ? `Valeur totale : ${totalValue.toLocaleString(localeFor(lang), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : '']
             .filter(Boolean).join('   ·   ')
           doc.text(sub, ML, y + 10)

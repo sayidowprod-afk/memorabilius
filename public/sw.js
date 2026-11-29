@@ -281,14 +281,22 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('push', (event) => {
   const data = event.data?.json() || {}
-  event.waitUntil(
+  event.waitUntil(Promise.all([
     self.registration.showNotification(data.title || 'Memorabilius', {
       body: data.body || '',
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       data: { url: data.url || '/' },
-    })
-  )
+    }),
+    // Pastille numérotée sur l'icône de l'app installée (le serveur envoie le nombre de notifications non lues).
+    (async () => {
+      try {
+        if (typeof data.badge === 'number' && self.navigator && self.navigator.setAppBadge) {
+          await (data.badge > 0 ? self.navigator.setAppBadge(data.badge) : self.navigator.clearAppBadge())
+        }
+      } catch { /* non pris en charge : ignoré */ }
+    })(),
+  ]))
 })
 
 self.addEventListener('notificationclick', (event) => {

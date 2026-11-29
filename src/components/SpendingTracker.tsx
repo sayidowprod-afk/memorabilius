@@ -3,13 +3,75 @@ import { useMemo, useState } from 'react'
 import type { Row, Rates } from '@/components/MesAchatsView'
 import { groupOrders, orderTotals } from '@/lib/achatsOrders'
 import SpendingChart from '@/components/SpendingChart'
+import { makeUseT } from '@/lib/i18nFeature'
+import { currentLocale } from '@/lib/uiLocale'
+
+const useT = makeUseT({
+  biggest: ['Plus gros achat : ', 'Biggest purchase: ', 'Größter Kauf: ', 'Compra más grande: ', 'Acquisto più grande: '],
+  topSeller: ['Vendeur le plus fréquent : ', 'Most frequent seller: ', 'Häufigster Verkäufer: ', 'Vendedor más frecuente: ', 'Venditore più frequente: '],
+  yearsTracked: ['Années suivies : ', 'Years tracked: ', 'Erfasste Jahre: ', 'Años seguidos: ', 'Anni monitorati: '],
+  noPurchasePeriod: ['Aucun achat sur la période.', 'No purchase in the period.', 'Kein Kauf im Zeitraum.', 'Ninguna compra en el período.', 'Nessun acquisto nel periodo.'],
+  usedPct: ['{p} % utilisé', '{p} % used', '{p} % verbraucht', '{p} % usado', '{p}% utilizzato'],
+  overBy: [' · dépassé de {v}', ' · over by {v}', ' · überschritten um {v}', ' · excedido en {v}', ' · superato di {v}'],
+  onlyLeft: [' · plus que {v}', ' · only {v} left', ' · nur noch {v}', ' · solo quedan {v}', ' · solo {v} rimasti'],
+  endProj: [' · fin de mois estimée à {v}', ' · end of month estimated at {v}', ' · Monatsende geschätzt bei {v}', ' · fin de mes estimado en {v}', ' · fine mese stimata a {v}'],
+  orderOfN: ['Commande de {n} articles', 'Order of {n} items', 'Bestellung mit {n} Artikeln', 'Pedido de {n} artículos', 'Ordine di {n} articoli'],
+  goalReached: [' · objectif atteint 🎉', ' · goal reached 🎉', ' · Ziel erreicht 🎉', ' · objetivo alcanzado 🎉', ' · obiettivo raggiunto 🎉'],
+  vsPrev: ['vs {l}', 'vs {l}', 'vs. {l}', 'vs {l}', 'vs {l}'],
+  depenses: ['Dépenses', 'Spending', 'Ausgaben', 'Gastos', 'Spese'],
+  mois: ['Mois', 'Month', 'Monat', 'Mes', 'Mese'],
+  annee: ['Année', 'Year', 'Jahr', 'Año', 'Anno'],
+  moisPrecedent: ['Mois précédent', 'Previous month', 'Vorheriger Monat', 'Mes anterior', 'Mese precedente'],
+  anneePrecedente: ['Année précédente', 'Previous year', 'Vorheriges Jahr', 'Año anterior', 'Anno precedente'],
+  moisSuivant: ['Mois suivant', 'Next month', 'Nächster Monat', 'Mes siguiente', 'Mese successivo'],
+  anneeSuivante: ['Année suivante', 'Next year', 'Nächstes Jahr', 'Año siguiente', 'Anno successivo'],
+  depenseCeMois: ['Dépensé ce mois', 'Spent this month', 'Diesen Monat ausgegeben', 'Gastado este mes', 'Speso questo mese'],
+  depenseSurLAnnee: ['Dépensé sur l’année', 'Spent over the year', 'Im Jahr ausgegeben', 'Gastado en el año', 'Speso nell’anno'],
+  anneePartielle: [' (année partielle)', ' (partial year)', ' (Teiljahr)', ' (año parcial)', ' (anno parziale)'],
+  budgetMensuel: ['Budget mensuel', 'Monthly budget', 'Monatsbudget', 'Presupuesto mensual', 'Budget mensile'],
+  fixeUnBudgetPour: ['Fixe un budget pour suivre ce que tu dépenses chaque mois.', 'Set a budget to track what you spend each month.', 'Lege ein Budget fest, um deine monatlichen Ausgaben zu verfolgen.', 'Fija un presupuesto para seguir lo que gastas cada mes.', 'Imposta un budget per seguire ciò che spendi ogni mese.'],
+  definirUnBudget: ['Définir un budget', 'Set a budget', 'Budget festlegen', 'Definir un presupuesto', 'Imposta un budget'],
+  restantSur: ['restant sur {v0}', 'left of {v0}', 'übrig von {v0}', 'restante de {v0}', 'rimasti su {v0}'],
+  deDepassementSur: ['de dépassement sur {v0}', 'over by {v0}', 'Überschreitung von {v0}', 'de exceso sobre {v0}', 'di sforamento su {v0}'],
+  sousLeBudgetCumule: ['sous le budget cumulé ({v0})', 'under the cumulative budget ({v0})', 'unter dem kumulierten Budget ({v0})', 'por debajo del presupuesto acumulado ({v0})', 'sotto il budget cumulato ({v0})'],
+  auDessusDuBudget: ['au-dessus du budget cumulé ({v0})', 'above the cumulative budget ({v0})', 'über dem kumulierten Budget ({v0})', 'por encima del presupuesto acumulado ({v0})', 'sopra il budget cumulato ({v0})'],
+  budgetDepasseCeMois: ['Budget dépassé ce mois-ci', 'Budget exceeded this month', 'Budget in diesem Monat überschritten', 'Presupuesto superado este mes', 'Budget superato questo mese'],
+  plusQueAvantTon: ['Plus que {v0} avant ton budget', 'Only {v0} left before your budget', 'Nur noch {v0} bis zu deinem Budget', 'Solo quedan {v0} para tu presupuesto', 'Solo {v0} prima del tuo budget'],
+  modifierLesBudgets: ['Modifier les budgets', 'Edit budgets', 'Budgets bearbeiten', 'Modificar presupuestos', 'Modifica i budget'],
+  mesBudgetsLaisseVide: ['Mes budgets (laisse vide pour ne pas en fixer)', 'My budgets (leave empty to set none)', 'Meine Budgets (leer lassen, um keines festzulegen)', 'Mis presupuestos (déjalo vacío para no fijar ninguno)', 'I miei budget (lascia vuoto per non impostarne)'],
+  parMois: ['Par mois (€)', 'Per month (€)', 'Pro Monat (€)', 'Por mes (€)', 'Al mese (€)'],
+  ebayParMois: ['eBay, par mois (€)', 'eBay, per month (€)', 'eBay, pro Monat (€)', 'eBay, por mes (€)', 'eBay, al mese (€)'],
+  vintedParMois: ['Vinted, par mois (€)', 'Vinted, per month (€)', 'Vinted, pro Monat (€)', 'Vinted, por mes (€)', 'Vinted, al mese (€)'],
+  enregistrer: ['Enregistrer', 'Save', 'Speichern', 'Guardar', 'Salva'],
+  annuler: ['Annuler', 'Cancel', 'Abbrechen', 'Cancelar', 'Annulla'],
+  annee2: ['Année {v0}', 'Year {v0}', 'Jahr {v0}', 'Año {v0}', 'Anno {v0}'],
+  objectifDEpargne: ['Objectif d’épargne', 'Savings goal', 'Sparziel', 'Objetivo de ahorro', 'Obiettivo di risparmio'],
+  pourQuelleCarte: ['Pour quelle carte ?', 'Which card?', 'Für welche Karte?', '¿Para qué carta?', 'Per quale carta?'],
+  prixVise: ['Prix visé (€)', 'Target price (€)', 'Zielpreis (€)', 'Precio objetivo (€)', 'Prezzo obiettivo (€)'],
+  misDeCotePar: ['Mis de côté par mois (€)', 'Set aside per month (€)', 'Pro Monat zurückgelegt (€)', 'Apartado por mes (€)', 'Messo da parte al mese (€)'],
+  viseUneCartePrecise: ['Vise une carte précise et suis ce que tu mets de côté pour te la payer.', 'Aim for a specific card and track what you set aside to pay for it.', 'Peile eine bestimmte Karte an und verfolge, was du dafür zurücklegst.', 'Apunta a una carta concreta y sigue lo que apartas para pagarla.', 'Punta a una carta precisa e segui ciò che metti da parte per pagarla.'],
+  definirUnObjectif: ['Définir un objectif', 'Set a goal', 'Ziel festlegen', 'Definir un objetivo', 'Imposta un obiettivo'],
+  deLObjectif: ['{v0} % de l’objectif', '{v0} % of the goal', '{v0} % des Ziels', '{v0} % del objetivo', '{v0}% dell’obiettivo'],
+  monObjectif: ['Mon objectif', 'My goal', 'Mein Ziel', 'Mi objetivo', 'Il mio obiettivo'],
+  encore: [' · encore {v0}', ' · {v0} to go', ' · noch {v0}', ' · faltan {v0}', ' · mancano {v0}'],
+  montantMisDeCote: ['Montant mis de côté', 'Amount set aside', 'Zurückgelegter Betrag', 'Importe apartado', 'Importo messo da parte'],
+  ajouter: ['Ajouter', 'Add', 'Hinzufügen', 'Añadir', 'Aggiungi'],
+  modifier: ['Modifier', 'Edit', 'Bearbeiten', 'Modificar', 'Modifica'],
+  supprimer: ['Supprimer', 'Delete', 'Löschen', 'Eliminar', 'Elimina'],
+  evolutionDesDepenses: ['Évolution des dépenses', 'Spending over time', 'Entwicklung der Ausgaben', 'Evolución de los gastos', 'Andamento delle spese'],
+  repartitionParSource: ['Répartition par source', 'Breakdown by source', 'Aufteilung nach Quelle', 'Reparto por fuente', 'Ripartizione per fonte'],
+  aucunAchatSurLa: ['Aucun achat sur la période.', 'No purchase in the period.', 'Kein Kauf im Zeitraum.', 'Ninguna compra en el período.', 'Nessun acquisto nel periodo.'],
+  surLaPeriode: ['Sur la période', 'Over the period', 'Im Zeitraum', 'En el período', 'Nel periodo'],
+  calculAutomatiqueAPartir: ['Calcul automatique à partir de tes achats eBay et Vinted (articles + port + frais), convertis en euros. Seuls les achats importés sont comptés.', 'Calculated automatically from your eBay and Vinted purchases (items + shipping + fees), converted to euros. Only imported purchases are counted.', 'Automatisch berechnet aus deinen eBay- und Vinted-Käufen (Artikel + Versand + Gebühren), in Euro umgerechnet. Nur importierte Käufe werden gezählt.', 'Cálculo automático a partir de tus compras de eBay y Vinted (artículos + envío + gastos), convertidas a euros. Solo se cuentan las compras importadas.', 'Calcolo automatico a partire dai tuoi acquisti eBay e Vinted (articoli + spedizione + spese), convertiti in euro. Si contano solo gli acquisti importati.'],
+})
+type TFn = ReturnType<typeof useT>
 
 // Tracker de dépenses de « Mes achats » : calculé automatiquement à partir des achats importés (eBay et Vinted),
 // en euros. Vue mensuelle ou annuelle, budget mensuel, comparaison avec le mois / l'année précédents, répartition par source.
 const MONTHS_SHORT = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
-const eur = (v: number) => v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: v >= 1000 ? 0 : 2 })
+const eur = (v: number) => v.toLocaleString(currentLocale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: v >= 1000 ? 0 : 2 })
 const monthKey = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, '0')}`
-const monthLabel = (y: number, m: number) => new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+const monthLabel = (y: number, m: number) => new Date(y, m, 1).toLocaleDateString(currentLocale(), { month: 'long', year: 'numeric' })
 
 export type Budgets = {
   mensuel: number | null; annuel: number | null; budget_ebay: number | null; budget_vinted: number | null
@@ -19,6 +81,7 @@ export const NO_BUDGETS: Budgets = { mensuel: null, annuel: null, budget_ebay: n
 
 // Barre de budget : verte, orange dès 80 %, rouge au-delà de 100 % (repère à 80 %).
 function BudgetBar({ label, spent, budget }: { label: string; spent: number; budget: number }) {
+  const T = useT()
   const pct = budget > 0 ? spent / budget : 0
   const state = pct > 1 ? 'over' : pct >= 0.8 ? 'warn' : 'ok'
   return (
@@ -27,7 +90,7 @@ function BudgetBar({ label, spent, budget }: { label: string; spent: number; bud
       <div className="st-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(pct * 100))}>
         <i style={{ width: `${Math.min(100, pct * 100)}%` }} /><u />
       </div>
-      <div className="st-meta">{Math.round(pct * 100)} % utilisé{state === 'over' ? ` · dépassé de ${eur(spent - budget)}` : state === 'warn' ? ` · plus que ${eur(budget - spent)}` : ''}</div>
+      <div className="st-meta">{T('usedPct', { p: Math.round(pct * 100) })}{state === 'over' ? T('overBy', { v: eur(spent - budget) }) : state === 'warn' ? T('onlyLeft', { v: eur(budget - spent) }) : ''}</div>
     </div>
   )
 }
@@ -43,6 +106,7 @@ function amountOf(r: Row, rates: Rates): number {
 }
 
 function Delta({ now, before, label }: { now: number; before: number | null; label: string }) {
+  const T = useT()
   if (before === null) return <div className="st-delta"><span>{label}</span><b>—</b></div>
   const diff = now - before
   const pct = before > 0 ? Math.round((diff / before) * 100) : null
@@ -56,6 +120,7 @@ function Delta({ now, before, label }: { now: number; before: number | null; lab
 }
 
 export default function SpendingTracker({ rows, rates, budgets, onSaveBudgets }: { rows: Row[]; rates: Rates; budgets: Budgets; onSaveBudgets: (b: Budgets) => void }) {
+  const T = useT()
   const budget = budgets.mensuel
   const today = new Date()
   const [mode, setMode] = useState<'mois' | 'annee'>('mois')
@@ -75,7 +140,7 @@ export default function SpendingTracker({ rows, rates, budgets, onSaveBudgets }:
       const raw = orderTotals(g).total, cur = r.devise, rate = cur && cur !== 'EUR' ? rates?.[cur] : 1
       amount = rate ? raw * rate : raw
     }
-    const titre = g.length > 1 ? `Commande de ${g.length} articles` : r.titre
+    const titre = g.length > 1 ? T('orderOfN', { n: g.length }) : r.titre
     return { amount, y: d.getFullYear(), m: d.getMonth(), t: d.getTime(), source: r.source || 'ebay', vendeur: r.vendeur, titre }
   }), [rows, rates])
   const chartData = useMemo(() => purchases.map(p => ({ t: p.t, amount: p.amount, source: p.source, titre: p.titre })), [purchases])
@@ -158,66 +223,66 @@ export default function SpendingTracker({ rows, rates, budgets, onSaveBudgets }:
     <section className="st-wrap">
       <style>{CSS}</style>
       <div className="st-head">
-        <h2 className="ma-h2" style={{ margin: 0 }}>Dépenses</h2>
+        <h2 className="ma-h2" style={{ margin: 0 }}>{T('depenses')}</h2>
         <div className="st-tabs" role="tablist">
-          <button role="tab" aria-selected={mode === 'mois'} className={mode === 'mois' ? 'on' : ''} onClick={() => setMode('mois')}>Mois</button>
-          <button role="tab" aria-selected={mode === 'annee'} className={mode === 'annee' ? 'on' : ''} onClick={() => setMode('annee')}>Année</button>
+          <button role="tab" aria-selected={mode === 'mois'} className={mode === 'mois' ? 'on' : ''} onClick={() => setMode('mois')}>{T('mois')}</button>
+          <button role="tab" aria-selected={mode === 'annee'} className={mode === 'annee' ? 'on' : ''} onClick={() => setMode('annee')}>{T('annee')}</button>
         </div>
       </div>
 
       <div className="st-nav">
-        <button className="ma-btn ghost" aria-label={mode === 'mois' ? 'Mois précédent' : 'Année précédente'} onClick={() => (mode === 'mois' ? move(-1) : setSel(s => ({ ...s, y: s.y - 1 })))}>‹</button>
+        <button className="ma-btn ghost" aria-label={mode === 'mois' ? T('moisPrecedent') : T('anneePrecedente')} onClick={() => (mode === 'mois' ? move(-1) : setSel(s => ({ ...s, y: s.y - 1 })))}>‹</button>
         <b className="st-period">{mode === 'mois' ? monthLabel(sel.y, sel.m) : sel.y}</b>
-        <button className="ma-btn ghost" aria-label={mode === 'mois' ? 'Mois suivant' : 'Année suivante'} disabled={mode === 'mois' ? isCurrentMonth : sel.y >= today.getFullYear()}
+        <button className="ma-btn ghost" aria-label={mode === 'mois' ? T('moisSuivant') : T('anneeSuivante')} disabled={mode === 'mois' ? isCurrentMonth : sel.y >= today.getFullYear()}
           onClick={() => (mode === 'mois' ? move(1) : setSel(s => ({ ...s, y: s.y + 1 })))}>›</button>
         {!(isCurrentMonth && mode === 'mois') && <button className="ma-btn ghost" onClick={() => setSel({ y: today.getFullYear(), m: today.getMonth() })}>Aujourd’hui</button>}
       </div>
 
       <div className="st-grid">
         <div className="st-card">
-          <div className="st-label">{mode === 'mois' ? 'Dépensé ce mois' : 'Dépensé sur l’année'}</div>
+          <div className="st-label">{mode === 'mois' ? T('depenseCeMois') : T('depenseSurLAnnee')}</div>
           <div className="da-num st-big">{eur(mode === 'mois' ? monthTotal : yTotal)}</div>
           <div className="st-meta">{list.length} achat{list.length > 1 ? 's' : ''}{list.length > 0 ? ` · panier moyen ${eur(list.reduce((a, p) => a + p.amount, 0) / list.length)}` : ''}</div>
 
           {mode === 'mois' ? (
             <>
-              <Delta now={monthTotal} before={covered(prevM.y, prevM.m) ? spent(prevM.y, prevM.m) : null} label={`vs ${new Date(prevM.y, prevM.m, 1).toLocaleDateString('fr-FR', { month: 'long' })}`} />
-              <Delta now={monthTotal} before={covered(sel.y - 1, sel.m) ? spent(sel.y - 1, sel.m) : null} label={`vs ${new Date(sel.y - 1, sel.m, 1).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })}`} />
+              <Delta now={monthTotal} before={covered(prevM.y, prevM.m) ? spent(prevM.y, prevM.m) : null} label={`vs ${new Date(prevM.y, prevM.m, 1).toLocaleDateString(currentLocale(), { month: 'long' })}`} />
+              <Delta now={monthTotal} before={covered(sel.y - 1, sel.m) ? spent(sel.y - 1, sel.m) : null} label={`vs ${new Date(sel.y - 1, sel.m, 1).toLocaleDateString(currentLocale(), { month: 'short', year: 'numeric' })}`} />
             </>
           ) : (
             <>
               <div className="st-meta">Moyenne : {eur(monthsElapsed > 0 ? yTotal / monthsElapsed : 0)} / mois</div>
-              <Delta now={yTotal} before={hasYear(sel.y - 1) ? yearTotal(sel.y - 1) : null} label={`vs ${sel.y - 1}${firstT > new Date(sel.y - 1, 0, 1).getTime() ? ' (année partielle)' : ''}`} />
+              <Delta now={yTotal} before={hasYear(sel.y - 1) ? yearTotal(sel.y - 1) : null} label={`vs ${sel.y - 1}${firstT > new Date(sel.y - 1, 0, 1).getTime() ? T('anneePartielle') : ''}`} />
             </>
           )}
         </div>
 
         <div className={`st-card st-budget ${state}`}>
-          <div className="st-label">Budget mensuel</div>
+          <div className="st-label">{T('budgetMensuel')}</div>
           {budget === null ? (
             <>
-              <div className="st-meta" style={{ margin: '6px 0 10px' }}>Fixe un budget pour suivre ce que tu dépenses chaque mois.</div>
-              <button className="ma-btn" onClick={openBudgets}>Définir un budget</button>
+              <div className="st-meta" style={{ margin: '6px 0 10px' }}>{T('fixeUnBudgetPour')}</div>
+              <button className="ma-btn" onClick={openBudgets}>{T('definirUnBudget')}</button>
             </>
           ) : (
             <>
               <div className="da-num st-big">{mode === 'mois' ? eur(Math.abs(budget - monthTotal)) : eur(Math.abs(budget * monthsElapsed - yTotal))}</div>
               <div className="st-meta">
                 {mode === 'mois'
-                  ? (monthTotal <= budget ? `restant sur ${eur(budget)}` : `de dépassement sur ${eur(budget)}`)
-                  : (yTotal <= budget * monthsElapsed ? `sous le budget cumulé (${eur(budget * monthsElapsed)})` : `au-dessus du budget cumulé (${eur(budget * monthsElapsed)})`)}
+                  ? (monthTotal <= budget ? T('restantSur', { v0: eur(budget) }) : T('deDepassementSur', { v0: eur(budget) }))
+                  : (yTotal <= budget * monthsElapsed ? T('sousLeBudgetCumule', { v0: eur(budget * monthsElapsed) }) : T('auDessusDuBudget', { v0: eur(budget * monthsElapsed) }))}
               </div>
               {mode === 'mois' && (
                 <>
                   <div className="st-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round((pct || 0) * 100))}>
                     <i style={{ width: `${Math.min(100, (pct || 0) * 100)}%` }} />
                   </div>
-                  <div className="st-meta">{Math.round((pct || 0) * 100)} % utilisé{projected !== null ? ` · fin de mois estimée à ${eur(projected)}` : ''}</div>
-                  {state === 'over' && <div className="st-flag">Budget dépassé ce mois-ci</div>}
-                  {state === 'warn' && <div className="st-flag warn">Plus que {eur(Math.max(0, budget - monthTotal))} avant ton budget</div>}
+                  <div className="st-meta">{T('usedPct', { p: Math.round((pct || 0) * 100) })}{projected !== null ? T('endProj', { v: eur(projected) }) : ''}</div>
+                  {state === 'over' && <div className="st-flag">{T('budgetDepasseCeMois')}</div>}
+                  {state === 'warn' && <div className="st-flag warn">{T('plusQueAvantTon', { v0: eur(Math.max(0, budget - monthTotal)) })}</div>}
                 </>
               )}
-              <button className="ma-btn ghost" style={{ marginTop: 10 }} onClick={openBudgets}>Modifier les budgets</button>
+              <button className="ma-btn ghost" style={{ marginTop: 10 }} onClick={openBudgets}>{T('modifierLesBudgets')}</button>
             </>
           )}
         </div>
@@ -225,14 +290,14 @@ export default function SpendingTracker({ rows, rates, budgets, onSaveBudgets }:
 
       {editing && (
         <div className="st-card" style={{ marginTop: 10 }}>
-          <div className="st-label">Mes budgets (laisse vide pour ne pas en fixer)</div>
+          <div className="st-label">{T('mesBudgetsLaisseVide')}</div>
           <div className="st-form">
-            <label>Par mois (€)<input className="ma-search" inputMode="decimal" value={draft.mensuel} onChange={e => setDraft({ ...draft, mensuel: e.target.value })} /></label>
+            <label>{T('parMois')}<input className="ma-search" inputMode="decimal" value={draft.mensuel} onChange={e => setDraft({ ...draft, mensuel: e.target.value })} /></label>
             <label>Par an (€)<input className="ma-search" inputMode="decimal" value={draft.annuel} onChange={e => setDraft({ ...draft, annuel: e.target.value })} /></label>
-            <label>eBay, par mois (€)<input className="ma-search" inputMode="decimal" value={draft.ebay} onChange={e => setDraft({ ...draft, ebay: e.target.value })} /></label>
-            <label>Vinted, par mois (€)<input className="ma-search" inputMode="decimal" value={draft.vinted} onChange={e => setDraft({ ...draft, vinted: e.target.value })} /></label>
+            <label>{T('ebayParMois')}<input className="ma-search" inputMode="decimal" value={draft.ebay} onChange={e => setDraft({ ...draft, ebay: e.target.value })} /></label>
+            <label>{T('vintedParMois')}<input className="ma-search" inputMode="decimal" value={draft.vinted} onChange={e => setDraft({ ...draft, vinted: e.target.value })} /></label>
           </div>
-          <div className="st-edit"><button className="ma-btn primary" style={{ padding: '9px 16px' }} onClick={saveBudgets}>Enregistrer</button><button className="ma-btn ghost" onClick={() => setEditing(false)}>Annuler</button></div>
+          <div className="st-edit"><button className="ma-btn primary" style={{ padding: '9px 16px' }} onClick={saveBudgets}>{T('enregistrer')}</button><button className="ma-btn ghost" onClick={() => setEditing(false)}>{T('annuler')}</button></div>
         </div>
       )}
 
@@ -240,7 +305,7 @@ export default function SpendingTracker({ rows, rates, budgets, onSaveBudgets }:
         <div className="st-card" style={{ marginTop: 10 }}>
           <div className="st-label">Budgets suivis</div>
           <div className="st-bbs">
-            {budgets.annuel !== null && <BudgetBar label={`Année ${sel.y}`} spent={yTotal} budget={budgets.annuel} />}
+            {budgets.annuel !== null && <BudgetBar label={T('annee2', { v0: sel.y })} spent={yTotal} budget={budgets.annuel} />}
             {budgets.budget_ebay !== null && <BudgetBar label={`eBay · ${monthLabel(sel.y, sel.m)}`} spent={srcMonth('ebay')} budget={budgets.budget_ebay} />}
             {budgets.budget_vinted !== null && <BudgetBar label={`Vinted · ${monthLabel(sel.y, sel.m)}`} spent={srcMonth('vinted')} budget={budgets.budget_vinted} />}
           </div>
@@ -248,36 +313,36 @@ export default function SpendingTracker({ rows, rates, budgets, onSaveBudgets }:
       )}
 
       <div className="st-card st-goal" style={{ marginTop: 10 }}>
-        <div className="st-label">Objectif d’épargne</div>
+        <div className="st-label">{T('objectifDEpargne')}</div>
         {goalEdit ? (
           <>
             <div className="st-form">
-              <label>Pour quelle carte ?<input className="ma-search" maxLength={80} value={goal.nom} onChange={e => setGoal({ ...goal, nom: e.target.value })} placeholder="Wembanyama Prizm PSA 10" /></label>
-              <label>Prix visé (€)<input className="ma-search" inputMode="decimal" value={goal.cible} onChange={e => setGoal({ ...goal, cible: e.target.value })} /></label>
-              <label>Mis de côté par mois (€)<input className="ma-search" inputMode="decimal" value={goal.mensuel} onChange={e => setGoal({ ...goal, mensuel: e.target.value })} /></label>
+              <label>{T('pourQuelleCarte')}<input className="ma-search" maxLength={80} value={goal.nom} onChange={e => setGoal({ ...goal, nom: e.target.value })} placeholder="Wembanyama Prizm PSA 10" /></label>
+              <label>{T('prixVise')}<input className="ma-search" inputMode="decimal" value={goal.cible} onChange={e => setGoal({ ...goal, cible: e.target.value })} /></label>
+              <label>{T('misDeCotePar')}<input className="ma-search" inputMode="decimal" value={goal.mensuel} onChange={e => setGoal({ ...goal, mensuel: e.target.value })} /></label>
             </div>
-            <div className="st-edit"><button className="ma-btn primary" style={{ padding: '9px 16px' }} onClick={saveGoal}>Enregistrer</button><button className="ma-btn ghost" onClick={() => setGoalEdit(false)}>Annuler</button></div>
+            <div className="st-edit"><button className="ma-btn primary" style={{ padding: '9px 16px' }} onClick={saveGoal}>{T('enregistrer')}</button><button className="ma-btn ghost" onClick={() => setGoalEdit(false)}>{T('annuler')}</button></div>
           </>
         ) : !budgets.objectif_nom && target === null ? (
           <>
-            <div className="st-meta" style={{ margin: '6px 0 10px' }}>Vise une carte précise et suis ce que tu mets de côté pour te la payer.</div>
-            <button className="ma-btn" onClick={() => { setGoal({ nom: '', cible: '', mensuel: '' }); setGoalEdit(true) }}>Définir un objectif</button>
+            <div className="st-meta" style={{ margin: '6px 0 10px' }}>{T('viseUneCartePrecise')}</div>
+            <button className="ma-btn" onClick={() => { setGoal({ nom: '', cible: '', mensuel: '' }); setGoalEdit(true) }}>{T('definirUnObjectif')}</button>
           </>
         ) : (
           <div className="st-goal-body">
-            <div className="st-ring" style={{ background: `conic-gradient(${goalPct >= 1 ? '#1e9e57' : '#2f6bff'} 0 ${goalPct * 100}%, var(--bg3) 0)` }} role="img" aria-label={`${Math.round(goalPct * 100)} % de l’objectif`}>
+            <div className="st-ring" style={{ background: `conic-gradient(${goalPct >= 1 ? '#1e9e57' : '#2f6bff'} 0 ${goalPct * 100}%, var(--bg3) 0)` }} role="img" aria-label={T('deLObjectif', { v0: Math.round(goalPct * 100) })}>
               <span>{Math.round(goalPct * 100)} %</span>
             </div>
             <div style={{ flex: 1, minWidth: 180 }}>
-              <div className="st-goal-name">{budgets.objectif_nom || 'Mon objectif'}</div>
-              <div className="st-meta">{eur(saved)} / {target !== null ? eur(target) : '—'}{goalPct >= 1 ? ' · objectif atteint 🎉' : target !== null ? ` · encore ${eur(target - saved)}` : ''}</div>
+              <div className="st-goal-name">{budgets.objectif_nom || T('monObjectif')}</div>
+              <div className="st-meta">{eur(saved)} / {target !== null ? eur(target) : '—'}{goalPct >= 1 ? T('goalReached') : target !== null ? T('encore', { v0: eur(target - saved) }) : ''}</div>
               {weeksLeft !== null && <div className="st-meta">≈ {weeksLeft} semaine{weeksLeft > 1 ? 's' : ''} au rythme de {eur(budgets.objectif_mensuel!)} / mois</div>}
               <div className="st-edit">
                 {[10, 50].map(v => <button key={v} className="ma-btn" style={{ padding: '6px 12px' }} onClick={() => addSaving(v)}>+ {v} €</button>)}
-                <input className="ma-search" style={{ margin: 0, maxWidth: 110 }} inputMode="decimal" value={add} onChange={e => setAdd(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addSaving(amt(add)) }} placeholder="Autre €" aria-label="Montant mis de côté" />
-                <button className="ma-btn ghost" onClick={() => addSaving(amt(add))}>Ajouter</button>
-                <button className="ma-btn ghost" onClick={() => { setGoal({ nom: budgets.objectif_nom || '', cible: target !== null ? String(target) : '', mensuel: budgets.objectif_mensuel !== null ? String(budgets.objectif_mensuel) : '' }); setGoalEdit(true) }}>Modifier</button>
-                <button className="ma-btn ghost" onClick={() => onSaveBudgets({ ...budgets, objectif_nom: null, objectif_cible: null, objectif_epargne: 0, objectif_mensuel: null })}>Supprimer</button>
+                <input className="ma-search" style={{ margin: 0, maxWidth: 110 }} inputMode="decimal" value={add} onChange={e => setAdd(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addSaving(amt(add)) }} placeholder="Autre €" aria-label={T('montantMisDeCote')} />
+                <button className="ma-btn ghost" onClick={() => addSaving(amt(add))}>{T('ajouter')}</button>
+                <button className="ma-btn ghost" onClick={() => { setGoal({ nom: budgets.objectif_nom || '', cible: target !== null ? String(target) : '', mensuel: budgets.objectif_mensuel !== null ? String(budgets.objectif_mensuel) : '' }); setGoalEdit(true) }}>{T('modifier')}</button>
+                <button className="ma-btn ghost" onClick={() => onSaveBudgets({ ...budgets, objectif_nom: null, objectif_cible: null, objectif_epargne: 0, objectif_mensuel: null })}>{T('supprimer')}</button>
               </div>
             </div>
           </div>
@@ -285,14 +350,14 @@ export default function SpendingTracker({ rows, rates, budgets, onSaveBudgets }:
       </div>
 
       <div className="st-card" style={{ marginTop: 10 }}>
-        <div className="st-label">Évolution des dépenses</div>
+        <div className="st-label">{T('evolutionDesDepenses')}</div>
         <SpendingChart purchases={chartData} budget={budgets.mensuel} onPickMonth={(y, m) => { setSel({ y, m }); setMode('mois') }} />
       </div>
 
       <div className="st-grid" style={{ marginTop: 10 }}>
         <div className="st-card">
-          <div className="st-label">Répartition par source</div>
-          {bySource(list).length === 0 ? <div className="st-meta">Aucun achat sur la période.</div> : bySource(list).map(([s, v]) => (
+          <div className="st-label">{T('repartitionParSource')}</div>
+          {bySource(list).length === 0 ? <div className="st-meta">{T('aucunAchatSurLa')}</div> : bySource(list).map(([s, v]) => (
             <div key={s} className="st-src">
               <span>{s === 'vinted' ? 'Vinted' : 'eBay'}</span>
               <div className="st-srcbar"><i style={{ width: `${(v / (list.reduce((a, p) => a + p.amount, 0) || 1)) * 100}%`, background: s === 'vinted' ? '#09b1ba' : '#2f6bff' }} /></div>
@@ -301,15 +366,15 @@ export default function SpendingTracker({ rows, rates, budgets, onSaveBudgets }:
           ))}
         </div>
         <div className="st-card">
-          <div className="st-label">Sur la période</div>
+          <div className="st-label">{T('surLaPeriode')}</div>
           <div className="st-meta" style={{ lineHeight: 1.7 }}>
-            {big ? <>Plus gros achat : <b>{eur(big.amount)}</b>{big.titre ? ` — ${big.titre.length > 42 ? big.titre.slice(0, 40) + '…' : big.titre}` : ''}<br /></> : 'Aucun achat sur la période.'}
-            {seller && <>Vendeur le plus fréquent : <b>{seller[0]}</b> ({eur(seller[1])})<br /></>}
-            {years.length > 1 && <>Années suivies : {years.filter(hasYear).join(', ')}</>}
+            {big ? <>{T('biggest')}<b>{eur(big.amount)}</b>{big.titre ? ` — ${big.titre.length > 42 ? big.titre.slice(0, 40) + '…' : big.titre}` : ''}<br /></> : T('noPurchasePeriod')}
+            {seller && <>{T('topSeller')}<b>{seller[0]}</b> ({eur(seller[1])})<br /></>}
+            {years.length > 1 && <>{T('yearsTracked')}{years.filter(hasYear).join(', ')}</>}
           </div>
         </div>
       </div>
-      <p className="st-note">Calcul automatique à partir de tes achats eBay et Vinted (articles + port + frais), convertis en euros. Seuls les achats importés sont comptés.</p>
+      <p className="st-note">{T('calculAutomatiqueAPartir')}</p>
     </section>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 // Description de profil : au-delà de 4 lignes elle est repliée (« Voir plus »), sinon une longue description étire tout l'en-tête de la galerie
 function BioText({ text, dark }: { text: string; dark: boolean }) {
+  const T = useT()
   const [open, setOpen] = useState(false)
   const [over, setOver] = useState(false)
   const ref = useRef<HTMLParagraphElement>(null)
@@ -15,13 +16,13 @@ function BioText({ text, dark }: { text: string; dark: boolean }) {
   return (
     <div style={{ margin: '0 0 10px', maxWidth: 400 }}>
       <p ref={ref} style={{ fontSize: 13, color: col, margin: 0, lineHeight: 1.5, whiteSpace: 'pre-wrap', ...(open ? {} : { display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' }) }}>{text}</p>
-      {(over || open) && <button type="button" onClick={() => setOpen(o => !o)} style={{ background: 'none', border: 'none', padding: '3px 0 0', color: 'inherit', fontSize: 12, fontWeight: 800, textDecoration: 'underline', cursor: 'pointer', opacity: .85 }}>{open ? 'Voir moins' : 'Voir plus'}</button>}
+      {(over || open) && <button type="button" onClick={() => setOpen(o => !o)} style={{ background: 'none', border: 'none', padding: '3px 0 0', color: 'inherit', fontSize: 12, fontWeight: 800, textDecoration: 'underline', cursor: 'pointer', opacity: .85 }}>{open ? T('voirMoins') : T('voirPlus')}</button>}
     </div>
   )
 }
 
 function numHint(min: number | null, max: number | null): string {
-  if (min != null && max != null) return min === max ? `/${min}` : `/${min} à /${max}`
+  if (min != null && max != null) return min === max ? `/${min}` : `/${min} ${translate(['à', 'to', 'bis', 'a', 'a'], currentLang())} /${max}`
   if (max != null) return `≤ /${max}`
   if (min != null) return `≥ /${min}`
   return ''
@@ -69,6 +70,7 @@ import CardTagBadges, { TAG_COLORS } from '@/components/CardTagBadges'
 import AtoutsStrip from '@/components/AtoutsStrip'
 import ModalCloseButton from '@/components/ModalCloseButton'
 import EmptyState from '@/components/EmptyState'
+import { currentLocale } from '@/lib/uiLocale'
 const CommentsModal = dynamic(() => import('@/components/CommentsModal'), { ssr: false })
 const GalerieExport = dynamic(() => import('@/components/GalerieExport'), { ssr: false })
 const CollectionStats = dynamic(() => import('@/components/CollectionStats'), { ssr: false })
@@ -120,6 +122,101 @@ import { teamList, hasTeam } from '@/lib/cardTeams'
 import { TCG_GAMES, getTcgGame, isTcg } from '@/lib/tcgGames'
 import JumpBar from '@/components/JumpBar'
 import PcBobbles from '@/components/PcBobbles'
+import { makeUseT, translate } from '@/lib/i18nFeature'
+import { currentLang } from '@/lib/uiLocale'
+
+const useT = makeUseT({
+  doneLbl: ['✓ Terminé', '✓ Done', '✓ Fertig', '✓ Listo', '✓ Fatto'],
+  selCardsOne: ['{n} carte sélectionnée', '{n} card selected', '{n} Karte ausgewählt', '{n} carta seleccionada', '{n} carta selezionata'],
+  selCardsMany: ['{n} cartes sélectionnées', '{n} cards selected', '{n} Karten ausgewählt', '{n} cartas seleccionadas', '{n} carte selezionate'],
+  download: ['Télécharger', 'Download', 'Herunterladen', 'Descargar', 'Scarica'],
+  todoOne: ['{n} carte à compléter', '{n} card to complete', '{n} Karte zu ergänzen', '{n} carta por completar', '{n} carta da completare'],
+  todoMany: ['{n} cartes à compléter', '{n} cards to complete', '{n} Karten zu ergänzen', '{n} cartas por completar', '{n} carte da completare'],
+  tradeSent: ['🔄 Offre d’échange envoyée !', '🔄 Trade offer sent!', '🔄 Tauschangebot gesendet!', '🔄 ¡Oferta de intercambio enviada!', '🔄 Offerta di scambio inviata!'],
+  selN1: ['▦ {n} carte sélectionnée', '▦ {n} card selected', '▦ {n} Karte ausgewählt', '▦ {n} carta seleccionada', '▦ {n} carta selezionata'],
+  selN: ['▦ {n} cartes sélectionnées', '▦ {n} cards selected', '▦ {n} Karten ausgewählt', '▦ {n} cartas seleccionadas', '▦ {n} carte selezionate'],
+  voirMoins: ['Voir moins', 'See less', 'Weniger anzeigen', 'Ver menos', 'Mostra meno'],
+  voirPlus: ['Voir plus', 'See more', 'Mehr anzeigen', 'Ver más', 'Mostra altro'],
+  numerotee: ['numérotée', 'numbered', 'nummeriert', 'numerada', 'numerata'],
+  erreurLorsDeLa: ['Erreur lors de la suppression : ', 'Error while deleting: ', 'Fehler beim Löschen: ', 'Error al eliminar: ', 'Errore durante l’eliminazione: '],
+  erreurLorsDeL: ['Erreur lors de l\'ajout à la collection : ', 'Error while adding to the collection: ', 'Fehler beim Hinzufügen zur Sammlung: ', 'Error al añadir a la colección: ', 'Errore durante l’aggiunta alla collezione: '],
+  aucuneCarteModifiableSelectionnee: ['Aucune carte modifiable sélectionnée (cartes CSV non supportées)', 'No editable card selected (CSV cards not supported)', 'Keine bearbeitbare Karte ausgewählt (CSV-Karten werden nicht unterstützt)', 'Ninguna carta editable seleccionada (cartas CSV no admitidas)', 'Nessuna carta modificabile selezionata (carte CSV non supportate)'],
+  lienCopie: ['Lien copié.', 'Link copied.', 'Link kopiert.', 'Enlace copiado.', 'Link copiato.'],
+  modifierCetteCollection: ['Modifier cette collection', 'Edit this collection', 'Diese Sammlung bearbeiten', 'Editar esta colección', 'Modifica questa collezione'],
+  degrades: ['Dégradés', 'Gradients', 'Verläufe', 'Degradados', 'Sfumature'],
+  themesEquipe: ['Thèmes équipe', 'Team themes', 'Team-Themes', 'Temas de equipos', 'Temi squadra'],
+  aucunePrincipale: ['— Aucune (principale) —', '— None (main) —', '— Keine (Haupt) —', '— Ninguna (principal) —', '— Nessuna (principale) —'],
+  dans: ['↳ dans « {v0} »', '↳ in “{v0}”', '↳ in „{v0}“', '↳ en «{v0}»', '↳ in «{v0}»'],
+  supprimerLesCartesNe: ['Supprimer "{v0}" ? Les cartes ne seront pas supprimées.', 'Delete “{v0}”? The cards will not be deleted.', '„{v0}“ löschen? Die Karten werden nicht gelöscht.', '¿Eliminar «{v0}»? Las cartas no se eliminarán.', 'Eliminare «{v0}»? Le carte non verranno eliminate.'],
+  confirmer: ['Confirmer', 'Confirm', 'Bestätigen', 'Confirmar', 'Conferma'],
+  annuler: ['Annuler', 'Cancel', 'Abbrechen', 'Cancelar', 'Annulla'],
+  supprimerCetteCollection: ['🗑 Supprimer cette collection', '🗑 Delete this collection', '🗑 Diese Sammlung löschen', '🗑 Eliminar esta colección', '🗑 Elimina questa collezione'],
+  enregistrementImpossibleReessaie: ['Enregistrement impossible. Réessaie.', 'Could not save. Try again.', 'Speichern nicht möglich. Versuche es erneut.', 'No se pudo guardar. Inténtalo de nuevo.', 'Salvataggio non riuscito. Riprova.'],
+  galerieEnregistree: ['Galerie enregistrée.', 'Gallery saved.', 'Galerie gespeichert.', 'Galería guardada.', 'Galleria salvata.'],
+  couleurEtEquipesEnregistrees: ['Couleur et équipes enregistrées, mais pas le fond (la migration du thème est-elle passée ?).', 'Color and teams saved, but not the background (did the theme migration run?).', 'Farbe und Teams gespeichert, aber nicht der Hintergrund (wurde die Theme-Migration ausgeführt?).', 'Color y equipos guardados, pero no el fondo (¿se ejecutó la migración del tema?).', 'Colore e squadre salvati, ma non lo sfondo (la migrazione del tema è stata eseguita?).'],
+  voirLaCarte: ['👁 Voir la carte', '👁 View the card', '👁 Karte ansehen', '👁 Ver la carta', '👁 Vedi la carta'],
+  partager: ['🔗 Partager', '🔗 Share', '🔗 Teilen', '🔗 Compartir', '🔗 Condividi'],
+  modifier: ['✏️ Modifier', '✏️ Edit', '✏️ Bearbeiten', '✏️ Modificar', '✏️ Modifica'],
+  supprimerAnnulable: ['🗑️ Supprimer (annulable)', '🗑️ Delete (can be undone)', '🗑️ Löschen (rückgängig machbar)', '🗑️ Eliminar (se puede deshacer)', '🗑️ Elimina (annullabile)'],
+  horsLigneAffichageDe: ['📡 Hors ligne — affichage de la dernière version de ta galerie enregistrée sur cet appareil.', '📡 Offline — showing the last version of your gallery saved on this device.', '📡 Offline – zeigt die zuletzt auf diesem Gerät gespeicherte Version deiner Galerie.', '📡 Sin conexión: se muestra la última versión de tu galería guardada en este dispositivo.', '📡 Offline: viene mostrata l’ultima versione della tua galleria salvata su questo dispositivo.'],
+  voirCeQueVous: ['Voir ce que vous avez en commun et ce qui peut s’échanger', 'See what you have in common and what can be traded', 'Sieh, was ihr gemeinsam habt und was getauscht werden kann', 'Mira lo que tenéis en común y lo que se puede intercambiar', 'Vedi cosa avete in comune e cosa si può scambiare'],
+  galerieDe: ['Galerie de {v0}', '{v0}’s gallery', 'Galerie von {v0}', 'Galería de {v0}', 'Galleria di {v0}'],
+  deselectionner: ['☐ Désélectionner', '☐ Deselect', '☐ Auswahl aufheben', '☐ Deseleccionar', '☐ Deseleziona'],
+  toutSelectionner: ['☑ Tout sélectionner', '☑ Select all', '☑ Alle auswählen', '☑ Seleccionar todo', '☑ Seleziona tutto'],
+  partager2: ['↗ Partager {v0}', '↗ Share {v0}', '↗ {v0} teilen', '↗ Compartir {v0}', '↗ Condividi {v0}'],
+  lienEtCarteCollectionneur: ['Lien et carte collectionneur', 'Link and collector card', 'Link und Sammlerkarte', 'Enlace y tarjeta de coleccionista', 'Link e carta del collezionista'],
+  exportAssuranceDonnees: ['📄 Export assurance / données', '📄 Insurance / data export', '📄 Versicherungs-/Datenexport', '📄 Exportar para seguro / datos', '📄 Esportazione assicurazione / dati'],
+  exportImageEtVideos: ['🎬 Export image et vidéos', '🎬 Image and video export', '🎬 Bild- und Videoexport', '🎬 Exportar imagen y vídeos', '🎬 Esportazione immagini e video'],
+  monAnneeEnCartes: ['📅 Mon année en cartes', '📅 My year in cards', '📅 Mein Kartenjahr', '📅 Mi año en cartas', '📅 Il mio anno in carte'],
+  choisirLeThemeDe: ['Choisir le thème de ma galerie', 'Choose my gallery theme', 'Thema meiner Galerie wählen', 'Elegir el tema de mi galería', 'Scegli il tema della mia galleria'],
+  themeDeLaGalerie: ['Thème de la galerie', 'Gallery theme', 'Galerie-Thema', 'Tema de la galería', 'Tema della galleria'],
+  confirmerLaSuppression: ['Confirmer la suppression', 'Confirm deletion', 'Löschen bestätigen', 'Confirmar la eliminación', 'Conferma l’eliminazione'],
+  cartePrecedente: ['Carte précédente', 'Previous card', 'Vorherige Karte', 'Carta anterior', 'Carta precedente'],
+  carteSuivante: ['Carte suivante', 'Next card', 'Nächste Karte', 'Carta siguiente', 'Carta successiva'],
+  tonAnneeEnCartes: ['Ton année en cartes est prête', 'Your year in cards is ready', 'Dein Kartenjahr ist fertig', 'Tu año en cartas está listo', 'Il tuo anno in carte è pronto'],
+  uneVideoDe16: ['Une vidéo de 16 secondes avec tes chiffres de {v0}. Disponible en décembre seulement.', 'A 16-second video with your {v0} figures. Available in December only.', 'Ein 16-Sekunden-Video mit deinen Zahlen für {v0}. Nur im Dezember verfügbar.', 'Un vídeo de 16 segundos con tus cifras de {v0}. Disponible solo en diciembre.', 'Un video di 16 secondi con i tuoi numeri del {v0}. Disponibile solo a dicembre.'],
+  voir: ['Voir →', 'See →', 'Ansehen →', 'Ver →', 'Vedi →'],
+  sauvegarderCetOrdreEt: ['Sauvegarder cet ordre et activer le drag & drop', 'Save this order and enable drag & drop', 'Diese Reihenfolge speichern und Drag & Drop aktivieren', 'Guardar este orden y activar el arrastrar y soltar', 'Salva questo ordine e attiva il drag & drop'],
+  ajouterA: ['🏷 Ajouter à…', '🏷 Add to…', '🏷 Hinzufügen zu…', '🏷 Añadir a…', '🏷 Aggiungi a…'],
+  creerUneNouvelle: ['✚ Créer une nouvelle…', '✚ Create a new one…', '✚ Neue erstellen…', '✚ Crear una nueva…', '✚ Crea una nuova…'],
+  retirerDe: ['🗑 Retirer de…', '🗑 Remove from…', '🗑 Entfernen aus…', '🗑 Quitar de…', '🗑 Rimuovi da…'],
+  toutesLesCollections: ['— Toutes les collections —', '— All collections —', '— Alle Sammlungen —', '— Todas las colecciones —', '— Tutte le collezioni —'],
+  supprimerDefinitivement: ['Supprimer définitivement ?', 'Delete permanently?', 'Endgültig löschen?', '¿Eliminar definitivamente?', 'Eliminare definitivamente?'],
+  confirmerLaSuppressionGroupee: ['Confirmer la suppression groupée', 'Confirm bulk deletion', 'Sammellöschung bestätigen', 'Confirmar la eliminación en grupo', 'Conferma l’eliminazione multipla'],
+  confirmer2: ['✓ Confirmer', '✓ Confirm', '✓ Bestätigen', '✓ Confirmar', '✓ Conferma'],
+  annulerLaSuppressionGroupee: ['Annuler la suppression groupée', 'Cancel bulk deletion', 'Sammellöschung abbrechen', 'Cancelar la eliminación en grupo', 'Annulla l’eliminazione multipla'],
+  supprimerLesCartesSelectionnees: ['Supprimer les cartes sélectionnées', 'Delete the selected cards', 'Ausgewählte Karten löschen', 'Eliminar las cartas seleccionadas', 'Elimina le carte selezionate'],
+  supprimer: ['🗑 Supprimer', '🗑 Delete', '🗑 Löschen', '🗑 Eliminar', '🗑 Elimina'],
+  deselectionner2: ['✕ Désélectionner', '✕ Deselect', '✕ Auswahl aufheben', '✕ Deseleccionar', '✕ Deseleziona'],
+  cliqueSurDesCartes: ['▦ Clique sur des cartes pour les sélectionner', '▦ Click cards to select them', '▦ Klicke auf Karten, um sie auszuwählen', '▦ Haz clic en las cartas para seleccionarlas', '▦ Clicca sulle carte per selezionarle'],
+  deselectionnerTout: ['Désélectionner tout', 'Deselect all', 'Alle abwählen', 'Deseleccionar todo', 'Deseleziona tutto'],
+  generation: ['⏳ Génération...', '⏳ Generating...', '⏳ Wird erstellt...', '⏳ Generando...', '⏳ Generazione...'],
+  etiquettesDeVente: ['🏷️ Étiquettes de vente', '🏷️ Sale labels', '🏷️ Verkaufsetiketten', '🏷️ Etiquetas de venta', '🏷️ Etichette di vendita'],
+  ajouteesEnLotSans: ['Ajoutées en lot sans nom identifié. On les complète une par une, avec « Suivante ».', 'Added in bulk without an identified name. Complete them one by one with “Next”.', 'Im Block ohne erkannten Namen hinzugefügt. Ergänze sie nacheinander mit „Weiter“.', 'Añadidas en lote sin nombre identificado. Se completan una a una con «Siguiente».', 'Aggiunte in blocco senza nome identificato. Si completano una per una con «Avanti».'],
+  completer: ['Compléter →', 'Complete →', 'Vervollständigen →', 'Completar →', 'Completa →'],
+  reprendreOuTuT: ['Reprendre où tu t’étais arrêté ?', 'Pick up where you left off?', 'Dort weitermachen, wo du aufgehört hast?', '¿Retomar donde lo dejaste?', 'Riprendere da dove ti eri fermato?'],
+  derniereCarteOuverte: ['Dernière carte ouverte : {v0}', 'Last card opened: {v0}', 'Zuletzt geöffnete Karte: {v0}', 'Última carta abierta: {v0}', 'Ultima carta aperta: {v0}'],
+  versLaCarteN: ['Vers la carte n° {v0}', 'Towards card no. {v0}', 'Weiter zu Karte Nr. {v0}', 'Hacia la carta n.º {v0}', 'Verso la carta n. {v0}'],
+  plusBasDansTa: ['Plus bas dans ta collection', 'Further down in your collection', 'Weiter unten in deiner Sammlung', 'Más abajo en tu colección', 'Più in basso nella tua collezione'],
+  nePlusProposer: ['Ne plus proposer', 'Don’t suggest again', 'Nicht mehr vorschlagen', 'No volver a proponer', 'Non riproporre più'],
+  defileTesCartesEn: ['Défilé : tes cartes en perspective, à faire glisser du doigt', 'Parade: your cards in perspective, swipe to browse', 'Defilee: deine Karten in Perspektive, zum Blättern wischen', 'Desfile: tus cartas en perspectiva, desliza para recorrerlas', 'Sfilata: le tue carte in prospettiva, scorri per sfogliarle'],
+  defile: ['🎞 Défilé', '🎞 Parade', '🎞 Defilee', '🎞 Desfile', '🎞 Sfilata'],
+  partager3: ['Partager {v0}', 'Share {v0}', '{v0} teilen', 'Compartir {v0}', 'Condividi {v0}'],
+  modifier2: ['Modifier {v0}', 'Edit {v0}', '{v0} bearbeiten', 'Modificar {v0}', 'Modifica {v0}'],
+  uneOffreAEte: ['Une offre a été acceptée pour cette carte', 'An offer has been accepted for this card', 'Für diese Karte wurde ein Angebot angenommen', 'Se ha aceptado una oferta para esta carta', 'Per questa carta è stata accettata un’offerta'],
+  reservee: ['Réservée', 'Reserved', 'Reserviert', 'Reservada', 'Riservata'],
+  taGalerieEstVide: ['Ta galerie est vide', 'Your gallery is empty', 'Deine Galerie ist leer', 'Tu galería está vacía', 'La tua galleria è vuota'],
+  ajouteTaPremiereCarte: ['Ajoute ta première carte ou connecte ton Google Sheets depuis le profil.', 'Add your first card or connect your Google Sheets from your profile.', 'Füge deine erste Karte hinzu oder verbinde dein Google Sheets über das Profil.', 'Añade tu primera carta o conecta tu Google Sheets desde el perfil.', 'Aggiungi la tua prima carta o collega il tuo Google Sheets dal profilo.'],
+  ceCollectionneurNA: ['Ce collectionneur n\'a pas encore ajouté de cartes.', 'This collector hasn’t added any cards yet.', 'Dieser Sammler hat noch keine Karten hinzugefügt.', 'Este coleccionista aún no ha añadido cartas.', 'Questo collezionista non ha ancora aggiunto carte.'],
+  ajouterUneCarte: ['+ Ajouter une carte', '+ Add a card', '+ Karte hinzufügen', '+ Añadir una carta', '+ Aggiungi una carta'],
+  soyezLePremierA: ['Soyez le premier à commenter cette carte', 'Be the first to comment on this card', 'Sei der Erste, der diese Karte kommentiert', 'Sé el primero en comentar esta carta', 'Sii il primo a commentare questa carta'],
+  mesCartesSelectionnees: ['Mes cartes sélectionnées', 'My selected cards', 'Meine ausgewählten Karten', 'Mis cartas seleccionadas', 'Le mie carte selezionate'],
+  mesPlusPrecieuses: ['Mes plus précieuses', 'My most valuable', 'Meine wertvollsten', 'Las más valiosas', 'Le più preziose'],
+  mesDernieresAjoutees: ['Mes dernières ajoutées', 'My latest additions', 'Meine neuesten Zugänge', 'Mis últimas incorporaciones', 'Le mie ultime aggiunte'],
+  retourEnHaut: ['Retour en haut', 'Back to top', 'Nach oben', 'Volver arriba', 'Torna su'],
+  creeTaGalerieGratuitement: ['✦ Crée ta galerie gratuitement — l\'IA identifie tes cartes en 1 photo.', '✦ Create your gallery for free — AI identifies your cards from 1 photo.', '✦ Erstelle deine Galerie kostenlos – die KI erkennt deine Karten mit 1 Foto.', '✦ Crea tu galería gratis: la IA identifica tus cartas con 1 foto.', '✦ Crea la tua galleria gratis: l’IA identifica le tue carte da 1 foto.'],
+})
+type TFn = ReturnType<typeof useT>
 
 // ── Helpers numériques (module scope pour éviter re-création à chaque render) ──
 const numValue = (num: string) => { const m = num.trim().match(/\/(\d+)$/); return m ? parseInt(m[1]) : null }
@@ -299,6 +396,7 @@ function SortableCard({ id, disabled, children, className, style, onClick, onLon
   className?: string; style?: React.CSSProperties; onClick?: () => void; onLongPress?: () => void
   onPaintMove?: (x: number, y: number) => void; onPaintEnd?: () => void
 }) {
+  const T = useT()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled })
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const suppressClick = useRef(false)
@@ -649,6 +747,7 @@ const sameCard = (a: { id_manuelle?: string; f: string }, b: { id_manuelle?: str
 export default function GalerieClient({ userId, initialCardUrl, initialCards, initialGrailCards }: {
   userId: string; initialCardUrl?: string; initialCards?: PreviewCard[]; initialGrailCards?: PreviewCard[]
 }) {
+  const T = useT()
   const searchParams = useSearchParams()
   const router = useRouter()
   const [profile, setProfile] = useState<any>(null)
@@ -682,7 +781,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
     if (initialParsedSearch.auto) hints.push('Auto')
     if (initialParsedSearch.patch) hints.push('Patch')
     if (initialParsedSearch.year) hints.push(initialParsedSearch.year)
-    if (initialParsedSearch.num) hints.push(numHint(initialParsedSearch.numMin, initialParsedSearch.numMax) || 'numérotée')
+    if (initialParsedSearch.num) hints.push(numHint(initialParsedSearch.numMin, initialParsedSearch.numMax) || T('numerotee'))
     return hints
   })
   const [filterPrivate, setFilterPrivate] = useState(false)
@@ -1252,7 +1351,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
       await supabase.from('cartes_privees').delete().eq('user_id', uid).eq('card_key', cardKey)
       setPrivateCards(prev => { const s = new Set(prev); s.delete(cardKey); return s })
     } catch (e: any) {
-      toast.error('Erreur lors de la suppression : ' + e.message)
+      toast.error(T('erreurLorsDeLa') + e.message)
       // La carte avait déjà disparu de l'UI de façon optimiste (voir
       // handleDeleteCard) — sans ça, un échec réseau/RLS ici la laissait
       // manquante indéfiniment côté écran alors qu'elle existe toujours en
@@ -1334,7 +1433,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
     }
     if (rows.length === 0) return
     const { error } = await supabase.from('card_collections').upsert(rows, { onConflict: 'user_id,card_key,collection', ignoreDuplicates: true })
-    if (error) { toast.error('Erreur lors de l\'ajout à la collection : ' + error.message); return }
+    if (error) { toast.error(T('erreurLorsDeL') + error.message); return }
     setCards(prev => prev.map(c => {
       const id = c.isManuelle ? c.id_manuelle : c.f
       if (!id || !selectedCards.has(id)) return c
@@ -1387,7 +1486,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
 
   const startBulkEdit = () => {
     const manualIds = [...selectedCards].filter(id => cards.some(c => c.id_manuelle === id))
-    if (!manualIds.length) { toast.error('Aucune carte modifiable sélectionnée (cartes CSV non supportées)'); return }
+    if (!manualIds.length) { toast.error(T('aucuneCarteModifiableSelectionnee')); return }
     const queue = manualIds.join(',')
     router.push(`/galerie/${userId}/editer/${manualIds[0]}?queue=${queue}&qidx=0`)
   }
@@ -2315,7 +2414,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
       const path = d.id_manuelle ? `/s/${d.id_manuelle}` : await getCsvCardSharePath(userId, d.f)
       const url = `https://www.memorabilius.fr${path}`
       if (navigator.share) await navigator.share({ title: d.n, url })
-      else { await navigator.clipboard.writeText(url); toast.success('Lien copié.') }
+      else { await navigator.clipboard.writeText(url); toast.success(T('lienCopie')) }
     } catch { /* partage annulé */ }
   }
   const shareCardNative = async (d: Card) => {
@@ -2608,7 +2707,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                   setRenameValue(tag)
                   setDeleteTagConfirm(null)
                 }}
-                title="Modifier cette collection"
+                title={T('modifierCetteCollection')}
                 style={{
                   width: 16, height: 16, borderRadius: '50%', flexShrink: 0,
                   background: highlighted ? 'rgba(255,255,255,0.3)' : tabColor,
@@ -2691,7 +2790,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                     style={{ width: 20, height: 20, borderRadius: '50%', background: c, border: tabColor === c ? '2.5px solid #111' : '2px solid transparent', cursor: 'pointer', padding: 0, boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
                 ))}
               </div>
-              <div style={{ fontSize: 9, fontWeight: 800, textTransform: 'uppercase', color: '#aaa', marginBottom: 5 }}>Dégradés</div>
+              <div style={{ fontSize: 9, fontWeight: 800, textTransform: 'uppercase', color: '#aaa', marginBottom: 5 }}>{T('degrades')}</div>
               <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 8 }}>
                 {TAB_GRADIENTS.map(g => (
                   <button key={g.value} onClick={() => { saveTabSetting(tag, { color: g.value }); setColorPickerTag(null) }}
@@ -2699,7 +2798,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                     style={{ width: 36, height: 20, borderRadius: 4, background: g.value, border: tabColor === g.value ? '2.5px solid #111' : '2px solid transparent', cursor: 'pointer', padding: 0 }} />
                 ))}
               </div>
-              <div style={{ fontSize: 9, fontWeight: 800, textTransform: 'uppercase', color: '#aaa', marginBottom: 5 }}>Thèmes équipe</div>
+              <div style={{ fontSize: 9, fontWeight: 800, textTransform: 'uppercase', color: '#aaa', marginBottom: 5 }}>{T('themesEquipe')}</div>
               <div style={{ display: 'flex', gap: 3, marginBottom: 6 }}>
                 {(['NBA', 'NHL', 'MLB', 'NFL'] as const).map(s => (
                   <button key={s} onClick={() => setTeamThemeSport(s)} style={{
@@ -2725,9 +2824,9 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                 onChange={e => saveTabSetting(tag, { parent: e.target.value || null })}
                 style={{ width: '100%', marginBottom: 8, padding: '5px 8px', borderRadius: 8, border: dark ? '1.5px solid #444' : '1.5px solid #ddd', fontSize: 11, fontWeight: 700, color: dark ? '#eee' : '#333', background: dark ? '#2a2a2a' : 'white', outline: 'none', boxSizing: 'border-box' }}
               >
-                <option value="">— Aucune (principale) —</option>
+                <option value="">{T('aucunePrincipale')}</option>
                 {candidates.map(p => (
-                  <option key={p} value={p}>↳ dans « {p} »</option>
+                  <option key={p} value={p}>{T('dans', { v0: p })}</option>
                 ))}
               </select>
               {/* Zone "supprimer" collee en bas du panneau : le panneau defile en interne, le bouton restait
@@ -2735,7 +2834,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
               <div style={{ position: 'sticky', bottom: -10, margin: '0 -10px -10px', padding: '4px 10px 10px', background: dark ? '#1e1e1e' : 'white' }}>
               {deleteTagConfirm === tag ? (
                 <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 8 }}>
-                  <p style={{ fontSize: 10, color: '#e53935', fontWeight: 700, margin: '0 0 6px' }}>Supprimer "{tag}" ? Les cartes ne seront pas supprimées.</p>
+                  <p style={{ fontSize: 10, color: '#e53935', fontWeight: 700, margin: '0 0 6px' }}>{T('supprimerLesCartesNe', { v0: tag })}</p>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button onClick={async () => {
                       await supabase.from('card_collections').delete().eq('user_id', uid).eq('collection', tag)
@@ -2752,16 +2851,16 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                       if (fCollectionTag === tag) setFCollectionTag('')
                       setColorPickerTag(null); setDeleteTagConfirm(null)
                     }} style={{ flex: 1, background: '#e53935', color: 'white', border: 'none', borderRadius: 6, padding: '5px 0', fontSize: 10, fontWeight: 800, cursor: 'pointer' }}>
-                      Confirmer
+                      {T('confirmer')}
                     </button>
                     <button onClick={() => setDeleteTagConfirm(null)} style={{ flex: 1, background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#ccc' : '#555', border: 'none', borderRadius: 6, padding: '5px 0', fontSize: 10, fontWeight: 700, cursor: 'pointer' }}>
-                      Annuler
+                      {T('annuler')}
                     </button>
                   </div>
                 </div>
               ) : (
                 <button onClick={() => setDeleteTagConfirm(tag)} style={{ width: '100%', border: 'none', background: 'none', color: '#e53935', fontSize: 10, fontWeight: 700, cursor: 'pointer', paddingTop: 6, borderTop: '1px solid #f5f5f5', textAlign: 'left' }}>
-                  🗑 Supprimer cette collection
+                  {T('supprimerCetteCollection')}
                 </button>
               )}
               </div>
@@ -2810,10 +2909,10 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
       error = r.error
     }
     setThemeSaving(false)
-    if (error) { toast.error('Enregistrement impossible. Réessaie.'); return }
+    if (error) { toast.error(T('enregistrementImpossibleReessaie')); return }
     setProfile((p: any) => ({ ...p, ...patch, ...(themeSaved ? { galerie_theme: shownTheme } : {}) }))
     closeCustomizer()
-    if (themeSaved) toast.success('Galerie enregistrée.'); else toast.error('Couleur et équipes enregistrées, mais pas le fond (la migration du thème est-elle passée ?).')
+    if (themeSaved) toast.success(T('galerieEnregistree')); else toast.error(T('couleurEtEquipesEnregistrees'))
   }
 
   return (
@@ -2822,13 +2921,13 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
       {tileMenu && (
         <ModalShell title={tileMenu.n} variant="sheet" maxWidth={520} onClose={() => setTileMenu(null)}>
           <div className="da-modal-menu">
-            <button type="button" onClick={() => { const d = tileMenu; setTileMenu(null); setPopup(d) }}>👁 Voir la carte</button>
-            <button type="button" onClick={() => shareTile(tileMenu)}>🔗 Partager</button>
+            <button type="button" onClick={() => { const d = tileMenu; setTileMenu(null); setPopup(d) }}>{T('voirLaCarte')}</button>
+            <button type="button" onClick={() => shareTile(tileMenu)}>{T('partager')}</button>
             {isOwner && tileMenu.isManuelle && tileMenu.id_manuelle && (
-              <button type="button" onClick={() => { const d = tileMenu; setTileMenu(null); router.push(`/galerie/${userId}/editer/${d.id_manuelle}`) }}>✏️ Modifier</button>
+              <button type="button" onClick={() => { const d = tileMenu; setTileMenu(null); router.push(`/galerie/${userId}/editer/${d.id_manuelle}`) }}>{T('modifier')}</button>
             )}
             {isOwner && tileMenu.isManuelle && tileMenu.id_manuelle && (
-              <button type="button" className="danger" onClick={() => { const d = tileMenu; setTileMenu(null); handleDeleteCard(d.id_manuelle as string, d.f) }}>🗑️ Supprimer (annulable)</button>
+              <button type="button" className="danger" onClick={() => { const d = tileMenu; setTileMenu(null); handleDeleteCard(d.id_manuelle as string, d.f) }}>{T('supprimerAnnulable')}</button>
             )}
           </div>
         </ModalShell>
@@ -2843,7 +2942,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
             borderRadius: 10, padding: '10px 16px', marginBottom: 16, fontSize: 13, fontWeight: 600,
             color: dark ? '#ffd966' : '#8a6500', display: 'flex', alignItems: 'center', gap: 8,
           }}>
-            📡 Hors ligne — affichage de la dernière version de ta galerie enregistrée sur cet appareil.
+            {T('horsLigneAffichageDe')}
           </div>
         )}
 
@@ -2973,10 +3072,10 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                 )}
                 <span className="follow-top" style={{ display: 'contents' }}><FollowButton targetUserId={userId} accent={accent} /></span>
                 {currentUser && currentUser !== userId && (
-                  <span className="cmp-top" style={{ display: 'contents' }}><Link href={`/comparer/${profile?.slug || userId}`} className="da-cmp-link" title="Voir ce que vous avez en commun et ce qui peut s’échanger">⚖ {'Comparer'}</Link></span>
+                  <span className="cmp-top" style={{ display: 'contents' }}><Link href={`/comparer/${profile?.slug || userId}`} className="da-cmp-link" title={T('voirCeQueVous')}>⚖ {'Comparer'}</Link></span>
                 )}
                 {currentUser && currentUser !== userId && (
-                  <span className="report-wrap" style={{ display: 'contents' }}><ReportButton reportedUserId={userId} context={`Galerie de ${profile?.display_name || userId}`} /></span>
+                  <span className="report-wrap" style={{ display: 'contents' }}><ReportButton reportedUserId={userId} context={T('galerieDe', { v0: profile?.display_name || userId })} /></span>
                 )}
               </div>
             </div>
@@ -3019,14 +3118,14 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                       }}
                       style={{ background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#ddd' : '#333', border: 'none', borderRadius: 10, padding: '12px 18px', fontWeight: 800, fontSize: 15, cursor: 'pointer', whiteSpace: 'nowrap' }}
                     >
-                      {filtered.length > 0 && filtered.every(c => selectedCards.has(getCardId(c))) ? '☐ Désélectionner' : '☑ Tout sélectionner'}
+                      {filtered.length > 0 && filtered.every(c => selectedCards.has(getCardId(c))) ? T('deselectionner') : T('toutSelectionner')}
                     </button>
                     <button
                       onClick={() => { setEditMode(false); setSelectedCards(new Set()) }}
                       className="btn-ajouter"
                       style={{ background: '#e74c3c', color: '#fff', border: 'none', borderRadius: 10, padding: '12px 28px', fontWeight: 800, fontSize: 15, cursor: 'pointer', textAlign: 'center', whiteSpace: 'nowrap' }}
                     >
-                      ✓ Terminé
+                      {T('doneLbl')}
                     </button>
                   </>
                 )}
@@ -3064,11 +3163,11 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                             </button>
                           )}
                           <button onClick={() => setShareSub(v => !v)} style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
-                            ↗ Partager {shareSub ? '▴' : '▾'}
+                            {T('partager2', { v0: shareSub ? '▴' : '▾' })}
                           </button>
                           {shareSub && (<>
                             <button onClick={() => { setActionMenuOpen(false); setShareSub(false); setShareModalOpen(true) }} style={{ background: 'none', border: 'none', borderRadius: 8, padding: '7px 14px 7px 28px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
-                              Lien et carte collectionneur
+                              {T('lienEtCarteCollectionneur')}
                             </button>
                             <button onClick={() => { setQrMode(m => !m); setQrSelected(new Map()); setActionMenuOpen(false); setShareSub(false) }} style={{ background: 'none', border: 'none', borderRadius: 8, padding: '7px 14px 7px 28px', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%' }}>
                               ▦ {qrMode ? 'Quitter Multi-QR' : 'Multi-QR'}
@@ -3080,18 +3179,18 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                           </button>
                           <button onClick={() => { setActionMenuOpen(false); setExportOpen(true) }} disabled={!cards.length}
                             style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: cards.length ? 'pointer' : 'not-allowed', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%', opacity: cards.length ? 1 : 0.5 }}>
-                            📄 Export assurance / données
+                            {T('exportAssuranceDonnees')}
                           </button>
                           {isOwner && (
                             <button onClick={() => { setActionMenuOpen(false); setReelOpen(true) }} disabled={!cards.length}
                               style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: cards.length ? 'pointer' : 'not-allowed', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%', opacity: cards.length ? 1 : 0.5 }}>
-                              🎬 Export image et vidéos
+                              {T('exportImageEtVideos')}
                             </button>
                           )}
                           {isOwner && wrappedSeason && (
                             <button onClick={() => { setActionMenuOpen(false); setRecapOpen(true) }} disabled={!cards.length}
                               style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: cards.length ? 'pointer' : 'not-allowed', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%', opacity: cards.length ? 1 : 0.5 }}>
-                              📅 Mon année en cartes
+                              {T('monAnneeEnCartes')}
                             </button>
                           )}
                           {currentUser && currentUser !== userId && (
@@ -3132,7 +3231,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                   <span className="follow-in-actions"><FollowButton targetUserId={userId} accent={accent} /></span>
                 )}
                 {isOwner && !editMode && (
-                  <button type="button" onClick={() => setThemePicker(true)} title="Choisir le thème de ma galerie" aria-label="Thème de la galerie" style={{ background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#ccc' : '#444', border: 'none', borderRadius: 10, padding: '12px 14px', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>🎨</button>
+                  <button type="button" onClick={() => setThemePicker(true)} title={T('choisirLeThemeDe')} aria-label={T('themeDeLaGalerie')} style={{ background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#ccc' : '#444', border: 'none', borderRadius: 10, padding: '12px 14px', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>🎨</button>
                 )}
                 {/* CTA principal */}
                 {isOwner && !editMode && (
@@ -3227,8 +3326,8 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                       {isOwner && (
                         deleteGrailConfirm === card.f ? (
                           <div style={{ position: 'absolute', top: 4, right: 4, zIndex: 3, display: 'flex', gap: 2 }}>
-                            <button onClick={async e => { e.stopPropagation(); await supabase.from('grail_cards').delete().eq('user_id', uid).eq('card_key', card.f); setGrailCards(prev => prev.filter(g => g.card_key !== card.f)); setDeleteGrailConfirm(null) }} aria-label="Confirmer la suppression" style={{ background: '#e74c3c', border: 'none', borderRadius: 4, width: 18, height: 18, color: 'white', fontSize: 9, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>✓</button>
-                            <button onClick={e => { e.stopPropagation(); setDeleteGrailConfirm(null) }} aria-label="Annuler" style={{ background: 'rgba(0,0,0,0.6)', border: 'none', borderRadius: 4, width: 18, height: 18, color: 'white', fontSize: 9, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>✕</button>
+                            <button onClick={async e => { e.stopPropagation(); await supabase.from('grail_cards').delete().eq('user_id', uid).eq('card_key', card.f); setGrailCards(prev => prev.filter(g => g.card_key !== card.f)); setDeleteGrailConfirm(null) }} aria-label={T('confirmerLaSuppression')} style={{ background: '#e74c3c', border: 'none', borderRadius: 4, width: 18, height: 18, color: 'white', fontSize: 9, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>✓</button>
+                            <button onClick={e => { e.stopPropagation(); setDeleteGrailConfirm(null) }} aria-label={T('annuler')} style={{ background: 'rgba(0,0,0,0.6)', border: 'none', borderRadius: 4, width: 18, height: 18, color: 'white', fontSize: 9, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>✕</button>
                           </div>
                         ) : (
                           <button onClick={e => { e.stopPropagation(); setDeleteGrailConfirm(card.f) }} style={{
@@ -3273,8 +3372,8 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                 {podiumOrder.map(i => renderSlot(i))}
                 {grailItems.length > 1 && (
                   <>
-                    <button type="button" className="grail-arr l" aria-label="Carte précédente" onClick={() => setGrailIdx(i => (i - 1 + grailItems.length) % grailItems.length)}>‹</button>
-                    <button type="button" className="grail-arr r" aria-label="Carte suivante" onClick={() => setGrailIdx(i => (i + 1) % grailItems.length)}>›</button>
+                    <button type="button" className="grail-arr l" aria-label={T('cartePrecedente')} onClick={() => setGrailIdx(i => (i - 1 + grailItems.length) % grailItems.length)}>‹</button>
+                    <button type="button" className="grail-arr r" aria-label={T('carteSuivante')} onClick={() => setGrailIdx(i => (i + 1) % grailItems.length)}>›</button>
                     <div className="grail-count">{Math.min(grailIdx, grailItems.length - 1) + 1} / {grailItems.length}</div>
                   </>
                 )}
@@ -3348,8 +3447,8 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         {isOwner && wrappedSeason && cards.length > 0 && (
           <button type="button" onClick={() => setRecapOpen(true)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', margin: '0 0 14px', padding: '14px 16px', border: 'none', cursor: 'pointer', color: '#fff', background: 'linear-gradient(135deg,#08102b,#1b2f78)', boxShadow: 'inset 0 0 0 2px #ffd84d' }}>
             <span style={{ fontSize: 28 }}>📅</span>
-            <span style={{ flex: 1 }}><b style={{ display: 'block', fontSize: 15, color: '#ffd84d' }}>Ton année en cartes est prête</b><span style={{ fontSize: 12, color: '#b8c4ff' }}>Une vidéo de 16 secondes avec tes chiffres de {new Date().getFullYear()}. Disponible en décembre seulement.</span></span>
-            <span style={{ fontWeight: 800, fontSize: 13, color: '#ffd84d' }}>Voir →</span>
+            <span style={{ flex: 1 }}><b style={{ display: 'block', fontSize: 15, color: '#ffd84d' }}>{T('tonAnneeEnCartes')}</b><span style={{ fontSize: 12, color: '#b8c4ff' }}>{T('uneVideoDe16', { v0: new Date().getFullYear() })}</span></span>
+            <span style={{ fontWeight: 800, fontSize: 13, color: '#ffd84d' }}>{T('voir')}</span>
           </button>
         )}
 
@@ -3617,7 +3716,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
               </div>
             )}
             {isOwner && sortBy !== 'default' && (
-              <button onClick={applyCurrentSortAsDefault} title="Sauvegarder cet ordre et activer le drag & drop" style={{
+              <button onClick={applyCurrentSortAsDefault} title={T('sauvegarderCetOrdreEt')} style={{
                 marginTop: 4, width: '100%', padding: '5px 8px', fontSize: 10, fontWeight: 800,
                 background: '#003DA6', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer',
               }}>
@@ -3894,7 +3993,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         {mounted && editMode && isOwner && selectedCards.size > 0 && createPortal(
           <div style={{ position: 'fixed', bottom: 'var(--bottom-nav-h, 0px)', left: 0, right: 0, zIndex: 9999, display: 'flex', alignItems: 'center', gap: 10, background: '#003DA6', color: 'white', borderRadius: '12px 12px 0 0', padding: '12px 24px', fontSize: 13, fontWeight: 700, flexWrap: 'wrap', boxShadow: '0 -4px 24px rgba(0,61,166,0.35)' }}>
             <SelectionHand images={cards.filter(c => selectedCards.has(getCardId(c))).slice(-7).map(c => c.f)} />
-            <span style={{ flex: '1 1 120px' }}>{selectedCards.size} carte{selectedCards.size > 1 ? 's' : ''} sélectionnée{selectedCards.size > 1 ? 's' : ''}</span>
+            <span style={{ flex: '1 1 120px' }}>{T(selectedCards.size > 1 ? 'selCardsMany' : 'selCardsOne', { n: selectedCards.size })}</span>
             {/* Assigner collection tag en masse */}
             {showBulkNewTag ? (
               <>
@@ -3931,8 +4030,8 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                   }}
                   style={{ background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 6, color: 'white', padding: '4px 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}
                 >
-                  <option value="" style={{ color: '#333' }}>🏷 Ajouter à…</option>
-                  <option value="__new__" style={{ color: '#003DA6', fontWeight: 900 }}>✚ Créer une nouvelle…</option>
+                  <option value="" style={{ color: '#333' }}>{T('ajouterA')}</option>
+                  <option value="__new__" style={{ color: '#003DA6', fontWeight: 900 }}>{T('creerUneNouvelle')}</option>
                   {collectionTags.map(tag => (
                     <option key={tag} value={tag} style={{ color: '#333' }}>{tag}</option>
                   ))}
@@ -3956,11 +4055,11 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                       }}
                       style={{ background: 'rgba(239,68,68,0.25)', border: '1px solid rgba(239,68,68,0.5)', borderRadius: 6, color: 'white', padding: '4px 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}
                     >
-                      <option value="" style={{ color: '#333' }}>🗑 Retirer de…</option>
+                      <option value="" style={{ color: '#333' }}>{T('retirerDe')}</option>
                       {selCollections.map(tag => (
                         <option key={tag} value={tag} style={{ color: '#333' }}>{tag}</option>
                       ))}
-                      <option value="__all__" style={{ color: '#b91c1c', fontWeight: 900 }}>— Toutes les collections —</option>
+                      <option value="__all__" style={{ color: '#b91c1c', fontWeight: 900 }}>{T('toutesLesCollections')}</option>
                     </select>
                   )
                 })()}
@@ -3989,25 +4088,25 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
             {[...selectedCards].some(id => cards.find(c => c.isManuelle && c.id_manuelle === id)) && (
               bulkDeleteConfirm ? (
                 <>
-                  <span style={{ flexShrink: 0 }}>Supprimer définitivement ?</span>
-                  <button onClick={bulkDeleteSelected} aria-label="Confirmer la suppression groupée"
+                  <span style={{ flexShrink: 0 }}>{T('supprimerDefinitivement')}</span>
+                  <button onClick={bulkDeleteSelected} aria-label={T('confirmerLaSuppressionGroupee')}
                     style={{ background: '#e74c3c', color: 'white', border: 'none', borderRadius: 6, padding: '4px 12px', cursor: 'pointer', fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap' }}>
-                    ✓ Confirmer
+                    {T('confirmer2')}
                   </button>
-                  <button onClick={() => setBulkDeleteConfirm(false)} aria-label="Annuler la suppression groupée"
+                  <button onClick={() => setBulkDeleteConfirm(false)} aria-label={T('annulerLaSuppressionGroupee')}
                     style={{ background: 'rgba(255,255,255,0.2)', border: 'none', borderRadius: 6, color: 'white', padding: '4px 10px', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>
                     ✕
                   </button>
                 </>
               ) : (
-                <button onClick={() => setBulkDeleteConfirm(true)} aria-label="Supprimer les cartes sélectionnées"
+                <button onClick={() => setBulkDeleteConfirm(true)} aria-label={T('supprimerLesCartesSelectionnees')}
                   style={{ background: 'rgba(239,68,68,0.25)', border: '1.5px solid rgba(239,68,68,0.5)', borderRadius: 6, color: 'white', padding: '4px 12px', cursor: 'pointer', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  🗑 Supprimer
+                  {T('supprimer')}
                 </button>
               )
             )}
             <button onClick={() => setSelectedCards(new Set())} style={{ background: 'rgba(255,255,255,0.2)', border: 'none', borderRadius: 6, color: 'white', padding: '4px 10px', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>
-              ✕ Désélectionner
+              {T('deselectionner2')}
             </button>
           </div>,
           document.body
@@ -4045,22 +4144,22 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
             <SelectionHand images={cards.filter(c => qrSelected.has(getCardId(c))).slice(-7).map(c => c.f)} />
             <span style={{ flex: '1 1 160px' }}>
               {qrSelected.size === 0
-                ? '▦ Clique sur des cartes pour les sélectionner'
-                : `▦ ${qrSelected.size} carte${qrSelected.size > 1 ? 's' : ''} sélectionnée${qrSelected.size > 1 ? 's' : ''}`}
+                ? T('cliqueSurDesCartes')
+                : T(qrSelected.size > 1 ? 'selN' : 'selN1', { n: qrSelected.size })}
             </span>
             {qrSelected.size > 0 && (
               <button onClick={() => setQrSelected(new Map())}
                 style={{ background: 'rgba(255,255,255,0.2)', border: 'none', borderRadius: 6, color: 'white', padding: '4px 10px', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>
-                Désélectionner tout
+                {T('deselectionnerTout')}
               </button>
             )}
             <button onClick={downloadQrCodes} disabled={qrSelected.size === 0 || qrDownloading}
               style={{ background: qrSelected.size > 0 && !qrDownloading ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.1)', border: '1.5px solid rgba(255,255,255,0.5)', borderRadius: 6, color: 'white', padding: '6px 14px', cursor: qrSelected.size > 0 && !qrDownloading ? 'pointer' : 'default', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>
-              {qrDownloading ? '⏳ Génération...' : `⬇ Télécharger${qrSelected.size > 0 ? ` ${qrSelected.size} QR` : ''}`}
+              {qrDownloading ? T('generation') : `⬇ ${T('download')}${qrSelected.size > 0 ? ` ${qrSelected.size} QR` : ''}`}
             </button>
             <button onClick={openSaleLabels} disabled={qrSelected.size === 0}
               style={{ background: qrSelected.size > 0 ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.1)', border: '1.5px solid rgba(255,255,255,0.5)', borderRadius: 6, color: 'white', padding: '6px 14px', cursor: qrSelected.size > 0 ? 'pointer' : 'default', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>
-              🏷️ Étiquettes de vente
+              {T('etiquettesDeVente')}
             </button>
             <button onClick={() => { setQrMode(false); setQrSelected(new Map()) }}
               style={{ background: 'rgba(255,255,255,0.2)', border: 'none', borderRadius: 6, color: 'white', padding: '4px 10px', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>
@@ -4073,10 +4172,10 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         {activeTab === 'collection' && todoIds.length > 0 && (
           <div className="da-draft" role="status">
             <div style={{ flex: 1, minWidth: 0 }}>
-              <b>{todoIds.length} carte{todoIds.length > 1 ? 's' : ''} à compléter</b>
-              <div className="da-draft-sub">Ajoutées en lot sans nom identifié. On les complète une par une, avec « Suivante ».</div>
+              <b>{T(todoIds.length > 1 ? 'todoMany' : 'todoOne', { n: todoIds.length })}</b>
+              <div className="da-draft-sub">{T('ajouteesEnLotSans')}</div>
             </div>
-            <button type="button" className="da-confirm-btn primary" onClick={() => { const ids = todoIds.slice(0, 60); router.push(`/galerie/${userId}/editer/${ids[0]}${ids.length > 1 ? `?queue=${ids.join(',')}&qidx=0` : ''}`) }}>Compléter →</button>
+            <button type="button" className="da-confirm-btn primary" onClick={() => { const ids = todoIds.slice(0, 60); router.push(`/galerie/${userId}/editer/${ids[0]}${ids.length > 1 ? `?queue=${ids.join(',')}&qidx=0` : ''}`) }}>{T('completer')}</button>
           </div>
         )}
         {isOwner && activeTab === 'collection' && (
@@ -4085,11 +4184,11 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         {resumeOffer && activeTab === 'collection' && viewMode === 'grid' && (
           <div className="da-draft" role="status">
             <div style={{ flex: 1, minWidth: 0 }}>
-              <b>Reprendre où tu t’étais arrêté ?</b>
-              <div className="da-draft-sub">{resumeOffer.card ? `Dernière carte ouverte : ${resumeOffer.card}` : resumeOffer.n ? `Vers la carte n° ${resumeOffer.n}` : 'Plus bas dans ta collection'}</div>
+              <b>{T('reprendreOuTuT')}</b>
+              <div className="da-draft-sub">{resumeOffer.card ? T('derniereCarteOuverte', { v0: resumeOffer.card }) : resumeOffer.n ? T('versLaCarteN', { v0: resumeOffer.n }) : T('plusBasDansTa')}</div>
             </div>
             <button type="button" className="da-confirm-btn primary" onClick={resumeNow}>Reprendre</button>
-            <button type="button" className="da-confirm-btn" onClick={dismissResume} aria-label="Ne plus proposer">✕</button>
+            <button type="button" className="da-confirm-btn" onClick={dismissResume} aria-label={T('nePlusProposer')}>✕</button>
           </div>
         )}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginBottom: 10 }}>
@@ -4101,10 +4200,10 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
             border: 'none', borderRadius: 8, padding: '6px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer',
             background: viewMode === 'timeline' ? accent : (dark ? '#2a2a2a' : '#f0f0f0'), color: viewMode === 'timeline' ? 'white' : (dark ? '#ccc' : '#555'),
           }}>📅 {t('gallery_view_timeline')}</button>
-          <button type="button" className="da-story-btn" onClick={() => setStoryIdx(0)} title="Défilé : tes cartes en perspective, à faire glisser du doigt" disabled={filtered.length === 0} style={{
+          <button type="button" className="da-story-btn" onClick={() => setStoryIdx(0)} title={T('defileTesCartesEn')} disabled={filtered.length === 0} style={{
             border: 'none', borderRadius: 8, padding: '6px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer',
             background: dark ? '#2a2a2a' : '#f0f0f0', color: dark ? '#ccc' : '#555',
-          }}>🎞 Défilé</button>
+          }}>{T('defile')}</button>
           {viewMode === 'grid' && (
             <button type="button" onClick={toggleCompactView} title="Vue compacte" style={{
               border: 'none', borderRadius: 8, padding: '6px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer',
@@ -4136,7 +4235,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                     }}>
                       <CardLink slug={profile?.slug || userId} cardKey={c.f}>{renderCardImage(c)}</CardLink>
                     </div>
-                    <div className="film-meta"><span>{String(fi + 1).padStart(2, '0')}A</span><span>{c.created_at ? new Date(c.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : ''}</span></div>
+                    <div className="film-meta"><span>{String(fi + 1).padStart(2, '0')}A</span><span>{c.created_at ? new Date(c.created_at).toLocaleDateString(currentLocale(), { day: '2-digit', month: '2-digit' }) : ''}</span></div>
                     </div>
                   ))}
                 </div>
@@ -4204,9 +4303,9 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
               {/* Actions rapides au survol (ordinateur seulement, hors mode édition / QR) : partager, et modifier pour le propriétaire */}
               {!editMode && !qrMode && (
                 <div className="da-tile-actions">
-                  <button type="button" onClick={e => { e.stopPropagation(); shareCardNative(d) }} aria-label={`Partager ${d.n}`}>🔗 Partager</button>
+                  <button type="button" onClick={e => { e.stopPropagation(); shareCardNative(d) }} aria-label={T('partager3', { v0: d.n })}>{T('partager')}</button>
                   {isOwner && d.isManuelle && d.id_manuelle && (
-                    <button type="button" onClick={e => { e.stopPropagation(); router.push(`/galerie/${userId}/editer/${d.id_manuelle}`) }} aria-label={`Modifier ${d.n}`}>✏️ Modifier</button>
+                    <button type="button" onClick={e => { e.stopPropagation(); router.push(`/galerie/${userId}/editer/${d.id_manuelle}`) }} aria-label={T('modifier2', { v0: d.n })}>{T('modifier')}</button>
                   )}
                 </div>
               )}
@@ -4250,7 +4349,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                     {d.vendue
                       ? <i className="sash sash-tr" title={t('gallery_sold_badge')} style={{ background: '#8e2b22' }}>{t('gallery_sold_badge').toUpperCase()}</i>
                       : d.disponible_vente && (d.reservee
-                        ? <i className="sash sash-tr" title="Une offre a été acceptée pour cette carte" style={{ background: '#c98a12' }}>Réservée</i>
+                        ? <i className="sash sash-tr" title={T('uneOffreAEte')} style={{ background: '#c98a12' }}>{T('reservee')}</i>
                         : <i className="sash sash-tr" title={t('gallery_for_sale_title')} style={{ background: '#1f9d55' }}>{t('gallery_for_sale_label')}</i>)}
                     {!d.vendue && d.disponible_vente && d.prix_vente != null && (
                       <PriceTag price={Number(d.prix_vente)} title={t('gallery_for_sale_title')} />
@@ -4385,10 +4484,10 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
               <div className="scan-result-land">
                 <EmptyState
                   icon={<EmptyGalleryIllustration />}
-                  title={isOwner ? 'Ta galerie est vide' : 'Galerie vide'}
-                  subtitle={isOwner ? 'Ajoute ta première carte ou connecte ton Google Sheets depuis le profil.' : "Ce collectionneur n'a pas encore ajouté de cartes."}
+                  title={isOwner ? T('taGalerieEstVide') : 'Galerie vide'}
+                  subtitle={isOwner ? T('ajouteTaPremiereCarte') : T('ceCollectionneurNA')}
                   action={isOwner ? (
-                    <Link href={`/galerie/${userId}/ajouter`} style={{ background: '#003DA6', color: 'white', padding: '12px 24px', borderRadius: 50, fontWeight: 800, fontSize: 14, textDecoration: 'none', display: 'inline-block' }}>+ Ajouter une carte</Link>
+                    <Link href={`/galerie/${userId}/ajouter`} style={{ background: '#003DA6', color: 'white', padding: '12px 24px', borderRadius: 50, fontWeight: 800, fontSize: 14, textDecoration: 'none', display: 'inline-block' }}>{T('ajouterUneCarte')}</Link>
                   ) : undefined}
                 />
               </div>
@@ -4415,7 +4514,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
           cardKey={commentCard.f}
           accent={accent}
           isOwner={isOwner}
-          emptyLabel="Soyez le premier à commenter cette carte"
+          emptyLabel={T('soyezLePremierA')}
         />
       )}
 
@@ -4429,9 +4528,9 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         const recent = cards.filter(ok).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
         const rnd = cards.filter(ok).sort(() => Math.random() - 0.5)
         return <ExportStudio ownerName={profile?.display_name || ''} all={cards.filter(ok).map(fmt)} onClose={() => setReelOpen(false)} pools={[
-          { key: 'sel', label: 'Mes cartes sélectionnées', cards: sel.map(fmt) },
-          { key: 'val', label: 'Mes plus précieuses', cards: byValue.map(fmt) },
-          { key: 'new', label: 'Mes dernières ajoutées', cards: recent.map(fmt) },
+          { key: 'sel', label: T('mesCartesSelectionnees'), cards: sel.map(fmt) },
+          { key: 'val', label: T('mesPlusPrecieuses'), cards: byValue.map(fmt) },
+          { key: 'new', label: T('mesDernieresAjoutees'), cards: recent.map(fmt) },
           { key: 'rnd', label: 'Au hasard', cards: rnd.map(fmt) },
         ]} />
       })()}
@@ -4581,7 +4680,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
             boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
             transition: 'opacity 0.2s',
           }}
-          aria-label="Retour en haut"
+          aria-label={T('retourEnHaut')}
         >↑</button>
       )}
 
@@ -4606,7 +4705,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
           onClick={() => setTradeSent(false)}
           style={{ position: 'fixed', bottom: 'calc(var(--bottom-nav-h, 0px) + 24px)', left: '50%', transform: 'translateX(-50%)', background: '#003DA6', color: '#fff', borderRadius: 50, padding: '12px 24px', fontWeight: 700, fontSize: 14, zIndex: 9999, cursor: 'pointer', boxShadow: '0 4px 20px rgba(0,0,61,0.3)' }}
         >
-          🔄 Offre d&apos;échange envoyée !
+          {T('tradeSent')}
         </div>
       )}
 
@@ -4621,7 +4720,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         }}>
           <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: dark ? '#e8eeff' : '#0a2a6b', lineHeight: 1.4 }}>
             {lang === 'fr'
-              ? "✦ Crée ta galerie gratuitement — l'IA identifie tes cartes en 1 photo."
+              ? T('creeTaGalerieGratuitement')
               : lang === 'de'
               ? "✦ Erstelle deine Galerie kostenlos — die KI erkennt deine Karten in 1 Foto."
               : "✦ Create your free gallery — AI identifies your cards in 1 photo."}

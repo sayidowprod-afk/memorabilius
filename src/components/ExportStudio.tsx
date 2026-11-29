@@ -5,6 +5,44 @@
 import { encodeMp4 } from '@/lib/encodeMp4'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { currentLocale } from '@/lib/uiLocale'
+import { makeUseT, translate } from '@/lib/i18nFeature'
+import { currentLang } from '@/lib/uiLocale'
+const L = (tr: [string, string, string, string, string]) => translate(tr, currentLang())
+
+const useT = makeUseT({
+  redo: ['Refaire', 'Redo', 'Neu erstellen', 'Rehacer', 'Rifai'],
+  download: ['Télécharger', 'Download', 'Herunterladen', 'Descargar', 'Scarica'],
+  imgsN: ['{n} images', '{n} images', '{n} Bilder', '{n} imágenes', '{n} immagini'],
+  ceNavigateurNeSait: ['Ce navigateur ne sait pas enregistrer de vidéo.', 'This browser cannot record video.', 'Dieser Browser kann kein Video aufnehmen.', 'Este navegador no sabe grabar vídeo.', 'Questo browser non sa registrare video.'],
+  maCollection: ['MA COLLECTION', 'MY COLLECTION', 'MEINE SAMMLUNG', 'MI COLECCIÓN', 'LA MIA COLLEZIONE'],
+  cartes: ['{v0} cartes', '{v0} cards', '{v0} Karten', '{v0} cartas', '{v0} carte'],
+  maCollectionDeCartes: ['Ma collection de cartes', 'My card collection', 'Meine Kartensammlung', 'Mi colección de cartas', 'La mia collezione di carte'],
+  collectionDe: ['Collection de {v0}', '{v0}’s collection', 'Sammlung von {v0}', 'Colección de {v0}', 'Collezione di {v0}'],
+  maCollection2: ['Ma collection', 'My collection', 'Meine Sammlung', 'Mi colección', 'La mia collezione'],
+  cartesFaisDefiler: ['{v0} cartes · fais défiler', '{v0} cards · swipe through', '{v0} Karten · zum Blättern wischen', '{v0} cartas · desliza para recorrerlas', '{v0} carte · scorri per sfogliare'],
+  aucunePhotoNA: ['Aucune photo n’a pu être lue.', 'No photo could be read.', 'Es konnte kein Foto gelesen werden.', 'No se pudo leer ninguna foto.', 'Nessuna foto ha potuto essere letta.'],
+  echecDeLExport: ['Échec de l’export.', 'Export failed.', 'Export fehlgeschlagen.', 'Falló la exportación.', 'Esportazione non riuscita.'],
+  exportsImageEtVideo: ['Exports image et vidéo', 'Image and video exports', 'Bild- und Videoexporte', 'Exportaciones de imagen y vídeo', 'Esportazioni di immagini e video'],
+  exportsImageEtVideo2: ['🎬 Exports image et vidéo', '🎬 Image and video exports', '🎬 Bild- und Videoexporte', '🎬 Exportaciones de imagen y vídeo', '🎬 Esportazioni di immagini e video'],
+  plusieursCartesDansUn: ['Plusieurs cartes dans un même export. Tout est créé sur ton appareil, rien n’est envoyé.', 'Several cards in a single export. Everything is created on your device, nothing is sent.', 'Mehrere Karten in einem Export. Alles wird auf deinem Gerät erstellt, nichts wird gesendet.', 'Varias cartas en una misma exportación. Todo se crea en tu dispositivo, no se envía nada.', 'Più carte in un’unica esportazione. Tutto viene creato sul tuo dispositivo, non viene inviato nulla.'],
+  video: ['🎬 Vidéo', '🎬 Video', '🎬 Video', '🎬 Vídeo', '🎬 Video'],
+  plancheDeContact: ['🖼️ Planche de contact', '🖼️ Contact sheet', '🖼️ Kontaktbogen', '🖼️ Hoja de contacto', '🖼️ Foglio di contatti'],
+  modele: ['Modèle', 'Template', 'Vorlage', 'Plantilla', 'Modello'],
+  transitionDureeParCarte: ['Transition · durée par carte : {v0} s', 'Transition · duration per card: {v0} s', 'Übergang · Dauer pro Karte: {v0} s', 'Transición · duración por carta: {v0} s', 'Transizione · durata per carta: {v0} s'],
+  cartes2: ['Cartes ({v0}/{v1}){v2}', 'Cards ({v0}/{v1}){v2}', 'Karten ({v0}/{v1}){v2}', 'Cartas ({v0}/{v1}){v2}', 'Carte ({v0}/{v1}){v2}'],
+  retirer: ['Retirer', 'Remove', 'Entfernen', 'Quitar', 'Rimuovi'],
+  ajouterUneCarteJoueur: ['Ajouter une carte (joueur, marque, année…)', 'Add a card (player, brand, year…)', 'Karte hinzufügen (Spieler, Marke, Jahr…)', 'Añadir una carta (jugador, marca, año…)', 'Aggiungi una carta (giocatore, marchio, anno…)'],
+  lectureDesPhotos: ['Lecture des photos… {v0} %', 'Reading photos… {v0} %', 'Fotos werden gelesen… {v0} %', 'Leyendo fotos… {v0} %', 'Lettura delle foto… {v0}%'],
+  enregistrementGardeCettePage: ['Enregistrement… garde cette page ouverte et visible ({v0} s).', 'Recording… keep this page open and visible ({v0} s).', 'Aufnahme läuft… lass diese Seite geöffnet und sichtbar ({v0} s).', 'Grabando… mantén esta página abierta y visible ({v0} s).', 'Registrazione… tieni questa pagina aperta e visibile ({v0} s).'],
+  creerLaVideo: ['Créer la vidéo', 'Create the video', 'Video erstellen', 'Crear el vídeo', 'Crea il video'],
+  creerLaPlanche: ['Créer la planche', 'Create the sheet', 'Bogen erstellen', 'Crear la hoja', 'Crea il foglio'],
+  creerLeCarrousel: ['Créer le carrousel', 'Create the carousel', 'Karussell erstellen', 'Crear el carrusel', 'Crea il carosello'],
+  partager: ['Partager', 'Share', 'Teilen', 'Compartir', 'Condividi'],
+  annuler: ['Annuler', 'Cancel', 'Abbrechen', 'Cancelar', 'Annulla'],
+  fermer: ['Fermer', 'Close', 'Schließen', 'Cerrar', 'Chiudi'],
+})
+type TFn = ReturnType<typeof useT>
 
 export type ReelCard = { f: string; n: string; y?: string; s?: string; t?: string; thumb?: string; prix?: string; rc?: boolean; auto?: boolean; patch?: boolean; num?: string | null; g?: string }
 export type ReelPool = { key: string; label: string; cards: ReelCard[] }
@@ -17,14 +55,14 @@ type TplKey = 'sobre' | 'neon' | 'vitrine'
 const FORMATS: Record<FormatKey, { w: number; h: number; label: string }> = {
   '9:16': { w: 1080, h: 1920, label: '9:16 · story, reel' },
   '4:5': { w: 1080, h: 1350, label: '4:5 · feed Instagram' },
-  '1:1': { w: 1080, h: 1080, label: '1:1 · carré' },
+  '1:1': { w: 1080, h: 1080, get label() { return L(['1:1 · carré', '1:1 · square', '1:1 · quadratisch', '1:1 · cuadrado', '1:1 · quadrato']) } },
   '16:9': { w: 1920, h: 1080, label: '16:9 · YouTube, Discord' },
 }
 type Tpl = { label: string; bg: [string, string]; accent: string; text: string; sub: string; glow: boolean; shadow: string }
 const TEMPLATES: Record<TplKey, Tpl> = {
-  sobre: { label: 'Sobre', bg: ['#0b1230', '#1b2f78'], accent: '#ffd84d', text: '#ffffff', sub: '#b8c4ff', glow: false, shadow: 'rgba(0,0,0,.55)' },
-  neon: { label: 'Néon', bg: ['#07040f', '#240a45'], accent: '#ff3df2', text: '#ffffff', sub: '#5cf2ff', glow: true, shadow: 'rgba(255,61,242,.7)' },
-  vitrine: { label: 'Vitrine', bg: ['#f7f0e0', '#decfa8'], accent: '#8a6a14', text: '#2a2110', sub: '#6b5a33', glow: false, shadow: 'rgba(60,40,0,.4)' },
+  sobre: { get label() { return L(['Sobre', 'Sober', 'Nüchtern', 'Sobrio', 'Sobrio']) }, bg: ['#0b1230', '#1b2f78'], accent: '#ffd84d', text: '#ffffff', sub: '#b8c4ff', glow: false, shadow: 'rgba(0,0,0,.55)' },
+  neon: { get label() { return L(['Néon', 'Neon', 'Neon', 'Neón', 'Neon']) }, bg: ['#07040f', '#240a45'], accent: '#ff3df2', text: '#ffffff', sub: '#5cf2ff', glow: true, shadow: 'rgba(255,61,242,.7)' },
+  vitrine: { get label() { return L(['Vitrine', 'Showcase', 'Vitrine', 'Vitrina', 'Vetrina']) }, bg: ['#f7f0e0', '#decfa8'], accent: '#8a6a14', text: '#2a2110', sub: '#6b5a33', glow: false, shadow: 'rgba(60,40,0,.4)' },
 }
 const FPS = 30, INTRO_S = 1.2, OUTRO_S = 1.6, MAX_CARDS = 20
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif'
@@ -118,7 +156,7 @@ function drawSlide(ctx: CanvasRenderingContext2D, W: number, H: number, tpl: Tpl
     const d = drawCard(ctx, b, W * 0.3 + (o.dx || 0), H * 0.47, W * 0.36, H * 0.74, tpl, o.zoom, o.scaleX)
     pills(ctx, c, W * 0.3 + (o.dx || 0), H * 0.47 + d.h / 2 + u * 0.03, d.w, u * 0.05)
     drawLogo(ctx, logo, W * 0.68, H * 0.86, W * 0.2, tpl.text)
-    text(ctx, c.n || 'Carte', W * 0.68, H * 0.46, u * 0.075, tpl.text, 800, W * 0.46)
+    text(ctx, c.n || L(['Carte', 'Card', 'Karte', 'Carta', 'Carta']), W * 0.68, H * 0.46, u * 0.075, tpl.text, 800, W * 0.46)
     if (sub) text(ctx, sub, W * 0.68, H * 0.46 + u * 0.08, u * 0.04, tpl.sub, 500, W * 0.46)
     if (c.prix) text(ctx, c.prix, W * 0.68, H * 0.46 + u * 0.17, u * 0.07, tpl.accent, 900, W * 0.46)
   } else {
@@ -142,7 +180,7 @@ function drawSlide(ctx: CanvasRenderingContext2D, W: number, H: number, tpl: Tpl
     drawCard(ctx, b, cx, y0 + ch / 2, maxW, maxH, tpl, o.zoom, o.scaleX)
     if (hasTags) pills(ctx, c, cx, y0 + ch + gapPills, 0, pillH)
     let ty = y0 + ch + (hasTags ? gapPills + pillH : 0) + gapText + nameS
-    text(ctx, c.n || 'Carte', W / 2, ty, nameS, tpl.text, 800, W - 140)
+    text(ctx, c.n || L(['Carte', 'Card', 'Karte', 'Carta', 'Carta']), W / 2, ty, nameS, tpl.text, 800, W - 140)
     if (sub) { ty += subS * 1.7; text(ctx, sub, W / 2, ty, subS, tpl.sub, 500, W - 140) }
     if (c.prix) { ty += prixS * 1.8; text(ctx, c.prix, W / 2, ty, prixS, tpl.accent, 900, W - 140) }
     drawLogo(ctx, logo, W / 2, logoTop, logoW, tpl.text)
@@ -159,6 +197,7 @@ function drawTitle(ctx: CanvasRenderingContext2D, W: number, H: number, tpl: Tpl
 const toBlob = (c: HTMLCanvasElement) => new Promise<Blob | null>(res => c.toBlob(b => res(b), 'image/png'))
 
 export default function ExportStudio({ pools, all, ownerName, onClose, onSingle }: { pools: ReelPool[]; all: ReelCard[]; ownerName: string; onClose: () => void; onSingle?: () => void }) {
+  const T = useT()
   const usable = pools.filter(p => p.cards.length > 0)
   const [mode, setMode] = useState<Mode>('video')
   const [fmt, setFmt] = useState<FormatKey>('9:16')
@@ -208,7 +247,7 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
   }
 
   const makeVideo = async (items: { c: ReelCard; b: ImageBitmap }[], logo: Logo) => {
-    if (typeof MediaRecorder === 'undefined') throw new Error('Ce navigateur ne sait pas enregistrer de vidéo.')
+    if (typeof MediaRecorder === 'undefined') throw new Error(T('ceNavigateurNeSait'))
     const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H
     const ctx = canvas.getContext('2d')!
     const { mime, ext: e } = pickMime()
@@ -219,8 +258,8 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
     const dur = INTRO_S + items.length * per + OUTRO_S
     const draw = (t: number) => {
       bg(ctx, W, H, tpl, t)
-      if (t < INTRO_S) { ctx.globalAlpha = ease(t / 0.6); drawTitle(ctx, W, H, tpl, logo, 'MA COLLECTION', ownerName, `${items.length} cartes`); ctx.globalAlpha = 1; return }
-      if (t >= dur - OUTRO_S) { ctx.globalAlpha = ease((t - (dur - OUTRO_S)) / 0.5); drawTitle(ctx, W, H, tpl, logo, null, 'Ma collection de cartes'); ctx.globalAlpha = 1; return }
+      if (t < INTRO_S) { ctx.globalAlpha = ease(t / 0.6); drawTitle(ctx, W, H, tpl, logo, T('maCollection'), ownerName, T('cartes', { v0: items.length })); ctx.globalAlpha = 1; return }
+      if (t >= dur - OUTRO_S) { ctx.globalAlpha = ease((t - (dur - OUTRO_S)) / 0.5); drawTitle(ctx, W, H, tpl, logo, null, T('maCollectionDeCartes')); ctx.globalAlpha = 1; return }
       const local = t - INTRO_S
       const i = Math.min(items.length - 1, Math.floor(local / per))
       const lt = (local - i * per) / per
@@ -265,7 +304,7 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
     bg(ctx, W, H, tpl)
     const u = Math.min(W, H)
     const top = u * 0.13
-    text(ctx, ownerName ? `Collection de ${ownerName}` : 'Ma collection', W / 2, top * 0.68, u * 0.045, tpl.accent, 900, W - 120)
+    text(ctx, ownerName ? T('collectionDe', { v0: ownerName }) : T('maCollection2'), W / 2, top * 0.68, u * 0.045, tpl.accent, 900, W - 120)
     // grille serrée et centrée : la taille des cases vient de la forme d'une carte (≈ 5:7) + la ligne de pastilles, pas de la page entière
     const pad = u * 0.04, gap = u * 0.025, logoH = u * 0.07
     const availW = W - pad * 2, availH = H - top - logoH - u * 0.05 - pad
@@ -296,9 +335,9 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
       bg(ctx, W, H, tpl); paint(ctx)
       const bl = await toBlob(canvas); if (bl) res.push({ url: keep(bl), name })
     }
-    await one('carrousel-01-couverture.png', ctx => drawTitle(ctx, W, H, tpl, logo, 'MA COLLECTION', ownerName, `${items.length} cartes · fais défiler`))
+    await one('carrousel-01-couverture.png', ctx => drawTitle(ctx, W, H, tpl, logo, T('maCollection'), ownerName, T('cartesFaisDefiler', { v0: items.length })))
     for (let i = 0; i < items.length; i++) await one(`carrousel-${String(i + 2).padStart(2, '0')}.png`, ctx => drawSlide(ctx, W, H, tpl, logo, items[i].c, items[i].b))
-    await one(`carrousel-${String(items.length + 2).padStart(2, '0')}-fin.png`, ctx => drawTitle(ctx, W, H, tpl, logo, null, ownerName || 'Ma collection de cartes'))
+    await one(`carrousel-${String(items.length + 2).padStart(2, '0')}-fin.png`, ctx => drawTitle(ctx, W, H, tpl, logo, null, ownerName || T('maCollectionDeCartes')))
     setImgs(res)
   }
 
@@ -309,14 +348,14 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
     try {
       items = await loadAll(mode === 'sheet')
       if (!items) return
-      if (!items.length) throw new Error('Aucune photo n’a pu être lue.')
+      if (!items.length) throw new Error(T('aucunePhotoNA'))
       try { await document.fonts.load('400 40px Surfquest') } catch { /* police de repli */ }
       const logo = await loadLogo(tpl.text)
       if (mode === 'video') await makeVideo(items, logo)
       else if (mode === 'sheet') await makeSheet(items, logo)
       else await makeCarousel(items, logo)
       if (!stopRef.current) setPhase('done')
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Échec de l’export.'); setPhase('error') }
+    } catch (e) { setErr(e instanceof Error ? e.message : T('echecDeLExport')); setPhase('error') }
     finally { items?.forEach(x => x.b.close?.()) }
   }
 
@@ -325,7 +364,7 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
     // partage natif d'abord (téléphone : Instagram, Messages…), sinon téléchargement direct de chaque fichier
     try {
       const fs = await Promise.all(files.map(async f => { const b = await (await fetch(f.url)).blob(); return new File([b], f.name, { type: b.type }) }))
-      if (navigator.canShare?.({ files: fs })) { await navigator.share({ files: fs, title: 'Ma collection' }); return }
+      if (navigator.canShare?.({ files: fs })) { await navigator.share({ files: fs, title: T('maCollection2') }); return }
     } catch (e) { if (e instanceof DOMException && e.name === 'AbortError') return }
     for (const f of files) { const a = document.createElement('a'); a.href = f.url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 350)) }
   }
@@ -339,15 +378,15 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
   const chip = (on: boolean): React.CSSProperties => ({ border: `2px solid ${on ? '#fff' : 'rgba(255,255,255,.4)'}`, background: on ? '#fff' : 'transparent', color: on ? '#06122e' : '#fff', padding: '5px 10px', fontSize: 12, fontWeight: 800, cursor: busy ? 'default' : 'pointer' })
   const lab: React.CSSProperties = { fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: '#aab3d1', fontWeight: 700, margin: '10px 0 4px' }
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Exports image et vidéo" onClick={() => { if (!busy) onClose() }}
+    <div role="dialog" aria-modal="true" aria-label={T('exportsImageEtVideo')} onClick={() => { if (!busy) onClose() }}
       style={{ position: 'fixed', inset: 0, zIndex: 600000, background: 'rgba(5,8,25,.85)', display: 'grid', placeItems: 'start center', padding: 16, overflow: 'auto' }}>
       <div onClick={e => e.stopPropagation()} style={{ width: 'min(560px, 100%)', background: '#0e1530', color: '#fff', border: '3px solid #243063', padding: 18, margin: 'auto' }}>
-        <h3 style={{ margin: '0 0 6px', fontSize: 20 }}>🎬 Exports image et vidéo</h3>
-        <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.5, color: '#aab3d1' }}>Plusieurs cartes dans un même export. Tout est créé sur ton appareil, rien n’est envoyé.</p>
+        <h3 style={{ margin: '0 0 6px', fontSize: 20 }}>{T('exportsImageEtVideo2')}</h3>
+        <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.5, color: '#aab3d1' }}>{T('plusieursCartesDansUn')}</p>
 
         <div style={lab}>Type d’export</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {([['video', '🎬 Vidéo'], ['sheet', '🖼️ Planche de contact'], ['carousel', '🎠 Carrousel']] as [Mode, string][]).map(([k, l]) => <button key={k} type="button" disabled={busy} onClick={() => { setMode(k); resetOut() }} style={chip(mode === k)}>{l}</button>)}
+          {([['video', T('video')], ['sheet', T('plancheDeContact')], ['carousel', '🎠 Carrousel']] as [Mode, string][]).map(([k, l]) => <button key={k} type="button" disabled={busy} onClick={() => { setMode(k); resetOut() }} style={chip(mode === k)}>{l}</button>)}
         </div>
 
         <div style={lab}>Format</div>
@@ -356,7 +395,7 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
           <span style={{ fontSize: 12, color: '#aab3d1', alignSelf: 'center' }}>{FORMATS[fmt].label}</span>
         </div>
 
-        <div style={lab}>Modèle</div>
+        <div style={lab}>{T('modele')}</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {(Object.keys(TEMPLATES) as TplKey[]).map(k => (
             <button key={k} type="button" disabled={busy} onClick={() => { setTplKey(k); resetOut() }} style={{ ...chip(tplKey === k), display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -365,7 +404,7 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
         </div>
 
         {mode === 'video' && (<>
-          <div style={lab}>Transition · durée par carte : {per.toLocaleString('fr-FR')} s</div>
+          <div style={lab}>{T('transitionDureeParCarte', { v0: per.toLocaleString(currentLocale()) })}</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
             {([['slide', 'Glisser'], ['fade', 'Fondu'], ['flip', 'Flip'], ['cut', 'Coupe']] as [TrKey, string][]).map(([k, l]) => <button key={k} type="button" disabled={busy} onClick={() => { setTr(k); resetOut() }} style={chip(tr === k)}>{l}</button>)}
             <input type="range" min={1} max={4} step={0.5} value={per} disabled={busy} onChange={e => { setPer(Number(e.target.value)); resetOut() }} style={{ flex: 1, minWidth: 100 }} />
@@ -376,7 +415,7 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
           <div style={{ display: 'flex', gap: 6 }}>{[2, 3, 4].map(n => <button key={n} type="button" disabled={busy} onClick={() => { setCols(n); resetOut() }} style={chip(cols === n)}>{n}</button>)}</div>
         </>)}
 
-        <div style={lab}>Cartes ({sel.length}/{limit}){mode === 'video' ? ` · durée totale ≈ ${Math.round(total)} s` : ''}</div>
+        <div style={lab}>{T('cartes2', { v0: sel.length, v1: limit, v2: mode === 'video' ? ` · durée totale ≈ ${Math.round(total)} s` : '' })}</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
           {usable.map(p => <button key={p.key} type="button" disabled={busy} onClick={() => { setSel(p.cards.slice(0, Math.min(limit, 8))); resetOut() }} style={{ ...chip(false), fontSize: 11 }}>{p.label}</button>)}
           {sel.length > 0 && <button type="button" disabled={busy} onClick={() => { setSel([]); resetOut() }} style={{ ...chip(false), fontSize: 11 }}>Vider</button>}
@@ -388,12 +427,12 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
               <span style={{ flex: 1, fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i + 1}. {c.n}</span>
               <button type="button" disabled={busy || i === 0} onClick={() => { move(i, -1); resetOut() }} style={{ ...chip(false), padding: '2px 8px' }} aria-label="Monter">↑</button>
               <button type="button" disabled={busy || i === sel.length - 1} onClick={() => { move(i, 1); resetOut() }} style={{ ...chip(false), padding: '2px 8px' }} aria-label="Descendre">↓</button>
-              <button type="button" disabled={busy} onClick={() => { setSel(s => s.filter((_, j) => j !== i)); resetOut() }} style={{ ...chip(false), padding: '2px 8px' }} aria-label="Retirer">✕</button>
+              <button type="button" disabled={busy} onClick={() => { setSel(s => s.filter((_, j) => j !== i)); resetOut() }} style={{ ...chip(false), padding: '2px 8px' }} aria-label={T('retirer')}>✕</button>
             </div>))}
         </div>
         {sel.length < limit && (
           <div style={{ marginTop: 8 }}>
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Ajouter une carte (joueur, marque, année…)" disabled={busy}
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder={T('ajouterUneCarteJoueur')} disabled={busy}
               style={{ width: '100%', padding: '8px 10px', background: '#17214a', border: '2px solid #243063', color: '#fff', fontSize: 13 }} />
             {hits.map(c => (
               <button key={c.f} type="button" onClick={() => { setSel(s => [...s, c]); setQ(''); resetOut() }}
@@ -402,10 +441,10 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
               </button>))}
           </div>)}
 
-        {phase === 'loading' && <p style={{ fontSize: 13, color: '#aab3d1' }}>Lecture des photos… {Math.round(progress * 100)} %</p>}
+        {phase === 'loading' && <p style={{ fontSize: 13, color: '#aab3d1' }}>{T('lectureDesPhotos', { v0: Math.round(progress * 100) })}</p>}
         {phase === 'recording' && (<>
           <div style={{ height: 10, background: '#17214a', marginTop: 10 }}><i style={{ display: 'block', height: '100%', width: `${progress * 100}%`, background: tpl.accent }} /></div>
-          <p style={{ fontSize: 12, color: '#aab3d1' }}>Enregistrement… garde cette page ouverte et visible ({Math.ceil(total * (1 - progress))} s).</p>
+          <p style={{ fontSize: 12, color: '#aab3d1' }}>{T('enregistrementGardeCettePage', { v0: Math.ceil(total * (1 - progress)) })}</p>
         </>)}
         {phase === 'error' && <p style={{ color: '#ffd84d', fontSize: 13 }}>{err}</p>}
         {phase === 'done' && mode === 'video' && videoUrl && <video src={videoUrl} controls playsInline loop autoPlay muted style={{ width: '100%', maxHeight: '55vh', background: '#000', display: 'block', marginTop: 12 }} />}
@@ -415,10 +454,10 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
           </div>)}
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
-          {!busy && <button type="button" className="btn-main btn-primary" disabled={!sel.length} onClick={run}>{phase === 'done' ? 'Refaire' : mode === 'video' ? 'Créer la vidéo' : mode === 'sheet' ? 'Créer la planche' : 'Créer le carrousel'}</button>}
-          {phase === 'done' && <button type="button" className="btn-main btn-primary" onClick={saveAll}>Partager</button>}
-          {phase === 'done' && <button type="button" className="da-confirm-btn" onClick={downloadAll}>Télécharger{mode === 'carousel' ? ` (${imgs.length} images)` : ''}</button>}
-          {busy ? <button type="button" className="da-confirm-btn" onClick={() => { stopRef.current = true; setPhase('idle') }}>Annuler</button> : <button type="button" className="da-confirm-btn" onClick={onClose}>Fermer</button>}
+          {!busy && <button type="button" className="btn-main btn-primary" disabled={!sel.length} onClick={run}>{phase === 'done' ? T('redo') : mode === 'video' ? T('creerLaVideo') : mode === 'sheet' ? T('creerLaPlanche') : T('creerLeCarrousel')}</button>}
+          {phase === 'done' && <button type="button" className="btn-main btn-primary" onClick={saveAll}>{T('partager')}</button>}
+          {phase === 'done' && <button type="button" className="da-confirm-btn" onClick={downloadAll}>{T('download')}{mode === 'carousel' ? ` (${T('imgsN', { n: imgs.length })})` : ''}</button>}
+          {busy ? <button type="button" className="da-confirm-btn" onClick={() => { stopRef.current = true; setPhase('idle') }}>{T('annuler')}</button> : <button type="button" className="da-confirm-btn" onClick={onClose}>{T('fermer')}</button>}
         </div>
       </div>
     </div>,

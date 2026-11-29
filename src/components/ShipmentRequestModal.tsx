@@ -2,9 +2,48 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { toast } from '@/lib/toast'
-import { CARRIERS, DISCLAIMER, validateShipmentInput, carrierAdvice, type Carrier, type DeliveryMode } from '@/lib/shipping'
+import { CARRIERS, disclaimer, validateShipmentInput, carrierAdvice, type Carrier, type DeliveryMode } from '@/lib/shipping'
 import { fmtPrice } from '@/lib/marketplace'
 import ModalShell from '@/components/ModalShell'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  ackToast: ['Coche la case pour confirmer que tu as compris que Memorabilius n’est pas responsable de la transaction.', 'Tick the box to confirm that you understand Memorabilius is not responsible for the transaction.', 'Hake das Kästchen an, um zu bestätigen, dass du verstanden hast, dass Memorabilius nicht für die Transaktion verantwortlich ist.', 'Marca la casilla para confirmar que entiendes que Memorabilius no es responsable de la transacción.', 'Spunta la casella per confermare di aver capito che Memorabilius non è responsabile della transazione.'],
+  requestFail: ['Demande impossible.', 'Request not possible.', 'Anfrage nicht möglich.', 'Solicitud no posible.', 'Richiesta impossibile.'],
+  requestSent: ['Demande envoyée au vendeur', 'Request sent to the seller', 'Anfrage an den Verkäufer gesendet', 'Solicitud enviada al vendedor', 'Richiesta inviata al venditore'],
+  connFail: ['Connexion impossible. Réessaie.', 'Cannot connect. Try again.', 'Verbindung nicht möglich. Versuche es erneut.', 'No se puede conectar. Inténtalo de nuevo.', 'Impossibile connettersi. Riprova.'],
+  title: ['📦 Organiser la livraison', '📦 Arrange the delivery', '📦 Lieferung organisieren', '📦 Organizar la entrega', '📦 Organizza la consegna'],
+  sending: ['Envoi…', 'Sending…', 'Wird gesendet…', 'Enviando…', 'Invio…'],
+  sendRequest: ['Envoyer la demande au vendeur', 'Send the request to the seller', 'Anfrage an den Verkäufer senden', 'Enviar la solicitud al vendedor', 'Invia la richiesta al venditore'],
+  introA: ['À faire une fois d’accord avec ', 'To do once you have agreed with ', 'Erst machen, wenn du dich mit ', 'Para hacer una vez de acuerdo con ', 'Da fare una volta d’accordo con '],
+  introB: ['. Le paiement et les frais d’envoi (à ta charge, à intégrer au prix convenu) se règlent entre vous, hors Memorabilius.', '. Payment and shipping costs (at your expense, to be included in the agreed price) are settled between you, outside Memorabilius.', ' geeinigt hast. Zahlung und Versandkosten (zu deinen Lasten, im vereinbarten Preis enthalten) regelt ihr untereinander, außerhalb von Memorabilius.', '. El pago y los gastos de envío (a tu cargo, a incluir en el precio acordado) se resuelven entre vosotros, fuera de Memorabilius.', '. Il pagamento e le spese di spedizione (a tuo carico, da includere nel prezzo concordato) si regolano tra voi, fuori da Memorabilius.'],
+  step1: ['1 · Carte(s) achetée(s)', '1 · Card(s) bought', '1 · Gekaufte Karte(n)', '1 · Carta(s) comprada(s)', '1 · Carta/e acquistata/e'],
+  loading: ['Chargement…', 'Loading…', 'Wird geladen…', 'Cargando…', 'Caricamento…'],
+  noCards: ['Aucune carte « Vente/Trade » chez ce vendeur : décris ci-dessous ce que tu achètes.', 'No “Sale/Trade” card from this seller: describe below what you are buying.', 'Keine „Verkauf/Tausch“-Karte bei diesem Verkäufer: Beschreibe unten, was du kaufst.', 'Ninguna carta «Venta/Trade» de este vendedor: describe abajo lo que compras.', 'Nessuna carta «Vendita/Trade» presso questo venditore: descrivi qui sotto cosa acquisti.'],
+  notePh: ['Autre carte / lot : décris-le (facultatif si tu as coché une carte)', 'Other card / lot: describe it (optional if you ticked a card)', 'Andere Karte / Lot: beschreibe sie (optional, wenn du eine Karte angehakt hast)', 'Otra carta / lote: descríbelo (opcional si marcaste una carta)', 'Altra carta / lotto: descrivilo (facoltativo se hai spuntato una carta)'],
+  step2: ['2 · Transporteur', '2 · Carrier', '2 · Transporteur', '2 · Transportista', '2 · Corriere'],
+  step3: ['3 · Livraison', '3 · Delivery', '3 · Lieferung', '3 · Entrega', '3 · Consegna'],
+  modeHome: ['À domicile', 'Home delivery', 'Hauslieferung', 'A domicilio', 'A domicilio'],
+  modeRelay: ['Point de retrait', 'Pickup point', 'Abholstelle', 'Punto de recogida', 'Punto di ritiro'],
+  namePh: ['Nom et prénom du destinataire', 'Recipient’s full name', 'Vor- und Nachname des Empfängers', 'Nombre y apellidos del destinatario', 'Nome e cognome del destinatario'],
+  addr1Ph: ['Adresse (numéro et rue)', 'Address (number and street)', 'Adresse (Nummer und Straße)', 'Dirección (número y calle)', 'Indirizzo (numero e via)'],
+  addr2Ph: ['Complément (bâtiment, étage…) — facultatif', 'Additional info (building, floor…) — optional', 'Zusatz (Gebäude, Stockwerk…) — optional', 'Complemento (edificio, piso…) — opcional', 'Complemento (edificio, piano…) — facoltativo'],
+  relayPh: ['Point relais choisi : nom, adresse, identifiant', 'Chosen pickup point: name, address, ID', 'Gewählte Abholstelle: Name, Adresse, Kennung', 'Punto de recogida elegido: nombre, dirección, identificador', 'Punto di ritiro scelto: nome, indirizzo, identificativo'],
+  findPointA: ['Trouve un point près de chez toi sur', 'Find a point near you on', 'Finde eine Abholstelle in deiner Nähe auf', 'Encuentra un punto cerca de ti en', 'Trova un punto vicino a te sul'],
+  findPointB: ['le site du transporteur ↗', 'the carrier’s website ↗', 'der Website des Transporteurs ↗', 'el sitio del transportista ↗', 'sito del corriere ↗'],
+  findPointC: [', puis recopie son nom et son adresse.', ', then copy its name and address.', ', und kopiere dann seinen Namen und seine Adresse.', ', y copia después su nombre y su dirección.', ', poi copia il suo nome e il suo indirizzo.'],
+  zipPh: ['Code postal', 'Postal code', 'Postleitzahl', 'Código postal', 'CAP'],
+  cityPh: ['Ville', 'City', 'Stadt', 'Ciudad', 'Città'],
+  phonePh: ['Téléphone (facultatif, utile pour le transporteur)', 'Phone (optional, useful for the carrier)', 'Telefon (optional, nützlich für den Transporteur)', 'Teléfono (opcional, útil para el transportista)', 'Telefono (facoltativo, utile per il corriere)'],
+  franceOnly: ['France uniquement pour le moment.', 'France only for now.', 'Vorerst nur Frankreich.', 'Solo Francia por ahora.', 'Solo Francia per ora.'],
+  remember: [' Mémoriser mon adresse sur cet appareil (pas sur nos serveurs)', ' Remember my address on this device (not on our servers)', ' Meine Adresse auf diesem Gerät speichern (nicht auf unseren Servern)', ' Recordar mi dirección en este dispositivo (no en nuestros servidores)', ' Memorizza il mio indirizzo su questo dispositivo (non sui nostri server)'],
+  privacyA: ['🔒 Ton adresse n’est visible que par ', '🔒 Your address is only visible to ', '🔒 Deine Adresse ist nur für ', '🔒 Tu dirección solo es visible para ', '🔒 Il tuo indirizzo è visibile solo a '],
+  privacyB: [' pour cette livraison, et elle est effacée 30 jours après la livraison.', ' for this delivery, and it is erased 30 days after delivery.', ' für diese Lieferung sichtbar und wird 30 Tage nach der Lieferung gelöscht.', ' para esta entrega, y se borra 30 días después de la entrega.', ' per questa consegna, e viene cancellato 30 giorni dopo la consegna.'],
+  beforeContinue: ['Avant de continuer.', 'Before you continue.', 'Bevor du fortfährst.', 'Antes de continuar.', 'Prima di continuare.'],
+  risks: [' Les cartes sont achetées et payées entre toi et le vendeur, à tes risques. ', ' The cards are bought and paid for between you and the seller, at your own risk. ', ' Die Karten werden zwischen dir und dem Verkäufer gekauft und bezahlt, auf dein Risiko. ', ' Las cartas se compran y se pagan entre tú y el vendedor, bajo tu propio riesgo. ', ' Le carte vengono acquistate e pagate tra te e il venditore, a tuo rischio. '],
+  seeTerms: ['Voir les CGU ↗', 'View the Terms ↗', 'AGB ansehen ↗', 'Ver las condiciones ↗', 'Vedi i Termini ↗'],
+  accept: [' J’ai compris et j’accepte', ' I understand and accept', ' Ich habe verstanden und akzeptiere', ' Lo he entendido y lo acepto', ' Ho capito e accetto'],
+})
 
 interface SellerCard { id: string; nom: string; annee: string | null; marque: string | null; image_recto: string | null; prix_vente: number | null }
 
@@ -25,6 +64,7 @@ export default function ShipmentRequestModal({ sellerId, sellerName, dark, onClo
   const [f, setF] = useState({ recipientName: '', addressLine1: '', addressLine2: '', postalCode: '', city: '', phone: '', relayLabel: '' })
   const [remember, setRemember] = useState(true)
   const [busy, setBusy] = useState(false)
+  const T = useT()
   const [ack, setAck] = useState(false)
   const [uid, setUid] = useState<string | null>(null)
 
@@ -57,7 +97,7 @@ export default function ShipmentRequestModal({ sellerId, sellerName, dark, onClo
   }, [cards, picked])
 
   const submit = async () => {
-    if (!ack) { toast.error('Coche la case pour confirmer que tu as compris que Memorabilius n\u2019est pas responsable de la transaction.'); return }
+    if (!ack) { toast.error(T('ackToast')); return }
     const input = { sellerId, cardIds: [...picked], note, carrier, deliveryMode: mode, ...f }
     const check = validateShipmentInput(input)
     if (!check.ok) { toast.error(check.error); return }
@@ -70,16 +110,16 @@ export default function ShipmentRequestModal({ sellerId, sellerName, dark, onClo
         body: JSON.stringify(input),
       })
       const json = await res.json().catch(() => ({}))
-      if (!res.ok) { toast.error(json.error || 'Demande impossible.'); setBusy(false); return }
+      if (!res.ok) { toast.error(json.error || T('requestFail')); setBusy(false); return }
       if (uid) {
         try {
           if (remember) localStorage.setItem(ADDR_KEY(uid), JSON.stringify({ recipientName: f.recipientName, addressLine1: f.addressLine1, addressLine2: f.addressLine2, postalCode: f.postalCode, city: f.city, phone: f.phone }))
           else localStorage.removeItem(ADDR_KEY(uid))
         } catch { /* ignore */ }
       }
-      toast.success('Demande envoyée au vendeur')
+      toast.success(T('requestSent'))
       onCreated()
-    } catch { toast.error('Connexion impossible. Réessaie.') }
+    } catch { toast.error(T('connFail')) }
     setBusy(false)
   }
 
@@ -89,19 +129,19 @@ export default function ShipmentRequestModal({ sellerId, sellerName, dark, onClo
   const advice = carrierAdvice(declared)
 
   return (
-    <ModalShell title="📦 Organiser la livraison" onClose={onClose} maxWidth={560}
+    <ModalShell title={T('title')} onClose={onClose} maxWidth={560}
       footer={
         <button onClick={submit} disabled={busy || !ack} className="btn-main btn-primary" style={{ opacity: busy || !ack ? 0.5 : 1 }}>
-          {busy ? 'Envoi…' : 'Envoyer la demande au vendeur'}
+          {busy ? T('sending') : T('sendRequest')}
         </button>
       }>
         <p style={{ fontSize: 12.5, color: sub, margin: '8px 0 0', lineHeight: 1.5 }}>
-          À faire une fois d&apos;accord avec <b>{sellerName}</b>. Le paiement et les frais d&apos;envoi (à ta charge, à intégrer au prix convenu) se règlent entre vous, hors Memorabilius.
+          {T('introA')}<b>{sellerName}</b>{T('introB')}
         </p>
 
-        <span style={label}>1 · Carte(s) achetée(s)</span>
-        {cards === null ? <div style={{ fontSize: 13, color: sub }}>Chargement…</div> : cards.length === 0 ? (
-          <div style={{ fontSize: 13, color: sub }}>Aucune carte « Vente/Trade » chez ce vendeur : décris ci-dessous ce que tu achètes.</div>
+        <span style={label}>{T('step1')}</span>
+        {cards === null ? <div style={{ fontSize: 13, color: sub }}>{T('loading')}</div> : cards.length === 0 ? (
+          <div style={{ fontSize: 13, color: sub }}>{T('noCards')}</div>
         ) : (
           <div style={{ border: `1.5px solid ${border}`, borderRadius: 10, maxHeight: 210, overflowY: 'auto', overflowX: 'hidden' }}>
             {cards.map(c => (
@@ -117,9 +157,9 @@ export default function ShipmentRequestModal({ sellerId, sellerName, dark, onClo
             ))}
           </div>
         )}
-        <input value={note} onChange={e => setNote(e.target.value)} placeholder="Autre carte / lot : décris-le (facultatif si tu as coché une carte)" style={{ ...inp, marginTop: 8 }} />
+        <input value={note} onChange={e => setNote(e.target.value)} placeholder={T('notePh')} style={{ ...inp, marginTop: 8 }} />
 
-        <span style={label}>2 · Transporteur</span>
+        <span style={label}>{T('step2')}</span>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {(Object.keys(CARRIERS) as Carrier[]).map(c => (
             <label key={c} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '9px 12px', borderRadius: 10, cursor: 'pointer', border: `1.5px solid ${carrier === c ? '#003DA6' : border}`, background: carrier === c ? (dark ? '#1b2c4d' : '#f0f4ff') : 'transparent' }}>
@@ -130,49 +170,49 @@ export default function ShipmentRequestModal({ sellerId, sellerName, dark, onClo
         </div>
         {advice && <div style={{ fontSize: 12.5, marginTop: 8, color: sub }}>💡 {advice}</div>}
 
-        <span style={label}>3 · Livraison</span>
+        <span style={label}>{T('step3')}</span>
         {CARRIERS[carrier].modes.length > 1 && (
           <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
             {CARRIERS[carrier].modes.map(m => (
               <button key={m} type="button" onClick={() => setMode(m)} style={{ flex: 1, padding: '9px 10px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer', border: `1.5px solid ${mode === m ? '#003DA6' : border}`, background: mode === m ? '#003DA6' : 'transparent', color: mode === m ? '#fff' : text }}>
-                {m === 'home' ? 'À domicile' : 'Point de retrait'}
+                {m === 'home' ? T('modeHome') : T('modeRelay')}
               </button>
             ))}
           </div>
         )}
-        <input value={f.recipientName} onChange={e => setF({ ...f, recipientName: e.target.value })} placeholder="Nom et prénom du destinataire" autoComplete="name" style={inp} />
+        <input value={f.recipientName} onChange={e => setF({ ...f, recipientName: e.target.value })} placeholder={T('namePh')} autoComplete="name" style={inp} />
         {mode === 'home' ? (
           <>
-            <input value={f.addressLine1} onChange={e => setF({ ...f, addressLine1: e.target.value })} placeholder="Adresse (numéro et rue)" autoComplete="address-line1" style={{ ...inp, marginTop: 8 }} />
-            <input value={f.addressLine2} onChange={e => setF({ ...f, addressLine2: e.target.value })} placeholder="Complément (bâtiment, étage…) — facultatif" autoComplete="address-line2" style={{ ...inp, marginTop: 8 }} />
+            <input value={f.addressLine1} onChange={e => setF({ ...f, addressLine1: e.target.value })} placeholder={T('addr1Ph')} autoComplete="address-line1" style={{ ...inp, marginTop: 8 }} />
+            <input value={f.addressLine2} onChange={e => setF({ ...f, addressLine2: e.target.value })} placeholder={T('addr2Ph')} autoComplete="address-line2" style={{ ...inp, marginTop: 8 }} />
           </>
         ) : (
           <>
-            <input value={f.relayLabel} onChange={e => setF({ ...f, relayLabel: e.target.value })} placeholder="Point relais choisi : nom, adresse, identifiant" style={{ ...inp, marginTop: 8 }} />
+            <input value={f.relayLabel} onChange={e => setF({ ...f, relayLabel: e.target.value })} placeholder={T('relayPh')} style={{ ...inp, marginTop: 8 }} />
             <div style={{ fontSize: 11.5, color: sub, marginTop: 4 }}>
-              Trouve un point près de chez toi sur{' '}
-              <a href={CARRIERS[carrier].createUrl} target="_blank" rel="noopener noreferrer" style={{ color: dark ? '#7aa7ff' : '#003DA6', fontWeight: 700 }}>le site du transporteur ↗</a>, puis recopie son nom et son adresse.
+              {T('findPointA')}{' '}
+              <a href={CARRIERS[carrier].createUrl} target="_blank" rel="noopener noreferrer" style={{ color: dark ? '#7aa7ff' : '#003DA6', fontWeight: 700 }}>{T('findPointB')}</a>{T('findPointC')}
             </div>
           </>
         )}
         <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-          <input value={f.postalCode} onChange={e => setF({ ...f, postalCode: e.target.value })} placeholder="Code postal" inputMode="numeric" autoComplete="postal-code" style={{ ...inp, flex: '0 0 120px' }} />
-          <input value={f.city} onChange={e => setF({ ...f, city: e.target.value })} placeholder="Ville" autoComplete="address-level2" style={{ ...inp, flex: 1 }} />
+          <input value={f.postalCode} onChange={e => setF({ ...f, postalCode: e.target.value })} placeholder={T('zipPh')} inputMode="numeric" autoComplete="postal-code" style={{ ...inp, flex: '0 0 120px' }} />
+          <input value={f.city} onChange={e => setF({ ...f, city: e.target.value })} placeholder={T('cityPh')} autoComplete="address-level2" style={{ ...inp, flex: 1 }} />
         </div>
-        <input value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} placeholder="Téléphone (facultatif, utile pour le transporteur)" inputMode="tel" autoComplete="tel" style={{ ...inp, marginTop: 8 }} />
-        <div style={{ fontSize: 11.5, color: sub, marginTop: 6 }}>France uniquement pour le moment.</div>
+        <input value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} placeholder={T('phonePh')} inputMode="tel" autoComplete="tel" style={{ ...inp, marginTop: 8 }} />
+        <div style={{ fontSize: 11.5, color: sub, marginTop: 6 }}>{T('franceOnly')}</div>
 
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5, marginTop: 12, cursor: 'pointer' }}>
-          <input style={CHK} type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /> Mémoriser mon adresse sur cet appareil (pas sur nos serveurs)
+          <input style={CHK} type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />{T('remember')}
         </label>
         <div style={{ fontSize: 11.5, color: sub, marginTop: 8, lineHeight: 1.5 }}>
-          🔒 Ton adresse n&apos;est visible que par {sellerName} pour cette livraison, et elle est effacée 30 jours après la livraison.
+          {T('privacyA')}{sellerName}{T('privacyB')}
         </div>
 
         <div style={{ marginTop: 14, fontSize: 12, lineHeight: 1.5, background: dark ? '#2a2417' : '#fff7e0', border: '1px solid #f0d58a', borderRadius: 8, padding: '10px 12px' }}>
-          ⚠️ <b>Avant de continuer.</b> {DISCLAIMER} Les cartes sont achetées et payées entre toi et le vendeur, à tes risques. <a href="/cgu" target="_blank" rel="noopener noreferrer" style={{ color: dark ? '#7aa7ff' : '#003DA6', fontWeight: 700 }}>Voir les CGU ↗</a>
+          ⚠️ <b>{T('beforeContinue')}</b> {disclaimer()}{T('risks')}<a href="/cgu" target="_blank" rel="noopener noreferrer" style={{ color: dark ? '#7aa7ff' : '#003DA6', fontWeight: 700 }}>{T('seeTerms')}</a>
           <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 8, cursor: 'pointer', fontWeight: 700 }}>
-            <input style={{ ...CHK, marginTop: 2 }} type="checkbox" checked={ack} onChange={e => setAck(e.target.checked)} /> J&apos;ai compris et j&apos;accepte
+            <input style={{ ...CHK, marginTop: 2 }} type="checkbox" checked={ack} onChange={e => setAck(e.target.checked)} />{T('accept')}
           </label>
         </div>
     </ModalShell>

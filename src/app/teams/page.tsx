@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { useLang } from '@/lib/LangContext'
 import { useTheme } from '@/lib/ThemeContext'
 import { toast } from '@/lib/toast'
+import { currentLocale } from '@/lib/uiLocale'
 
 export default function Teams() {
   const router = useRouter()
@@ -185,7 +186,7 @@ export default function Teams() {
                     <span className="da-display dir-num" style={{ fontSize: 30, lineHeight: 1, color: dark ? '#fff' : '#06122e' }}>{memberCount}</span>
                   </td>
                   <td style={{ padding: '14px 16px', borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.14)' : 'rgba(6,18,46,0.14)'}` }}>
-                    <span className="da-display dir-num" style={{ fontSize: 30, lineHeight: 1, color: 'var(--acc-info)' }}>{stats ? stats.total.toLocaleString('fr-FR') : '...'}</span>
+                    <span className="da-display dir-num" style={{ fontSize: 30, lineHeight: 1, color: 'var(--acc-info)' }}>{stats ? stats.total.toLocaleString(currentLocale()) : '...'}</span>
                   </td>
                   <td style={{ padding: '14px 16px', borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.14)' : 'rgba(6,18,46,0.14)'}` }}>
                     {isMyTeam ? (

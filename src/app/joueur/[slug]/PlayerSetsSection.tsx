@@ -2,6 +2,14 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import Link from 'next/link'
 import TagIcon from '@/components/TagIcon'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  voirDansLeSetlist: ['Voir dans le Setlist →', 'See in the Setlist →', 'In der Setlist ansehen →', 'Ver en la Setlist →', 'Vedi nella Setlist →'],
+  chargement: ['Chargement…', 'Loading…', 'Wird geladen…', 'Cargando…', 'Caricamento…'],
+  anneeInconnue: ['Année inconnue', 'Unknown year', 'Unbekanntes Jahr', 'Año desconocido', 'Anno sconosciuto'],
+})
+type TFn = ReturnType<typeof useT>
 
 type SetRow = {
   id: number
@@ -28,6 +36,7 @@ function seasonLabelSingle(year: number, sport = 'nba') {
 export default function PlayerSetsSection({ playerName, initialSets, totalCount, primarySport }: {
   playerName: string; initialSets: SetRow[]; totalCount: number; primarySport: string
 }) {
+  const T = useT()
   // Repliée par défaut : sur un joueur à des centaines de sets (LeBron : 464), la liste alourdissait la page pour rien. Elle se charge à la première ouverture.
   const [open, setOpen] = useState(false)
   const [sets, setSets] = useState<SetRow[]>(initialSets)
@@ -87,18 +96,18 @@ export default function PlayerSetsSection({ playerName, initialSets, totalCount,
           </button>
         </h2>
         <Link href={`/setlist?q=${encodeURIComponent(playerName)}`} style={{ fontSize: 13, color: 'var(--jp-accent)', fontWeight: 700, textDecoration: 'none' }}>
-          Voir dans le Setlist →
+          {T('voirDansLeSetlist')}
         </Link>
       </div>
 
       {open && <div id="jp-sets-list" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-        {sets.length === 0 && <div style={{ fontSize: 13, color: 'var(--jp-muted)' }}>Chargement…</div>}
+        {sets.length === 0 && <div style={{ fontSize: 13, color: 'var(--jp-muted)' }}>{T('chargement')}</div>}
         {byYear.map(([year, yearSets]) => {
           const sport = yearSets[0]?.sport || primarySport
           return (
             <div key={year}>
               <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--jp-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span>{year > 0 ? seasonLabelSingle(year, sport) : 'Année inconnue'}</span>
+                <span>{year > 0 ? seasonLabelSingle(year, sport) : T('anneeInconnue')}</span>
                 <span style={{ color: 'var(--jp-border)', fontSize: 10 }}>— {yearSets.length} set{yearSets.length > 1 ? 's' : ''}</span>
               </div>
               <div className="jp-sets-grid" style={{ display: 'grid', gap: 8 }}>
@@ -135,7 +144,7 @@ export default function PlayerSetsSection({ playerName, initialSets, totalCount,
 
       {open && hasMore && (
         <div ref={sentinelRef} style={{ height: 40, marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: 'var(--jp-muted)' }}>
-          {loading ? 'Chargement…' : ''}
+          {loading ? T('chargement') : ''}
         </div>
       )}
     </section>

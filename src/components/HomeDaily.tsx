@@ -8,6 +8,20 @@ import { supabase } from '@/lib/supabase'
 import CardOfTheDay from '@/components/CardOfTheDay'
 import dynamic from 'next/dynamic'
 import { PackArt } from '@/components/PackArt'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  packs: ['Packs', 'Packs', 'Packs', 'Sobres', 'Pacchetti'],
+  waiting: ['Un pack t’attend', 'A pack is waiting for you', 'Ein Pack wartet auf dich', 'Te espera un sobre', 'Un pacchetto ti aspetta'],
+  free: ['Packs gratuits', 'Free packs', 'Kostenlose Packs', 'Sobres gratis', 'Pacchetti gratuiti'],
+  meta: ['Un pack toutes les heures, 10 en réserve. 6 vraies cartes tirées au hasard : rookies, signées, numérotées…', 'A pack every hour, 10 in stock. 6 real cards drawn at random: rookies, autographs, numbered…', 'Jede Stunde ein Pack, 10 auf Vorrat. 6 echte, zufällig gezogene Karten: Rookies, Autogramme, nummerierte…', 'Un sobre cada hora, 10 en reserva. 6 cartas reales sacadas al azar: rookies, firmadas, numeradas…', 'Un pacchetto ogni ora, 10 di scorta. 6 vere carte estratte a caso: rookie, firmate, numerate…'],
+  stock: ['{a} / {b} en réserve', '{a} / {b} in stock', '{a} / {b} auf Vorrat', '{a} / {b} en reserva', '{a} / {b} di scorta'],
+  next: ['Prochain pack dans {t}', 'Next pack in {t}', 'Nächstes Pack in {t}', 'Próximo sobre en {t}', 'Prossimo pacchetto tra {t}'],
+  login: ['Se connecter', 'Log in', 'Anmelden', 'Iniciar sesión', 'Accedi'],
+  open: ['Ouvrir un pack', 'Open a pack', 'Ein Pack öffnen', 'Abrir un sobre', 'Apri un pacchetto'],
+  seeMine: ['Voir mon pack', 'See my pack', 'Mein Pack ansehen', 'Ver mi sobre', 'Vedi il mio pacchetto'],
+  history: ['Mes cartes tirées', 'My drawn cards', 'Meine gezogenen Karten', 'Mis cartas obtenidas', 'Le mie carte estratte'],
+})
 // la fenêtre du pack et l'historique ne sont chargés qu'à l'ouverture (hors du premier affichage de l'accueil)
 const PacksClient = dynamic(() => import('@/app/packs/PacksClient'), { ssr: false })
 const PackHistory = dynamic(() => import('@/components/PackHistory'), { ssr: false })
@@ -22,6 +36,7 @@ function countdown(next: string | null, now: number): string {
 }
 
 function PackTeaser({ onOpen, onHistory, reloadKey }: { onOpen: () => void; onHistory: () => void; reloadKey: number }) {
+  const T = useT()
   const [st, setSt] = useState<Stock | null>(null)
   const [logged, setLogged] = useState<boolean | null>(null)
   const [now, setNow] = useState(() => Date.now())
@@ -44,24 +59,24 @@ function PackTeaser({ onOpen, onHistory, reloadKey }: { onOpen: () => void; onHi
 
   const ready = !!st && st.canFree
   return (
-    <section className="pt" aria-label="Packs">
+    <section className="pt" aria-label={T('packs')}>
       <div className="pt-info">
-        <span className="pt-eyebrow">Packs</span>
-        <h3 className="da-display">{ready ? 'Un pack t’attend' : 'Packs gratuits'}</h3>
-        <p className="pt-meta">Un pack toutes les heures, 10 en réserve. 6 vraies cartes tirées au hasard : rookies, signées, numérotées…</p>
+        <span className="pt-eyebrow">{T('packs')}</span>
+        <h3 className="da-display">{ready ? T('waiting') : T('free')}</h3>
+        <p className="pt-meta">{T('meta')}</p>
         {logged && st && (
           <div className="pt-stock">
             <div className="pt-pips">{Array.from({ length: st.max }, (_, i) => <i key={i} className={i < st.stock ? 'on' : ''} />)}</div>
-            <b>{st.stock} / {st.max} en réserve</b>
-            {st.stock < st.max && st.next && <small>Prochain pack dans {countdown(st.next, now)}</small>}
+            <b>{T('stock', { a: st.stock, b: st.max })}</b>
+            {st.stock < st.max && st.next && <small>{T('next', { t: countdown(st.next, now) })}</small>}
           </div>
         )}
         <div className="pt-actions">
-          {logged === false ? <Link href="/connexion" className="cdj-btn">Se connecter</Link> : <button type="button" className="cdj-btn" onClick={onOpen}>{ready ? 'Ouvrir un pack' : 'Voir mon pack'}</button>}
-          {logged && <button type="button" className="cdj-btn alt" onClick={onHistory}>Mes cartes tirées</button>}
+          {logged === false ? <Link href="/connexion" className="cdj-btn">{T('login')}</Link> : <button type="button" className="cdj-btn" onClick={onOpen}>{ready ? T('open') : T('seeMine')}</button>}
+          {logged && <button type="button" className="cdj-btn alt" onClick={onHistory}>{T('history')}</button>}
         </div>
       </div>
-      <button type="button" className="pt-pack" aria-label="Ouvrir un pack" onClick={logged === false ? undefined : onOpen} disabled={logged === false}>
+      <button type="button" className="pt-pack" aria-label={T('open')} onClick={logged === false ? undefined : onOpen} disabled={logged === false}>
         <span className="pt-pack-in"><PackArt /></span>
         {ready && <span className="pt-badge">{st!.stock}</span>}
       </button>

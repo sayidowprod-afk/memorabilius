@@ -3,6 +3,44 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Capacitor } from '@capacitor/core'
 import { acquireCameraStream, releaseCameraStream } from '@/lib/cameraStreamPool'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  camNatTitle: ['Sur l’app Memorabilius :', 'In the Memorabilius app:', 'In der Memorabilius-App:', 'En la app Memorabilius:', 'Nell’app Memorabilius:'],
+  camNat1: ['Ouvre **Paramètres** de ton téléphone', 'Open your phone’s **Settings**', 'Öffne die **Einstellungen** deines Telefons', 'Abre los **Ajustes** de tu teléfono', 'Apri le **Impostazioni** del telefono'],
+  camNat2: ['Va dans **Applications** → **Memorabilius**', 'Go to **Apps** → **Memorabilius**', 'Gehe zu **Apps** → **Memorabilius**', 'Ve a **Aplicaciones** → **Memorabilius**', 'Vai su **App** → **Memorabilius**'],
+  camNat3: ['Appuie sur **Autorisations** → **Appareil photo**', 'Tap **Permissions** → **Camera**', 'Tippe auf **Berechtigungen** → **Kamera**', 'Toca **Permisos** → **Cámara**', 'Tocca **Autorizzazioni** → **Fotocamera**'],
+  camNat4: ['Autorise, puis reviens ici et réessaie', 'Allow it, then come back here and try again', 'Erlaube den Zugriff, komm dann hierher zurück und versuche es erneut', 'Permítelo, vuelve aquí y vuelve a intentarlo', 'Consenti, poi torna qui e riprova'],
+  camIosTitle: ['Sur Safari / iOS :', 'On Safari / iOS:', 'In Safari / iOS:', 'En Safari / iOS:', 'Su Safari / iOS:'],
+  camIos1: ['Ouvre **Réglages** → **Applications** → **Safari**', 'Open **Settings** → **Apps** → **Safari**', 'Öffne **Einstellungen** → **Apps** → **Safari**', 'Abre **Ajustes** → **Apps** → **Safari**', 'Apri **Impostazioni** → **App** → **Safari**'],
+  camIos2: ['Appuie sur **Caméra**', 'Tap **Camera**', 'Tippe auf **Kamera**', 'Toca **Cámara**', 'Tocca **Fotocamera**'],
+  camIos3: ['Sélectionne **Autoriser**', 'Select **Allow**', 'Wähle **Erlauben**', 'Selecciona **Permitir**', 'Seleziona **Consenti**'],
+  camIos4: ['Reviens ici et appuie sur **Réessayer**', 'Come back here and tap **Try again**', 'Komm hierher zurück und tippe auf **Erneut versuchen**', 'Vuelve aquí y toca **Reintentar**', 'Torna qui e tocca **Riprova**'],
+  camChTitle: ['Sur Chrome / Android :', 'On Chrome / Android:', 'In Chrome / Android:', 'En Chrome / Android:', 'Su Chrome / Android:'],
+  camCh1: ['Appuie sur l’icône 🔒 dans la barre d’adresse', 'Tap the 🔒 icon in the address bar', 'Tippe auf das 🔒-Symbol in der Adressleiste', 'Toca el icono 🔒 en la barra de direcciones', 'Tocca l’icona 🔒 nella barra degli indirizzi'],
+  camCh2: ['Sélectionne **Paramètres du site**', 'Select **Site settings**', 'Wähle **Website-Einstellungen**', 'Selecciona **Configuración del sitio**', 'Seleziona **Impostazioni sito**'],
+  camCh3: ['Change **Caméra** sur **Autoriser**', 'Set **Camera** to **Allow**', 'Stelle **Kamera** auf **Erlauben**', 'Cambia **Cámara** a **Permitir**', 'Imposta **Fotocamera** su **Consenti**'],
+  camCh4: ['Recharge la page et réessaie', 'Reload the page and try again', 'Lade die Seite neu und versuche es erneut', 'Recarga la página y vuelve a intentarlo', 'Ricarica la pagina e riprova'],
+  aucuneCameraDetecteeSur: ['Aucune caméra détectée sur cet appareil', 'No camera detected on this device', 'Keine Kamera auf diesem Gerät erkannt', 'No se detectó ninguna cámara en este dispositivo', 'Nessuna fotocamera rilevata su questo dispositivo'],
+  cameraUtiliseeParUne: ['Caméra utilisée par une autre application — fermez les autres apps qui utilisent la caméra', 'Camera in use by another app — close the other apps that use the camera', 'Kamera wird von einer anderen App verwendet – schließe die anderen Apps, die die Kamera nutzen', 'Cámara en uso por otra aplicación: cierra las demás apps que usan la cámara', 'Fotocamera usata da un’altra app: chiudi le altre app che usano la fotocamera'],
+  cameraInaccessible: ['Caméra inaccessible', 'Camera inaccessible', 'Kamera nicht zugänglich', 'Cámara inaccesible', 'Fotocamera inaccessibile'],
+  cameraAvant: ['Caméra avant', 'Front camera', 'Frontkamera', 'Cámara frontal', 'Fotocamera anteriore'],
+  cameraArriere: ['Caméra arrière', 'Rear camera', 'Rückkamera', 'Cámara trasera', 'Fotocamera posteriore'],
+  camera: ['Caméra {v0}', 'Camera {v0}', 'Kamera {v0}', 'Cámara {v0}', 'Fotocamera {v0}'],
+  accesALaCamera: ['Accès à la caméra refusé', 'Camera access denied', 'Kamerazugriff verweigert', 'Acceso a la cámara denegado', 'Accesso alla fotocamera negato'],
+  reessayer: ['Réessayer', 'Try again', 'Erneut versuchen', 'Reintentar', 'Riprova'],
+  fermer: ['Fermer', 'Close', 'Schließen', 'Cerrar', 'Chiudi'],
+  dezoomer: ['Dézoomer', 'Zoom out', 'Verkleinern', 'Alejar', 'Riduci zoom'],
+  optionsCamera: ['Options caméra', 'Camera options', 'Kameraoptionen', 'Opciones de cámara', 'Opzioni fotocamera'],
+  capteurCamera: ['Capteur caméra', 'Camera sensor', 'Kamerasensor', 'Sensor de la cámara', 'Sensore fotocamera'],
+  eteindreLaLampe: ['Éteindre la lampe', 'Turn the light off', 'Licht ausschalten', 'Apagar la linterna', 'Spegni la torcia'],
+  allumerLaLampe: ['Allumer la lampe', 'Turn the light on', 'Licht einschalten', 'Encender la linterna', 'Accendi la torcia'],
+  touchezPourLaMise: ['Touchez pour la mise au point · pincez pour zoomer', 'Tap to focus · pinch to zoom', 'Zum Fokussieren tippen · zum Zoomen zusammenziehen', 'Toca para enfocar · pellizca para hacer zoom', 'Tocca per mettere a fuoco · pizzica per zoomare'],
+  touchezLEcranPour: ['Touchez l\'écran pour faire la mise au point', 'Tap the screen to focus', 'Tippe auf den Bildschirm, um zu fokussieren', 'Toca la pantalla para enfocar', 'Tocca lo schermo per mettere a fuoco'],
+  chargement: ['Chargement…', 'Loading…', 'Wird geladen…', 'Cargando…', 'Caricamento…'],
+  alignezLaCarteDans: ['Alignez la carte dans le cadre', 'Align the card in the frame', 'Richte die Karte im Rahmen aus', 'Alinea la carta en el marco', 'Allinea la carta nel riquadro'],
+})
+type TFn = ReturnType<typeof useT>
 
 interface FrameRect { x: number; y: number; w: number; h: number }
 
@@ -22,7 +60,10 @@ interface Props {
 // appareil photo native (testee brievement, @capacitor/camera) qui donnait
 // une bonne qualite mais perdait le cadre de cadrage custom (UI native,
 // pas la notre). Voir capture() plus bas pour le detail du flux ImageCapture.
+const rich = (str: string) => str.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
+
 export default function CameraCapture({ onCapture, onClose, ratio }: Props) {
+  const T = useT()
   // Vue camera censee etre immersive (position:fixed zIndex 9999) -- la nav
   // globale (zIndex 99999) restait affichee par-dessus et recouvrait le
   // bouton de capture en bas de l'ecran, rendant la prise de photo impossible.
@@ -138,11 +179,11 @@ export default function CameraCapture({ onCapture, onClose, ratio }: Props) {
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError')
         setError('permission-denied')
       else if (name === 'NotFoundError' || name === 'DevicesNotFoundError')
-        setError('Aucune caméra détectée sur cet appareil')
+        setError(T('aucuneCameraDetecteeSur'))
       else if (name === 'NotReadableError' || name === 'TrackStartError')
-        setError('Caméra utilisée par une autre application — fermez les autres apps qui utilisent la caméra')
+        setError(T('cameraUtiliseeParUne'))
       else
-        setError('Caméra inaccessible')
+        setError(T('cameraInaccessible'))
     }
     // 4:3 = format natif des capteurs photo : l'apercu couvre le meme champ que la
     // photo finale (sinon le cadre est decale sur l'axe vertical), et la
@@ -245,10 +286,10 @@ export default function CameraCapture({ onCapture, onClose, ratio }: Props) {
     const front = isFront(d)
     if (front || isBack(d)) {
       const group = list.filter(x => front ? isFront(x) : isBack(x))
-      const base = front ? 'Caméra avant' : 'Caméra arrière'
+      const base = front ? T('cameraAvant') : T('cameraArriere')
       return group.length > 1 ? `${base} ${group.indexOf(d) + 1}` : base
     }
-    return (d.label || '').replace(/\s*\([0-9a-f:]{4,}\)\s*$/i, '') || `Caméra ${list.indexOf(d) + 1}`
+    return (d.label || '').replace(/\s*\([0-9a-f:]{4,}\)\s*$/i, '') || T('camera', { v0: list.indexOf(d) + 1 })
   }
 
   useEffect(() => {
@@ -525,39 +566,39 @@ export default function CameraCapture({ onCapture, onClose, ratio }: Props) {
           <span style={{ fontSize: 40 }}>📷</span>
           {error === 'permission-denied' ? (
             <>
-              <p style={{ fontSize: 15, margin: 0, fontWeight: 700 }}>Accès à la caméra refusé</p>
+              <p style={{ fontSize: 15, margin: 0, fontWeight: 700 }}>{T('accesALaCamera')}</p>
               <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: 12, padding: '14px 16px', textAlign: 'left', width: '100%', maxWidth: 340 }}>
                 {Capacitor.isNativePlatform() ? (
                   <>
                     {/* App native : pas de barre d'adresse ni de permission "par site"
                         (c'est une permission systeme Android) -- les instructions
                         navigateur ci-dessous referencent une UI qui n'existe pas ici. */}
-                    <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#86CEBC' }}>Sur l'app Memorabilius :</p>
+                    <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#86CEBC' }}>{T('camNatTitle')}</p>
                     <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.8 }}>
-                      <li>Ouvre <strong>Paramètres</strong> de ton téléphone</li>
-                      <li>Va dans <strong>Applications</strong> → <strong>Memorabilius</strong></li>
-                      <li>Appuie sur <strong>Autorisations</strong> → <strong>Appareil photo</strong></li>
-                      <li>Autorise, puis reviens ici et réessaie</li>
+                      <li>{rich(T('camNat1'))}</li>
+                      <li>{rich(T('camNat2'))}</li>
+                      <li>{rich(T('camNat3'))}</li>
+                      <li>{rich(T('camNat4'))}</li>
                     </ol>
                   </>
                 ) : /iphone|ipad|ipod/i.test(typeof navigator !== 'undefined' ? navigator.userAgent : '') ? (
                   <>
-                    <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#86CEBC' }}>Sur Safari / iOS :</p>
+                    <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#86CEBC' }}>{T('camIosTitle')}</p>
                     <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.8 }}>
-                      <li>Ouvre <strong>Réglages</strong> → <strong>Applications</strong> → <strong>Safari</strong></li>
-                      <li>Appuie sur <strong>Caméra</strong></li>
-                      <li>Sélectionne <strong>Autoriser</strong></li>
-                      <li>Reviens ici et appuie sur <strong>Réessayer</strong></li>
+                      <li>{rich(T('camIos1'))}</li>
+                      <li>{rich(T('camIos2'))}</li>
+                      <li>{rich(T('camIos3'))}</li>
+                      <li>{rich(T('camIos4'))}</li>
                     </ol>
                   </>
                 ) : (
                   <>
-                    <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#86CEBC' }}>Sur Chrome / Android :</p>
+                    <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#86CEBC' }}>{T('camChTitle')}</p>
                     <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.8 }}>
-                      <li>Appuie sur l'icône 🔒 dans la barre d'adresse</li>
-                      <li>Sélectionne <strong>Paramètres du site</strong></li>
-                      <li>Change <strong>Caméra</strong> sur <strong>Autoriser</strong></li>
-                      <li>Recharge la page et réessaie</li>
+                      <li>{rich(T('camCh1'))}</li>
+                      <li>{rich(T('camCh2'))}</li>
+                      <li>{rich(T('camCh3'))}</li>
+                      <li>{rich(T('camCh4'))}</li>
                     </ol>
                   </>
                 )}
@@ -567,8 +608,8 @@ export default function CameraCapture({ onCapture, onClose, ratio }: Props) {
             <p style={{ fontSize: 15, margin: 0, lineHeight: 1.5 }}>{error}</p>
           )}
           <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={() => startCamera()} style={{ padding: '10px 24px', background: '#003DA6', color: 'white', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Réessayer</button>
-            <button onClick={onClose} style={{ padding: '10px 24px', background: 'rgba(255,255,255,0.15)', color: 'white', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Fermer</button>
+            <button onClick={() => startCamera()} style={{ padding: '10px 24px', background: '#003DA6', color: 'white', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>{T('reessayer')}</button>
+            <button onClick={onClose} style={{ padding: '10px 24px', background: 'rgba(255,255,255,0.15)', color: 'white', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>{T('fermer')}</button>
           </div>
         </div>
       ) : (
@@ -607,7 +648,7 @@ export default function CameraCapture({ onCapture, onClose, ratio }: Props) {
           {ready && zoomCaps && (
             <div style={{ position: 'absolute', bottom: 'calc(132px + var(--safe-bottom))', left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(0,0,0,0.5)', borderRadius: 24, padding: '6px 14px', width: 'min(86vw, 340px)', boxSizing: 'border-box' }}>
               <button onClick={() => applyZoom(zoomRef.current - Math.max(zoomCaps.step, (zoomCaps.max - zoomCaps.min) / 20))}
-                aria-label="Dézoomer"
+                aria-label={T('dezoomer')}
                 style={{ width: 28, height: 28, borderRadius: '50%', border: 'none', background: 'rgba(255,255,255,0.2)', color: 'white', fontSize: 18, lineHeight: 1, cursor: 'pointer' }}>−</button>
               <input type="range" min={zoomCaps.min} max={zoomCaps.max} step={zoomCaps.step} value={zoom}
                 onChange={e => applyZoom(parseFloat(e.target.value))}
@@ -622,13 +663,13 @@ export default function CameraCapture({ onCapture, onClose, ratio }: Props) {
           {/* Options : choix du capteur camera (visible seulement s'il y en a plusieurs) */}
           {ready && devices.length > 1 && (
             <>
-              <button onClick={() => setShowOpts(o => !o)} aria-label="Options caméra"
+              <button onClick={() => setShowOpts(o => !o)} aria-label={T('optionsCamera')}
                 style={{ position: 'absolute', top: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top)) + 10px)', right: 12, width: 42, height: 42, borderRadius: '50%', background: 'rgba(0,0,0,0.5)', border: '1.5px solid rgba(255,255,255,0.7)', color: 'white', fontSize: 20, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
                 ⚙️
               </button>
               {showOpts && (
                 <div style={{ position: 'absolute', top: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top)) + 60px)', right: 12, background: 'rgba(20,20,20,0.95)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 12, padding: 8, minWidth: 210, maxWidth: '80vw', zIndex: 2 }}>
-                  <p style={{ margin: '4px 8px 8px', fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: 0.5 }}>Capteur caméra</p>
+                  <p style={{ margin: '4px 8px 8px', fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: 0.5 }}>{T('capteurCamera')}</p>
                   {devices.map(d => (
                     <button key={d.deviceId} onClick={() => switchCamera(d.deviceId)}
                       style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', padding: '10px 10px', background: d.deviceId === activeId ? 'rgba(0,229,255,0.18)' : 'transparent', color: 'white', border: 'none', borderRadius: 8, fontSize: 14, cursor: 'pointer' }}>
@@ -652,7 +693,7 @@ export default function CameraCapture({ onCapture, onClose, ratio }: Props) {
             </button>
             {torchCapable ? (
               <button onClick={toggleTorch}
-                title={torch ? 'Éteindre la lampe' : 'Allumer la lampe'}
+                title={torch ? T('eteindreLaLampe') : T('allumerLaLampe')}
                 style={{ width: 48, height: 48, borderRadius: '50%', background: torch ? 'rgba(255,235,59,0.35)' : 'rgba(255,255,255,0.2)', border: `2px solid ${torch ? '#ffeb3b' : 'white'}`, color: torch ? '#ffeb3b' : 'white', fontSize: 22, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {torch ? '🔦' : '💡'}
               </button>
@@ -663,13 +704,13 @@ export default function CameraCapture({ onCapture, onClose, ratio }: Props) {
 
           {ready && (
             <p style={{ position: 'absolute', top: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top)) + 16px)', left: 0, right: 0, textAlign: 'center', color: 'rgba(255,255,255,0.5)', fontSize: 12, margin: 0, pointerEvents: 'none' }}>
-              {zoomCaps ? 'Touchez pour la mise au point · pincez pour zoomer' : "Touchez l'écran pour faire la mise au point"}
+              {zoomCaps ? T('touchezPourLaMise') : T('touchezLEcranPour')}
             </p>
           )}
 
           {!ready && (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <p style={{ color: 'white', fontSize: 14 }}>Chargement…</p>
+              <p style={{ color: 'white', fontSize: 14 }}>{T('chargement')}</p>
             </div>
           )}
         </>
@@ -681,6 +722,7 @@ export default function CameraCapture({ onCapture, onClose, ratio }: Props) {
 }
 
 function OverlayMask({ cardRatio }: { cardRatio: number }) {
+  const T = useT()
   // Portrait (ratio < 1) : largeur contrainte → min(78vw, 56vh)
   // Paysage (ratio > 1) : hauteur contrainte → width = ratio * min(44vh, 78vw/ratio)
   const isLandscape = cardRatio > 1
@@ -712,7 +754,7 @@ function OverlayMask({ cardRatio }: { cardRatio: number }) {
           textAlign: 'center', color: 'rgba(255,255,255,0.8)',
           fontSize: 13, fontWeight: 600, margin: 0, whiteSpace: 'nowrap',
         }}>
-          Alignez la carte dans le cadre
+          {T('alignezLaCarteDans')}
         </p>
       </div>
     </div>

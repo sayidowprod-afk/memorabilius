@@ -4,20 +4,29 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import MesAchats from '@/components/MesAchatsPage'
 import MesVentes from '@/components/MesVentesPage'
 import SuiviGradation from '@/components/SuiviGradationPage'
+import { makeUseT } from '@/lib/i18nFeature'
+
+const useT = makeUseT({
+  purchases: ['Achats', 'Purchases', 'Käufe', 'Compras', 'Acquisti'],
+  sales: ['Ventes', 'Sales', 'Verkäufe', 'Ventas', 'Vendite'],
+  grading: ['Suivi gradation', 'Grading tracking', 'Grading-Verfolgung', 'Seguimiento de gradación', 'Tracciamento gradazione'],
+  tabsAria: ['Mes achats, ventes et gradation', 'My purchases, sales and grading', 'Meine Käufe, Verkäufe und Grading', 'Mis compras, ventas y gradación', 'I miei acquisti, vendite e gradazione'],
+})
 
 // Page unique « Mes achats » à onglets : Achats, Ventes, Gradation. L'onglet actif est dans l'adresse (?onglet=ventes), ce qui
 // permet de partager ou d'ajouter un lien direct. Un onglet déjà ouvert reste en mémoire (masqué) : on ne recharge pas ses
 // données ni la synchronisation eBay à chaque changement d'onglet.
 export type Tab = 'achats' | 'ventes' | 'gradation'
-const TABS: Array<{ k: Tab; icon: string; label: string }> = [
-  { k: 'achats', icon: '🛒', label: 'Achats' },
-  { k: 'ventes', icon: '💰', label: 'Ventes' },
-  { k: 'gradation', icon: '📮', label: 'Suivi gradation' },
+const TABS: Array<{ k: Tab; icon: string; label: 'purchases' | 'sales' | 'grading' }> = [
+  { k: 'achats', icon: '🛒', label: 'purchases' },
+  { k: 'ventes', icon: '💰', label: 'sales' },
+  { k: 'gradation', icon: '📮', label: 'grading' },
 ]
 const fromParam = (v: string | null): Tab => (v === 'ventes' || v === 'gradation' ? v : 'achats')
 
 // `panels` sert uniquement aux essais en local (contenus factices) ; en production, ce sont les vraies pages.
 export default function MesAchatsHub({ panels }: { panels?: Record<Tab, ReactNode> }) {
+  const T = useT()
   const content: Record<Tab, ReactNode> = panels ?? { achats: <MesAchats />, ventes: <MesVentes />, gradation: <SuiviGradation /> }
   const router = useRouter()
   const pathname = usePathname()
@@ -39,11 +48,11 @@ export default function MesAchatsHub({ panels }: { panels?: Record<Tab, ReactNod
     <>
       <style>{CSS}</style>
       <div className="mh-bar">
-        <div className="mh-tabs" role="tablist" aria-label="Mes achats, ventes et gradation">
+        <div className="mh-tabs" role="tablist" aria-label={T('tabsAria')}>
           {TABS.map(t => (
             <button key={t.k} type="button" role="tab" id={`mh-tab-${t.k}`} aria-selected={tab === t.k} aria-controls={`mh-panel-${t.k}`}
               className={`mh-tab${tab === t.k ? ' on' : ''}`} onClick={() => go(t.k)}>
-              <span aria-hidden="true">{t.icon}</span> {t.label}
+              <span aria-hidden="true">{t.icon}</span> {T(t.label)}
             </button>
           ))}
         </div>

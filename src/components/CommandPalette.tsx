@@ -3,13 +3,57 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { useLang } from '@/lib/LangContext'
+import { makeUseT, translate } from '@/lib/i18nFeature'
 
 type Cmd = { id: string; icon: string; label: string; hint: string; keywords: string; href: string; auth?: boolean }
+
+const CMD_LABELS: Record<string, [string, string, string, string, string]> = {
+  add: ['Ajouter une carte', 'Add a card', 'Karte hinzufügen', 'Añadir una carta', 'Aggiungi una carta'],
+  gal: ['Ma galerie', 'My gallery', 'Meine Galerie', 'Mi galería', 'La mia galleria'],
+  ach: ['Mes achats & ventes', 'My purchases & sales', 'Meine Käufe & Verkäufe', 'Mis compras y ventas', 'I miei acquisti e vendite'],
+  prof: ['Mon profil', 'My profile', 'Mein Profil', 'Mi perfil', 'Il mio profilo'],
+  notif: ['Notifications', 'Notifications', 'Benachrichtigungen', 'Notificaciones', 'Notifiche'],
+  msg: ['Messages', 'Messages', 'Nachrichten', 'Mensajes', 'Messaggi'],
+  set: ['Réglages', 'Settings', 'Einstellungen', 'Ajustes', 'Impostazioni'],
+  wish: ['Wishlist', 'Wishlist', 'Wunschliste', 'Wishlist', 'Wishlist'],
+  scan: ['Scanner', 'Scanner', 'Scanner', 'Escáner', 'Scanner'],
+  rech: ['Recherche de cartes', 'Card search', 'Kartensuche', 'Búsqueda de cartas', 'Ricerca di carte'],
+  ann: ['Annuaire des collectionneurs', 'Collector directory', 'Sammlerverzeichnis', 'Directorio de coleccionistas', 'Elenco dei collezionisti'],
+  teams: ['Teams', 'Teams', 'Teams', 'Teams', 'Teams'],
+  trades: ['Échanges', 'Trades', 'Tausche', 'Intercambios', 'Scambi'],
+  evt: ['Événements', 'Events', 'Veranstaltungen', 'Eventos', 'Eventi'],
+  act: ['Activité', 'Activity', 'Aktivität', 'Actividad', 'Attività'],
+  grad: ['Gradation', 'Grading', 'Gradierung', 'Gradación', 'Gradazione'],
+  setl: ['Setlists', 'Setlists', 'Setlists', 'Setlists', 'Setlist'],
+  guides: ['Guides', 'Guides', 'Leitfäden', 'Guías', 'Guide'],
+  tuto: ['Tutoriel', 'Tutorial', 'Tutorial', 'Tutorial', 'Tutorial'],
+  sort: ['Calendrier des sorties', 'Release calendar', 'Veröffentlichungskalender', 'Calendario de lanzamientos', 'Calendario delle uscite'],
+  new: ['Nouveautés', 'What’s new', 'Neuigkeiten', 'Novedades', 'Novità'],
+}
+const CMD_HINTS: Record<string, [string, string, string, string, string]> = {
+  'Action': ['Action', 'Action', 'Aktion', 'Acción', 'Azione'],
+  'Page': ['Page', 'Page', 'Seite', 'Página', 'Pagina'],
+  'Outil': ['Outil', 'Tool', 'Werkzeug', 'Herramienta', 'Strumento'],
+  'Communauté': ['Communauté', 'Community', 'Community', 'Comunidad', 'Community'],
+  'Aide': ['Aide', 'Help', 'Hilfe', 'Ayuda', 'Aiuto'],
+  'Recherche': ['Recherche', 'Search', 'Suche', 'Búsqueda', 'Ricerca'],
+}
+const useT = makeUseT({
+  searchIn: ['Chercher « {q} » dans les cartes', 'Search “{q}” in cards', '„{q}“ in den Karten suchen', 'Buscar «{q}» en las cartas', 'Cerca «{q}» nelle carte'],
+  title: ['Palette de commandes', 'Command palette', 'Befehlspalette', 'Paleta de comandos', 'Palette dei comandi'],
+  placeholder: ['Aller à… ou chercher une carte', 'Go to… or search for a card', 'Gehe zu… oder suche eine Karte', 'Ir a… o buscar una carta', 'Vai a… o cerca una carta'],
+  command: ['Commande', 'Command', 'Befehl', 'Comando', 'Comando'],
+  none: ['Aucun résultat.', 'No results.', 'Keine Ergebnisse.', 'Sin resultados.', 'Nessun risultato.'],
+  help: ['↑↓ naviguer · Entrée ouvrir · Échap fermer', '↑↓ navigate · Enter open · Esc close', '↑↓ navigieren · Enter öffnen · Esc schließen', '↑↓ navegar · Intro abrir · Esc cerrar', '↑↓ naviga · Invio apri · Esc chiudi'],
+})
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 export default function CommandPalette() {
   const router = useRouter()
+  const { lang } = useLang()
+  const T = useT()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [sel, setSel] = useState(0)
@@ -58,14 +102,14 @@ export default function CommandPalette() {
     { id: 'tuto', icon: '🎓', label: 'Tutoriel', hint: 'Aide', keywords: 'tuto tutoriel debuter', href: '/tuto' },
     { id: 'sort', icon: '📅', label: 'Calendrier des sorties', hint: 'Aide', keywords: 'sorties calendrier release panini topps produits', href: '/sorties' },
     { id: 'new', icon: '✨', label: 'Nouveautés', hint: 'Aide', keywords: 'nouveautes changelog mises a jour', href: '/nouveautes' },
-  ], [uid])
+  ].map(c => ({ ...c, label: translate(CMD_LABELS[c.id], lang), hint: translate(CMD_HINTS[c.hint], lang), keywords: c.keywords + ' ' + CMD_LABELS[c.id].join(' ') })), [uid, lang])
 
   const list = useMemo(() => {
     const t = norm(q.trim())
     const visible = base.filter(c => !c.auth || uid || c.id === 'add' || c.id === 'gal')
     const hits = t ? visible.filter(c => norm(c.label + ' ' + c.keywords).includes(t)) : visible.slice(0, 8)
     const out = [...hits]
-    if (q.trim().length >= 2) out.push({ id: 'search', icon: '🔎', label: `Chercher « ${q.trim()} » dans les cartes`, hint: 'Recherche', keywords: '', href: `/recherche?q=${encodeURIComponent(q.trim())}` })
+    if (q.trim().length >= 2) out.push({ id: 'search', icon: '🔎', label: T('searchIn', { q: q.trim() }), hint: translate(CMD_HINTS['Recherche'], lang), keywords: '', href: `/recherche?q=${encodeURIComponent(q.trim())}` })
     return out
   }, [q, base, uid])
 
@@ -74,10 +118,10 @@ export default function CommandPalette() {
   if (!open) return null
   return (
     <div className="da-pal-back" onMouseDown={e => { if (e.target === e.currentTarget) setOpen(false) }}>
-      <div className="da-pal" role="dialog" aria-modal="true" aria-label="Palette de commandes">
+      <div className="da-pal" role="dialog" aria-modal="true" aria-label={T('title')}>
         <input
-          ref={inputRef} className="da-pal-input" value={q} placeholder="Aller à… ou chercher une carte"
-          aria-label="Commande" autoComplete="off" spellCheck={false}
+          ref={inputRef} className="da-pal-input" value={q} placeholder={T('placeholder')}
+          aria-label={T('command')} autoComplete="off" spellCheck={false}
           onChange={e => { setQ(e.target.value); setSel(0) }}
           onKeyDown={e => {
             if (e.key === 'ArrowDown') { e.preventDefault(); setSel(s => Math.min(s + 1, list.length - 1)) }
@@ -86,7 +130,7 @@ export default function CommandPalette() {
           }}
         />
         <div className="da-pal-list" role="listbox">
-          {list.length === 0 && <div className="da-pal-empty">Aucun résultat.</div>}
+          {list.length === 0 && <div className="da-pal-empty">{T('none')}</div>}
           {list.map((c, i) => (
             <button key={c.id} type="button" role="option" aria-selected={i === sel} className={`da-pal-item${i === sel ? ' on' : ''}`} onMouseEnter={() => setSel(i)} onClick={() => go(c)}>
               <span className="da-pal-ic" aria-hidden="true">{c.icon}</span>
@@ -95,7 +139,7 @@ export default function CommandPalette() {
             </button>
           ))}
         </div>
-        <div className="da-pal-foot">↑↓ naviguer · Entrée ouvrir · Échap fermer</div>
+        <div className="da-pal-foot">{T('help')}</div>
       </div>
     </div>
   )
