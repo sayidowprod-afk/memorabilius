@@ -3525,3 +3525,15 @@ html[data-season="noel"] .jm-ban-b:not(#z) { background: linear-gradient(180deg,
   radial-gradient(ellipse 70% 40% at 50% -8%, rgba(70,210,170,.28), transparent 70%),
   radial-gradient(ellipse 40% 30% at 85% 5%, rgba(120,140,255,.22), transparent 70%),
   linear-gradient(180deg, #061230 0%, #0c2658 52%, #15406f 100%); }
+
+/* Pain d'épice : les lignes sous le nom (édition, variation) passent à la ligne au lieu de dépasser de la carte */
+.card-grid[data-cardbg="pain_epice"] .card-item:not(#z) .gc-bot > div:first-child > p:not(.gc-name),
+html[data-season="noel"] .card-grid:not([data-cardbg]) .card-item:not(#z) .gc-bot > div:first-child > p:not(.gc-name) {
+  white-space: normal !important; overflow-wrap: anywhere; word-break: normal; max-width: 100%; padding: 0 10px; line-height: 1.2; text-overflow: clip;
+}
+@media (max-width: 640px) {
+  .card-grid[data-cardbg="pain_epice"] .card-item:not(#z) .gc-bot > div:first-child > p:not(.gc-name),
+  html[data-season="noel"] .card-grid:not([data-cardbg]) .card-item:not(#z) .gc-bot > div:first-child > p:not(.gc-name) { font-size: 11px !important; padding: 0 12px; }
+  .card-grid[data-cardbg="pain_epice"] .card-item:not(#z)::before,
+  html[data-season="noel"] .card-grid:not([data-cardbg]) .card-item:not(#z)::before { padding: 4px; }
+}

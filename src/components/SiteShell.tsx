@@ -10,6 +10,7 @@ import WebOnly from './WebOnly'
 import AppOnly from './AppOnly'
 import FederationBand from './FederationBand'
 import MobileTopBar from './MobileTopBar'
+import WrappedBanner from './WrappedBanner'
 import MobileBottomNav from './MobileBottomNav'
 import PageTransition from './PageTransition'
 import InstallBanner from './InstallBanner'
@@ -44,6 +45,8 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
     <>
       <WebOnly><Navbar /></WebOnly>
       <MobileTopBar />
+      {/* bandeau « Ton année en cartes » : sous la barre du haut (jamais au-dessus), il défile avec la page */}
+      <WrappedBanner />
       {/* hauteur minimale : pendant le chargement d'une page, le bandeau rouge et le pied de page restent sous l'écran au lieu de remonter au milieu puis de redescendre */}
       <main style={{ maxWidth: 'var(--page-max, 1400px)', margin: '0 auto', padding: '20px 16px', minHeight: '85vh' }}>
         <PageTransition>{children}</PageTransition>
