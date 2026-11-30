@@ -22,7 +22,6 @@ import ModalCloseButton from '@/components/ModalCloseButton'
 import CardPicker from '@/components/CardPicker'
 import { TRADE_STATUS_COLOR, type TradeStatus } from '@/lib/tradeStatus'
 import ShipmentBubble from '@/components/ShipmentBubble'
-import ShipmentRequestModal from '@/components/ShipmentRequestModal'
 import { isShipmentMsg, shipmentIdOf } from '@/lib/shipping'
 import { isOfferMsg, offerIdOf } from '@/lib/offers'
 import OfferBubble from '@/components/OfferBubble'
@@ -164,7 +163,6 @@ function MessagesContent() {
   const msgIndex = useRef<{ other: string; text: string; at: string; mine: boolean }[]>([])
   const [hitIdx, setHitIdx] = useState(0)
   const [newMsg, setNewMsg] = useState('')
-  const [shipModal, setShipModal] = useState(false) // demande de livraison (acheteur -> vendeur)
   const [offerModal, setOfferModal] = useState(false) // offre de prix (acheteur -> vendeur)
 
   // Brouillon par conversation : un message long tape puis perdu (changement
@@ -856,7 +854,7 @@ function MessagesContent() {
                     }}
                   >💶</button>
                   <button
-                    onClick={() => setShipModal(true)}
+                    onClick={() => router.push(`/livraison?to=${activeConv}`)}
                     title={T('organiserLaLivraisonD')}
                     aria-label={T('organiserLaLivraison')}
                     style={{
@@ -1294,10 +1292,6 @@ function MessagesContent() {
       {offerModal && activeConv && userId && (
         <OfferModal sellerId={activeConv} sellerName={profiles[activeConv]?.display_name || T('ceMembre')} dark={dark}
           onClose={() => setOfferModal(false)} onCreated={() => { setOfferModal(false); loadMessages(userId, activeConv) }} />
-      )}
-      {shipModal && activeConv && userId && (
-        <ShipmentRequestModal sellerId={activeConv} sellerName={profiles[activeConv]?.display_name || T('ceMembre')} dark={dark}
-          onClose={() => setShipModal(false)} onCreated={() => { setShipModal(false); loadMessages(userId, activeConv) }} />
       )}
       {showCardPicker && userId && (
         <CardPicker

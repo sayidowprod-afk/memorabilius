@@ -39,7 +39,7 @@ export async function notifyShipment(toUserId: string, actorId: string, event: '
 export async function purgeOldAddresses() {
   const cutoff = new Date(Date.now() - 30 * 86400000).toISOString()
   await supabaseAdmin.from('shipments')
-    .update({ recipient_name: null, address_line1: null, address_line2: null, postal_code: null, city: null, phone: null, relay_label: null })
+    .update({ recipient_name: null, address_line1: null, address_line2: null, postal_code: null, city: null, phone: null, email: null, relay_label: null, relay_lat: null, relay_lng: null })
     .in('status', ['delivered', 'cancelled'])
     .lt('updated_at', cutoff)
     .not('recipient_name', 'is', null)

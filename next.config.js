@@ -80,7 +80,7 @@ const nextConfig = {
             "connect-src 'self' https: blob: wss://*.supabase.co",
             "media-src 'self' blob: https:",
             "worker-src 'self' blob: https://cdn.jsdelivr.net",
-            "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com",
+            "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com https://*.boxtal.com",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",

@@ -1,7 +1,7 @@
 'use client'
 import { useEffect } from 'react'
 import { useAuth } from '@/lib/AuthContext'
-import { prepareOffline, prepareHd, planHd, readPrepState, PREP_VERSION } from '@/lib/offlinePrepare'
+import { prepareOffline, readPrepState, PREP_VERSION } from '@/lib/offlinePrepare'
 
 const REFRESH_EVERY_MS = 12 * 3600 * 1000
 
@@ -39,23 +39,19 @@ export default function OfflinePrepare() {
       // Connexion non facturée à l'usage : Wi-Fi/ethernet, ou type inconnu sur un
       // ordinateur (iOS et Firefox ne l'exposent pas -- sur mobile on reste prudent).
       const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-      const unmetered = conn?.type === 'wifi' || conn?.type === 'ethernet' || (!conn?.type && !mobile)
+      void mobile
       const cellular = conn?.type === 'cellular'
 
       // Rien à refaire si tout est complet et récent ; sinon (première fois, images
       // ou HD incomplètes, nouvelles cartes) on reprend, seul le manquant se télécharge.
       const state = readPrepState()
-      const complete = !!state && state.v === PREP_VERSION && (cellular || state.imagesDone) && (!unmetered || state.hdDone)
+      const complete = !!state && state.v === PREP_VERSION && (cellular || state.imagesDone)
       if (complete && Date.now() - state!.at < REFRESH_EVERY_MS) return
 
       try {
+        // Pages + miniatures seulement. Les photos HD (plusieurs Go par membre, téléchargées chez chacun) ne se préparent plus
+        // toutes seules : elles restent disponibles via le bouton des paramètres (coût Supabase : l'egress avait explosé).
         await prepareOffline(user.id, { images: !cellular })
-        if (cancelled || !unmetered || !navigator.onLine) return
-        // HD (plusieurs Go) : seulement hors forfait mobile et s'il y a la place.
-        const plan = await planHd(user.id)
-        if (plan.missing === 0 || cancelled) return
-        if (plan.bytes !== null && plan.free !== null && plan.bytes * 1.1 > plan.free) return
-        await prepareHd(user.id, {})
       } catch { /* silencieux : le bouton des paramètres reste disponible */ }
     }, 10000) // laisse d'abord la page vraiment affichée finir de charger
 

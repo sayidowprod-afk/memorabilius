@@ -29,6 +29,17 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
 
   if (bare) return <>{children}</>
 
+  // Écran de livraison : plein écran, sans barre du site ni pied de page (comme un écran d'achat d'application) ; il a son propre bouton retour.
+  if (pathname === '/livraison') {
+    return (
+      <>
+        <main style={{ margin: 0, padding: 0 }}><PageTransition>{children}</PageTransition></main>
+        <Toaster />
+        <KeyboardAvoid />
+      </>
+    )
+  }
+
   return (
     <>
       <WebOnly><Navbar /></WebOnly>

@@ -1,4 +1,6 @@
 'use client'
+import ShipLabelPanel from '@/components/ShipLabelPanel'
+import RelayPicker from '@/components/RelayPicker'
 import { useState } from 'react'
 import { CARRIERS, STATUS_LABEL, disclaimer, disclaimerShort, carrierAdvice, type Shipment } from '@/lib/shipping'
 import { translate } from '@/lib/i18nFeature'
@@ -8,6 +10,9 @@ import { makeUseT } from '@/lib/i18nFeature'
 
 const useT = makeUseT({
   recipientTitle: ['Fiche destinataire', 'Recipient sheet', 'Empfängerblatt', 'Ficha del destinatario', 'Scheda destinatario'],
+  dropTitle: ['Où déposer le colis', 'Where to drop off the parcel', 'Wo du das Paket abgibst', 'Dónde dejar el paquete', 'Dove lasciare il pacco'],
+  dropHint: ['Cherche ton adresse pour voir les points de dépôt près de chez toi, avec leurs horaires.', 'Search your address to see drop-off points near you, with their opening hours.', 'Suche deine Adresse, um Abgabestellen in deiner Nähe mit Öffnungszeiten zu sehen.', 'Busca tu dirección para ver los puntos de entrega cerca de ti, con sus horarios.', 'Cerca il tuo indirizzo per vedere i punti di deposito vicino a te, con i loro orari.'],
+  dropChosen: ['Dépôt : ', 'Drop-off: ', 'Abgabe: ', 'Depósito: ', 'Deposito: '],
   recipientH: ['DESTINATAIRE', 'RECIPIENT', 'EMPFÄNGER', 'DESTINATARIO', 'DESTINATARIO'],
   refMemo: ['Réf. Memorabilius {r}', 'Memorabilius ref. {r}', 'Memorabilius-Ref. {r}', 'Ref. Memorabilius {r}', 'Rif. Memorabilius {r}'],
   relayPoint: ['Point relais : {x}', 'Pickup point: {x}', 'Abholstelle: {x}', 'Punto de recogida: {x}', 'Punto di ritiro: {x}'],
@@ -56,6 +61,7 @@ export function addressLines(s: Shipment): string[] {
   if (s.address_line2) lines.push(s.address_line2)
   if (s.postal_code || s.city) lines.push(`${s.postal_code || ''} ${s.city || ''}`.trim())
   if (s.phone) lines.push(translate(['Tél. {x}', 'Tel. {x}', 'Tel. {x}', 'Tel. {x}', 'Tel. {x}'], currentLang(), { x: s.phone }))
+  if (s.email) lines.push(s.email)
   return lines
 }
 
@@ -75,12 +81,13 @@ function printRecipient(s: Shipment) {
 const copy = async (text: string) => { try { await navigator.clipboard.writeText(text) } catch { /* presse-papiers indisponible */ } }
 
 // ── Fiche « Préparer l'envoi » (vendeur) ─────────────────────────────────────────────────────────────────────────────
-export function ShipSheet({ shipment: s, dark, busy, onClose, onShip }: {
-  shipment: Shipment; dark: boolean; busy: boolean; onClose: () => void; onShip: (tracking: string) => void
+export function ShipSheet({ shipment: s, dark, busy, onClose, onShip, simulate, hideLabel }: {
+  shipment: Shipment; dark: boolean; busy: boolean; onClose: () => void; onShip: (tracking: string) => void; simulate?: boolean; hideLabel?: boolean
 }) {
   const T = useT()
   const [tracking, setTracking] = useState('')
   const [copied, setCopied] = useState(false)
+  const [drop, setDrop] = useState<{ label: string; code: string } | null>(null)
   const c = CARRIERS[s.carrier]
   const lines = addressLines(s)
   const bg = dark ? '#16202e' : '#fff', text = dark ? '#eee' : '#1a1a1a', sub = dark ? '#9aa7b8' : '#666', border = dark ? '#2a3a5a' : '#d6def2'
@@ -99,6 +106,9 @@ export function ShipSheet({ shipment: s, dark, busy, onClose, onShip }: {
           <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: sub, marginBottom: 6 }}>{T('recipientLbl')}</div>
           {lines.length ? lines.map((l, i) => <div key={i} style={{ fontSize: 15, fontWeight: i === 0 ? 800 : 500, lineHeight: 1.5 }}>{l}</div>)
             : <div style={{ fontSize: 13, color: sub }}>{T('addressErased')}</div>}
+          {s.delivery_mode === 'relay' && s.relay_lat != null && s.relay_lng != null && (
+          <div style={{ marginTop: 6 }}><a href={`https://www.openstreetmap.org/?mlat=${s.relay_lat}&mlon=${s.relay_lng}#map=17/${s.relay_lat}/${s.relay_lng}`} target="_blank" rel="noopener noreferrer" style={{ color: dark ? '#7aa7ff' : '#003DA6', fontWeight: 700 }}>{translate(['Voir le point sur la carte ↗', 'View the point on the map ↗', 'Stelle auf der Karte ansehen ↗', 'Ver el punto en el mapa ↗', 'Vedi il punto sulla mappa ↗'], currentLang())}</a></div>
+        )}
           {lines.length > 0 && (
             <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
               <button style={btn} onClick={async () => { await copy(lines.join('\n')); setCopied(true); setTimeout(() => setCopied(false), 1800) }}>{copied ? T('copied') : T('copyAddress')}</button>
@@ -106,6 +116,18 @@ export function ShipSheet({ shipment: s, dark, busy, onClose, onShip }: {
             </div>
           )}
         </div>
+
+        {s.carrier !== 'laposte_lettre_suivie' && (
+          <div style={{ border: `1.5px solid ${border}`, borderRadius: 10, padding: 14, marginBottom: 14 }}>
+            <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: sub, marginBottom: 4 }}>{T('dropTitle')}</div>
+            <p style={{ fontSize: 12.5, color: sub, margin: '0 0 2px' }}>{T('dropHint')}</p>
+            <RelayPicker carrier={s.carrier} dark={dark} chosen={drop ? { lat: 0, lng: 0 } : null}
+              onChoose={r => { const code = (r.label.match(/\(([A-Za-z0-9-]+)\)\s*$/) || [])[1]; setDrop({ label: r.label, code: code || '' }) }} />
+            {drop && <div style={{ fontSize: 12.5, marginTop: 8 }}>{T('dropChosen')}<b>{drop.label}</b></div>}
+          </div>
+        )}
+
+        {!hideLabel && s.carrier === 'mondial_relay' && s.delivery_mode === 'relay' && <ShipLabelPanel shipment={s} dark={dark} onTracking={setTracking} simulate={simulate} dropoff={drop && drop.code ? drop : null} />}
 
         {advice && <div style={{ fontSize: 12.5, background: dark ? '#2a2417' : '#fff7e0', border: '1px solid #f0d58a', borderRadius: 8, padding: '8px 12px', marginBottom: 14 }}>💡 {advice}</div>}
 
@@ -177,6 +199,9 @@ export default function ShipmentCard({ shipment: s, role, dark, busy, onAction, 
       <div style={{ fontSize: 13, marginBottom: 4 }}><b>{c.label}</b> · {s.delivery_mode === 'relay' ? T('relaySimple') : T('homeSimple')}</div>
       <div style={{ fontSize: 12.5, color: sub, lineHeight: 1.5, marginBottom: 10 }}>
         {lines.length ? lines.map((l, i) => <div key={i}>{l}</div>) : <i>{T('addressErased2')}</i>}
+        {s.delivery_mode === 'relay' && s.relay_lat != null && s.relay_lng != null && (
+          <div><a href={`https://www.openstreetmap.org/?mlat=${s.relay_lat}&mlon=${s.relay_lng}#map=17/${s.relay_lat}/${s.relay_lng}`} target="_blank" rel="noopener noreferrer" style={{ color: dark ? '#7aa7ff' : '#003DA6', fontWeight: 700 }}>{translate(['Voir le point sur la carte ↗', 'View the point on the map ↗', 'Stelle auf der Karte ansehen ↗', 'Ver el punto en el mapa ↗', 'Vedi il punto sulla mappa ↗'], currentLang())}</a></div>
+        )}
       </div>
 
       {s.tracking_number && (

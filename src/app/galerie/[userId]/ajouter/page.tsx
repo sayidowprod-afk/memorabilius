@@ -888,18 +888,18 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
     setCropModal(null)
 
     // HD (pour le Viewer3D uniquement) seulement pour recto/verso -- inutile pour les
-    // pages intérieures de reliure (il/ir), jamais affichées en 3D. Plafonné à 1800px
+    // pages intérieures de reliure (il/ir), jamais affichées en 3D. Plafonné à 1400px (qualité 82, coût de stockage et de bande passante : voir le test du 30/11)
     // (largement au-dessus du 600x840 d'avant) pour éviter des fichiers énormes/lents
     // sur les photos très haute résolution, tout en gardant une qualité proche de l'original.
     const wantsHd = side === 'recto' || side === 'verso'
     let hdBlob: Blob | null = null
     if (wantsHd) {
-      const hdScale = Math.min(1, 1800 / Math.max(outCanvas.width, outCanvas.height))
+      const hdScale = Math.min(1, 1400 / Math.max(outCanvas.width, outCanvas.height))
       const hdCanvas = document.createElement('canvas')
       hdCanvas.width = Math.round(outCanvas.width * hdScale)
       hdCanvas.height = Math.round(outCanvas.height * hdScale)
       hdCanvas.getContext('2d')!.drawImage(outCanvas, 0, 0, hdCanvas.width, hdCanvas.height)
-      hdBlob = await new Promise(res => hdCanvas.toBlob(b => res(b), 'image/jpeg', 0.92))
+      hdBlob = await new Promise(res => hdCanvas.toBlob(b => res(b), 'image/jpeg', 0.82))
     }
 
     // Image envoyée à Gemini pour l'identification : 1200px max (mesuré : le coût Gemini
@@ -918,7 +918,7 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
     finalCanvas.toBlob(async (blob) => {
       if (!blob) { setUploadingRecto(false); setUploadingVerso(false); setUploadingIL(false); setUploadingIR(false); return }
       await uploadBlob(blob, side, hdBlob, geminiBlob)
-    }, 'image/jpeg', 0.88)
+    }, 'image/jpeg', 0.80)
   }
 
   const resetForm = () => {

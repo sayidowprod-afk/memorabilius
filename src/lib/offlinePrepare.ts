@@ -144,10 +144,11 @@ async function listUserImages(userId: string): Promise<UserImages> {
     if (error || !data) break
     for (const row of data) {
       const th = ok(row.image_recto_thumb)
-      if (th) grid.add(th)
       const r = ok(row.image_recto), v = ok(row.image_verso)
-      if (r) grid.add(r)
-      if (v) grid.add(v)
+      // Seule la miniature (~45 Ko) est préparée automatiquement ; la photo complète (~260 Ko) seulement quand il n'y a pas de miniature.
+      // Avant : miniature + recto + verso de TOUTES les cartes de chaque membre, ce qui pesait des centaines de Go d'egress Supabase.
+      if (th) grid.add(th)
+      else if (r) grid.add(r)
       const rh = ok(row.image_recto_hd) || r, vh = ok(row.image_verso_hd) || v
       if (rh) hd.add(rh)
       if (vh) hd.add(vh)

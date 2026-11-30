@@ -577,17 +577,17 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
     finalCanvas.getContext('2d')!.drawImage(outCanvas, 0, 0, finalCanvas.width, finalCanvas.height)
     setCropModal(null)
 
-    // Plafonné à 1800px (voir ajouter/page.tsx) -- qualité proche de l'original sans
+    // Plafonné à 1400px (qualité 82, coût de stockage et de bande passante : voir le test du 30/11) (voir ajouter/page.tsx) -- qualité proche de l'original sans
     // fichiers énormes/lents sur les photos très haute résolution.
     const wantsHd = side === 'recto' || side === 'verso'
     let hdBlob: Blob | null = null
     if (wantsHd) {
-      const hdScale = Math.min(1, 1800 / Math.max(outCanvas.width, outCanvas.height))
+      const hdScale = Math.min(1, 1400 / Math.max(outCanvas.width, outCanvas.height))
       const hdCanvas = document.createElement('canvas')
       hdCanvas.width = Math.round(outCanvas.width * hdScale)
       hdCanvas.height = Math.round(outCanvas.height * hdScale)
       hdCanvas.getContext('2d')!.drawImage(outCanvas, 0, 0, hdCanvas.width, hdCanvas.height)
-      hdBlob = await new Promise(res => hdCanvas.toBlob(b => res(b), 'image/jpeg', 0.92))
+      hdBlob = await new Promise(res => hdCanvas.toBlob(b => res(b), 'image/jpeg', 0.82))
     }
     let geminiBlob: Blob | null = null
     if (wantsHd) {
@@ -602,7 +602,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
     finalCanvas.toBlob(async (blob) => {
       if (!blob) { setUploadingRecto(false); setUploadingVerso(false); return }
       await uploadBlob(blob, side, hdBlob, geminiBlob)
-    }, 'image/jpeg', 0.88)
+    }, 'image/jpeg', 0.80)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {

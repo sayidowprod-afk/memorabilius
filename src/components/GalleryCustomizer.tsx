@@ -6,7 +6,7 @@ import TeamColorPicker from '@/components/TeamColorPicker'
 import TeamPicker from '@/components/TeamPicker'
 import ModalShell from '@/components/ModalShell'
 import { makeUseT } from '@/lib/i18nFeature'
-import { GALLERY_FRAMES, type GalleryFrameId } from '@/lib/galleryFrames'
+import { GALLERY_FRAMES, GALLERY_CARDBGS, type GalleryFrameId, type GalleryCardBgId } from '@/lib/galleryFrames'
 
 const useT = makeUseT({
   personnaliserMaGalerie: ['🎨 Personnaliser ma galerie', '🎨 Customize my gallery', '🎨 Meine Galerie anpassen', '🎨 Personalizar mi galería', '🎨 Personalizza la mia galleria'],
@@ -27,6 +27,17 @@ const useT = makeUseT({
   tabFond: ['Fond', 'Background', 'Hintergrund', 'Fondo', 'Sfondo'],
   tabCouleur: ['Couleur', 'Colour', 'Farbe', 'Color', 'Colore'],
   tabEquipes: ['Équipes', 'Teams', 'Teams', 'Equipos', 'Squadre'],
+  tabCartes: ['Cartes', 'Cards', 'Karten', 'Cartas', 'Carte'],
+  cardbgDefaut: ['Par défaut', 'Default', 'Standard', 'Predeterminado', 'Predefinito'],
+  cardbgMinuit: ['Minuit', 'Midnight', 'Mitternacht', 'Medianoche', 'Mezzanotte'],
+  cardbgCarbone: ['Carbone', 'Carbon', 'Carbon', 'Carbono', 'Carbonio'],
+  cardbgVelours: ['Velours', 'Velvet', 'Samt', 'Terciopelo', 'Velluto'],
+  cardbgAccent: ['Laqué', 'Lacquered', 'Lackiert', 'Lacado', 'Laccato'],
+  cardbgBois: ['Bois', 'Wood', 'Holz', 'Madera', 'Legno'],
+  cardbgCuir: ['Cuir', 'Leather', 'Leder', 'Cuero', 'Pelle'],
+  cardbgHolo: ['Holographique', 'Holographic', 'Holografisch', 'Holográfico', 'Olografico'],
+  cardbgPain: ['Pain d’épice', 'Gingerbread', 'Lebkuchen', 'Pan de jengibre', 'Pan di zenzero'],
+  cardbgHint: ['Le fond derrière chaque carte de ta collection.', 'The background behind each card in your collection.', 'Der Hintergrund hinter jeder Karte deiner Sammlung.', 'El fondo detrás de cada carta de tu colección.', 'Lo sfondo dietro ogni carta della tua collezione.'],
   tabCadres: ['Cadres', 'Frames', 'Rahmen', 'Marcos', 'Cornici'],
   apercuEnDirect: ['Aperçu en direct', 'Live preview', 'Live-Vorschau', 'Vista previa en directo', 'Anteprima dal vivo'],
   enregistrement: ['Enregistrement…', 'Saving…', 'Speichern…', 'Guardando…', 'Salvataggio…'],
@@ -35,9 +46,10 @@ const useT = makeUseT({
   tuVoisChaqueChangement: ['Tu vois chaque changement tout de suite sur ta galerie. Rien n’est enregistré tant que tu n’appuies pas sur « Enregistrer ». Les visiteurs verront ces choix.', 'You see every change right away on your gallery. Nothing is saved until you press “Save”. Visitors will see these choices.', 'Du siehst jede Änderung sofort in deiner Galerie. Nichts wird gespeichert, bis du auf „Speichern“ tippst. Besucher sehen diese Auswahl.', 'Ves cada cambio enseguida en tu galería. No se guarda nada hasta que pulses «Guardar». Los visitantes verán estas elecciones.', 'Vedi ogni modifica subito sulla tua galleria. Non viene salvato nulla finché non premi «Salva». I visitatori vedranno queste scelte.'],
 })
 type TFn = ReturnType<typeof useT>
-export default function GalleryCustomizer({ theme, onTheme, frame, onFrame, accent, onAccent, favs, onFavs, teamColors, onSave, onClose, saving, name, avatar }: {
+export default function GalleryCustomizer({ theme, onTheme, frame, onFrame, cardBg, onCardBg, accent, onAccent, favs, onFavs, teamColors, onSave, onClose, saving, name, avatar }: {
   theme: GalleryThemeId | null; onTheme: (t: GalleryThemeId | null) => void
   frame: GalleryFrameId | null; onFrame: (f: GalleryFrameId | null) => void
+  cardBg: GalleryCardBgId | null; onCardBg: (b: GalleryCardBgId | null) => void
   accent: string; onAccent: (hex: string) => void
   favs: string[]; onFavs: (t: string[]) => void
   teamColors: [string, string] | null
@@ -45,9 +57,9 @@ export default function GalleryCustomizer({ theme, onTheme, frame, onFrame, acce
   name?: string; avatar?: string | null
 }) {
   const T = useT()
-  const [tab, setTab] = useState<'fond' | 'couleur' | 'equipes' | 'cadres'>('cadres')
+  const [tab, setTab] = useState<'fond' | 'couleur' | 'equipes' | 'cadres' | 'cartes'>('cadres')
   const hex = /^#[0-9a-fA-F]{6}$/.test(accent) ? accent : '#003DA6'
-  const tabs: [typeof tab, string][] = [['fond', T('tabFond')], ['couleur', T('tabCouleur')], ['equipes', T('tabEquipes')], ['cadres', T('tabCadres')]]
+  const tabs: [typeof tab, string][] = [['fond', T('tabFond')], ['couleur', T('tabCouleur')], ['equipes', T('tabEquipes')], ['cartes', T('tabCartes')], ['cadres', T('tabCadres')]]
   const frameName = (f: GalleryFrameId | null) => T(({ or: 'cadreDore', bois: 'cadreBois', noir: 'cadreNoir', neon: 'cadreNeon', chrome: 'cadreChrome', musee: 'cadreMusee', boitier: 'cadreBoitier' } as const)[f || 'or'])
   const themeStyle = theme ? (theme === 'equipe' && teamColors ? { background: teamBackground(teamColors) } : ballStyle(theme)) : { background: '#0a0f24' }
   return (
@@ -85,6 +97,19 @@ export default function GalleryCustomizer({ theme, onTheme, frame, onFrame, acce
             <>
               <p className="gcust-lab">{T('n3EquipesFavorites5')}</p>
               <TeamPicker value={favs} onChange={onFavs} max={5} />
+            </>
+          )}
+          {tab === 'cartes' && (
+            <>
+              <p className="gcust-lab">{T('cardbgHint')}</p>
+              <div className="gframe-pick">
+                {([null, ...GALLERY_CARDBGS] as (GalleryCardBgId | null)[]).map(b => (
+                  <button key={b || 'defaut'} type="button" className={'gframe-sw gcard-sw' + (cardBg === b ? ' on' : '')} data-b={b || 'defaut'} onClick={() => onCardBg(b)} aria-pressed={cardBg === b}>
+                    <span className="gcard-mini" style={{ ['--cardbg-accent' as string]: hex }}><i /></span>
+                    <b>{T(({ defaut: 'cardbgDefaut', minuit: 'cardbgMinuit', carbone: 'cardbgCarbone', velours: 'cardbgVelours', accent: 'cardbgAccent', bois: 'cardbgBois', cuir: 'cardbgCuir', holo: 'cardbgHolo', pain_epice: 'cardbgPain' } as const)[b || 'defaut'])}</b>
+                  </button>
+                ))}
+              </div>
             </>
           )}
           {tab === 'cadres' && (

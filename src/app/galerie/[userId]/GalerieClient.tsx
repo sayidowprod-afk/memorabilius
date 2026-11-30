@@ -85,7 +85,7 @@ const MesPCTab = dynamic(() => import('@/components/MesPCTab'), { ssr: false })
 // BadgeBox reste en import normal : il est dans la page, le charger plus tard fait sauter la mise en page
 import BadgeBox from '@/components/BadgeBox'
 import FirstMemberBadge from '@/components/FirstMemberBadge'
-import { isGalleryFrame, type GalleryFrameId } from '@/lib/galleryFrames'
+import { isGalleryFrame, isGalleryCardBg, type GalleryFrameId, type GalleryCardBgId } from '@/lib/galleryFrames'
 const GalleryCustomizer = dynamic(() => import('@/components/GalleryCustomizer'), { ssr: false })
 const FollowListModal = dynamic(() => import('@/components/FollowListModal'), { ssr: false })
 import {
@@ -892,6 +892,15 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
   const [restExtra, setRestExtra] = useState(0) // nombre de cartes pas encore chargées (pour le total affiché)
   const prefetchRef = useRef<GalleryPrefetch | null>(null) // cartes demandées dès le démarrage (voir startGalleryPrefetch)
   const [shareSub, setShareSub] = useState(false) // sous-menu « Partager » (lien / Multi-QR)
+  // Thème de Noël actif (décembre, ou ?season=noel, sauf si la personne l'a désactivé) : les cartes passent en pain d'épice, sans toucher au fond choisi (il revient seul hors saison)
+  const [noelSeason, setNoelSeason] = useState(false)
+  useEffect(() => {
+    const read = () => setNoelSeason(document.documentElement.getAttribute('data-season') === 'noel')
+    read()
+    const mo = new MutationObserver(read)
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-season'] })
+    return () => mo.disconnect()
+  }, [])
   const [wrappedSeason, setWrappedSeason] = useState(false) // « Mon année en cartes » : disponible seulement en décembre, comme un bilan annuel
   useEffect(() => { setWrappedSeason(new Date().getMonth() === 11 || searchParams.get('bilan') === '1') }, [searchParams]) // ?bilan=1 permet de l'essayer hors décembre (propriétaire seulement)
   const [recapOpen, setRecapOpen] = useState(() => searchParams.get('bilan') === '1') // « Mon année en cartes » (vidéo et image du bilan, propriétaire seulement)
@@ -1115,6 +1124,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
   // thème de galerie (fond CSS) : choisi par le propriétaire (profiles.galerie_theme) ; ?theme=… permet de l'essayer sans l'enregistrer
   const [themePreview, setThemePreview] = useState<GalleryThemeId | null | undefined>(undefined)
   const [framePreview, setFramePreview] = useState<GalleryFrameId | null | undefined>(undefined)
+  const [cardBgPreview, setCardBgPreview] = useState<GalleryCardBgId | null | undefined>(undefined)
   const [themePicker, setThemePicker] = useState(false)
   const [tileMenu, setTileMenu] = useState<Card | null>(null) // menu rapide à l'appui long sur une vignette
   // aperçus en direct du panneau 🎨 (non enregistrés) : couleur de la galerie et équipes favorites
@@ -2927,25 +2937,32 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
   const shownTheme: GalleryThemeId | null = themePreview !== undefined ? themePreview : savedTheme
   const savedFrame: GalleryFrameId | null = isGalleryFrame(profile?.galerie_cadre) ? profile.galerie_cadre : null
   const shownFrame: GalleryFrameId | null = framePreview !== undefined ? framePreview : savedFrame
-  const closeCustomizer = () => { setThemePicker(false); setThemePreview(undefined); setFramePreview(undefined); setAccentPreview(undefined); setFavPreview(undefined) }
+  const savedCardBg: GalleryCardBgId | null = isGalleryCardBg(profile?.galerie_fond_cartes) ? profile.galerie_fond_cartes : null
+  const shownCardBg: GalleryCardBgId | null = cardBgPreview !== undefined ? cardBgPreview : savedCardBg
+  const closeCustomizer = () => { setThemePicker(false); setThemePreview(undefined); setFramePreview(undefined); setCardBgPreview(undefined); setAccentPreview(undefined); setFavPreview(undefined) }
   const saveCustom = async () => {
     setThemeSaving(true)
     const patch = { couleur_bordure: accent, favorite_teams: favShown }
-    let themeSaved = true
-    let frameSaved = true
-    let { error } = await supabase.from('profiles').update({ ...patch, galerie_theme: shownTheme, galerie_cadre: shownFrame }).eq('id', userId)
-    if (error) {
-      // une colonne n'existe peut-être pas encore (migration) : on réessaie sans le cadre, puis sans le thème
-      frameSaved = false
-      let r = await supabase.from('profiles').update({ ...patch, galerie_theme: shownTheme }).eq('id', userId)
-      if (r.error) { themeSaved = false; r = await supabase.from('profiles').update(patch).eq('id', userId) }
+    // Chaque réglage vit dans sa propre colonne : si une migration manque, on retire les colonnes inconnues une à une et on enregistre le reste.
+    const extra: Record<string, unknown> = { galerie_theme: shownTheme, galerie_cadre: shownFrame, galerie_fond_cartes: shownCardBg }
+    const keys = ['galerie_fond_cartes', 'galerie_cadre', 'galerie_theme']
+    let sent: Record<string, unknown> = { ...extra }
+    let error: { message?: string } | null = null
+    for (let i = 0; i <= keys.length; i++) {
+      const r = await supabase.from('profiles').update({ ...patch, ...sent }).eq('id', userId)
       error = r.error
+      if (!error) break
+      const drop = keys[i]
+      if (!drop) break
+      const { [drop]: _removed, ...rest } = sent
+      sent = rest
     }
+    const themeSaved = 'galerie_theme' in sent, frameSaved = 'galerie_cadre' in sent, cardBgSaved = 'galerie_fond_cartes' in sent
     setThemeSaving(false)
     if (error) { toast.error(T('enregistrementImpossibleReessaie')); return }
-    setProfile((p: any) => ({ ...p, ...patch, ...(themeSaved ? { galerie_theme: shownTheme } : {}), ...(frameSaved ? { galerie_cadre: shownFrame } : {}) }))
+    setProfile((p: any) => ({ ...p, ...patch, ...sent }))
     closeCustomizer()
-    if (themeSaved && frameSaved) toast.success(T('galerieEnregistree')); else toast.error(T('couleurEtEquipesEnregistrees'))
+    if (themeSaved && frameSaved && cardBgSaved) toast.success(T('galerieEnregistree')); else toast.error(T('couleurEtEquipesEnregistrees'))
   }
 
   const actionsBlock = (
@@ -3305,8 +3322,11 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
           </div>
         </ModalShell>
       )}
-      {shownTheme && <div className={'gtheme-bg gtheme-layer' + (dark ? '' : ' light')} data-gtheme={shownTheme} data-tone={isLightTheme(shownTheme) ? 'light' : 'dark'} aria-hidden="true" style={shownTheme === 'equipe' && teamColors ? { background: teamBackground(teamColors) } : ballStyle(shownTheme)} />}
-      {themePicker && isOwner && <GalleryCustomizer theme={shownTheme} onTheme={t => setThemePreview(t)} frame={shownFrame} onFrame={f => { setFrameTest(''); setFramePreview(f) }} accent={accent} onAccent={setAccentPreview} favs={favShown} onFavs={setFavPreview} teamColors={teamColors} onSave={saveCustom} saving={themeSaving} onClose={closeCustomizer} name={profile?.display_name || ''} avatar={profile?.avatar_url} />}
+      {/* Noël : fond spécial (ciel étoilé, collines enneigées, sapins) par-dessus le fond choisi, qui n'est pas touché et revient hors saison */}
+      {noelSeason && themePreview === undefined
+        ? <div className="gtheme-bg gtheme-layer" data-gtheme="noel" data-tone="dark" aria-hidden="true" />
+        : shownTheme && <div className={'gtheme-bg gtheme-layer' + (dark ? '' : ' light')} data-gtheme={shownTheme} data-tone={isLightTheme(shownTheme) ? 'light' : 'dark'} aria-hidden="true" style={shownTheme === 'equipe' && teamColors ? { background: teamBackground(teamColors) } : ballStyle(shownTheme)} />}
+      {themePicker && isOwner && <GalleryCustomizer theme={shownTheme} onTheme={t => setThemePreview(t)} frame={shownFrame} onFrame={f => { setFrameTest(''); setFramePreview(f) }} cardBg={shownCardBg} onCardBg={setCardBgPreview} accent={accent} onAccent={setAccentPreview} favs={favShown} onFavs={setFavPreview} teamColors={teamColors} onSave={saveCustom} saving={themeSaving} onClose={closeCustomizer} name={profile?.display_name || ''} avatar={profile?.avatar_url} />}
       <div style={{ maxWidth: 'var(--page-max, 1400px)', margin: '0 auto', fontFamily: 'Inter, sans-serif', padding: '0 10px', paddingBottom: (editMode && isOwner && selectedCards.size > 0) || qrMode ? 80 : 0 }}>
 
         {usingOfflineCache && (
@@ -4376,7 +4396,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
           onDragEnd={onDragEnd}
         >
           <SortableContext items={displayed.map(getCardId)} strategy={rectSortingStrategy}>
-          <div ref={el => { gridRef.current = el; cardGridReveal.ref.current = el }} className={`card-grid ${cardGridReveal.className}${compactView ? ' card-grid-compact' : ''}${gridCols ? ' card-grid-cols' : ''}`} data-cols={gridCols ?? undefined} style={gridCols ? ({ '--cols': gridCols } as React.CSSProperties) : undefined} onTouchStart={gridTouchStart} onTouchMove={gridTouchMove}>
+          <div ref={el => { gridRef.current = el; cardGridReveal.ref.current = el }} className={`card-grid ${cardGridReveal.className}${compactView ? ' card-grid-compact' : ''}${gridCols ? ' card-grid-cols' : ''}`} data-cols={gridCols ?? undefined} data-cardbg={(noelSeason && cardBgPreview === undefined ? 'pain_epice' : shownCardBg) || undefined} style={{ ...(gridCols ? { '--cols': gridCols } : {}), '--cardbg-accent': accent } as React.CSSProperties} onTouchStart={gridTouchStart} onTouchMove={gridTouchMove}>
           {displayed.map((d, idx) => (
             <SortableCard
               key={getCardId(d)}

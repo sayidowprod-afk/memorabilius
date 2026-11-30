@@ -29,7 +29,11 @@ export interface Shipment {
   city: string | null
   country: string
   phone: string | null
+  email: string | null
   relay_label: string | null
+  relay_lat: number | null
+  relay_lng: number | null
+  boxtal_order_id?: string | null
   status: ShipmentStatus
   tracking_number: string | null
   shipped_at: string | null
@@ -47,7 +51,7 @@ export const shipmentIdOf = (c: string) => c.slice(SHIPMENT_PREFIX.length, -2)
 // lui-même chez le transporteur (c'est lui qui la paie).
 export const CARRIERS: Record<Carrier, {
   label: string; short: string; modes: DeliveryMode[]; hint: string
-  createUrl: string; createLabel: string; trackUrl: (n: string, postal: string | null) => string; steps: string[]
+  createUrl: string; findUrl?: string; createLabel: string; trackUrl: (n: string, postal: string | null) => string; steps: string[]
 }> = {
   laposte_lettre_suivie: {
     get label() { return L(['La Poste — Lettre suivie', 'La Poste — Tracked letter', 'La Poste — Nachverfolgbarer Brief', 'La Poste — Carta con seguimiento', 'La Poste — Lettera tracciata']) }, get short() { return L(['Lettre suivie', 'Tracked letter', 'Nachverfolgbarer Brief', 'Carta con seguimiento', 'Lettera tracciata']) }, modes: ['home'],
@@ -79,7 +83,7 @@ export const CARRIERS: Record<Carrier, {
   mondial_relay: {
     label: 'Mondial Relay', short: 'Mondial Relay', modes: ['relay'],
     get hint() { return L(['Livraison dans un point relais choisi par l’acheteur.', 'Delivery to a pickup point chosen by the buyer.', 'Lieferung an eine vom Käufer gewählte Abholstelle.', 'Entrega en un punto de recogida elegido por el comprador.', 'Consegna in un punto di ritiro scelto dall’acquirente.']) },
-    createUrl: 'https://www.mondialrelay.fr/', get createLabel() { return L(['Ouvrir le site de Mondial Relay', 'Open the Mondial Relay website', 'Mondial-Relay-Website öffnen', 'Abrir el sitio de Mondial Relay', 'Apri il sito di Mondial Relay']) },
+    createUrl: 'https://www.mondialrelay.fr/envoi-de-colis/', findUrl: 'https://www.mondialrelay.fr/trouver-le-point-relais-le-plus-proche-de-chez-moi/', get createLabel() { return L(['Ouvrir le site de Mondial Relay', 'Open the Mondial Relay website', 'Mondial-Relay-Website öffnen', 'Abrir el sitio de Mondial Relay', 'Apri il sito di Mondial Relay']) },
     trackUrl: (n, postal) => `https://www.mondialrelay.fr/suivi-de-colis/?numeroExpedition=${encodeURIComponent(n)}${postal ? `&codePostal=${encodeURIComponent(postal)}` : ''}`,
     get steps() {
       return [
@@ -110,7 +114,10 @@ export interface ShipmentInput {
   postalCode: string
   city: string
   phone: string
+  email: string
   relayLabel: string
+  relayLat: number | null
+  relayLng: number | null
 }
 
 const trim = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
@@ -137,15 +144,23 @@ export function validateShipmentInput(raw: unknown): { ok: true; value: Shipment
   const city = trim(b.city).slice(0, 60)
   const phone = trim(b.phone).slice(0, 20)
   const relayLabel = trim(b.relayLabel).slice(0, 200)
+  const email = trim(b.email).slice(0, 120)
+  const num = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? Math.round(v * 1e6) / 1e6 : null)
+  const relayLat = deliveryMode === 'relay' ? num(b.relayLat, -90, 90) : null
+  const relayLng = deliveryMode === 'relay' ? num(b.relayLng, -180, 180) : null
 
   if (recipientName.length < 2) return { ok: false, error: L(['Indique le nom du destinataire.', 'Enter the recipient’s name.', 'Gib den Namen des Empfängers an.', 'Indica el nombre del destinatario.', 'Indica il nome del destinatario.']) }
   if (!/^\d{5}$/.test(postalCode)) return { ok: false, error: L(['Code postal à 5 chiffres (France uniquement pour le moment).', '5-digit postal code (France only for now).', '5-stellige Postleitzahl (vorerst nur Frankreich).', 'Código postal de 5 cifras (solo Francia por ahora).', 'CAP a 5 cifre (solo Francia per ora).']) }
   if (city.length < 2) return { ok: false, error: L(['Indique la ville.', 'Enter the city.', 'Gib die Stadt an.', 'Indica la ciudad.', 'Indica la città.']) }
   if (deliveryMode === 'home' && addressLine1.length < 3) return { ok: false, error: L(['Indique l’adresse de livraison.', 'Enter the delivery address.', 'Gib die Lieferadresse an.', 'Indica la dirección de entrega.', 'Indica l’indirizzo di consegna.']) }
   if (deliveryMode === 'relay' && relayLabel.length < 3) return { ok: false, error: L(['Indique le point relais / point de retrait choisi (nom et adresse).', 'Enter the chosen pickup point (name and address).', 'Gib die gewählte Abholstelle an (Name und Adresse).', 'Indica el punto de recogida elegido (nombre y dirección).', 'Indica il punto di ritiro scelto (nome e indirizzo).']) }
-  if (phone && !/^[0-9+ .()-]{6,20}$/.test(phone)) return { ok: false, error: L(['Numéro de téléphone non valide.', 'Invalid phone number.', 'Ungültige Telefonnummer.', 'Número de teléfono no válido.', 'Numero di telefono non valido.']) }
+  if (!phone) return { ok: false, error: L(['Indique ton numéro de téléphone.', 'Enter your phone number.', 'Gib deine Telefonnummer an.', 'Indica tu número de teléfono.', 'Indica il tuo numero di telefono.']) }
+  if (!/^[0-9+ .()-]{6,20}$/.test(phone)) return { ok: false, error: L(['Numéro de téléphone non valide.', 'Invalid phone number.', 'Ungültige Telefonnummer.', 'Número de teléfono no válido.', 'Numero di telefono non valido.']) }
 
-  return { ok: true, value: { sellerId, cardIds, note, carrier, deliveryMode, recipientName, addressLine1, addressLine2, postalCode, city, phone, relayLabel } }
+  if (!email) return { ok: false, error: L(['Indique ton adresse e-mail.', 'Enter your email address.', 'Gib deine E-Mail-Adresse an.', 'Indica tu correo electrónico.', 'Indica il tuo indirizzo e-mail.']) }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: L(['Adresse e-mail non valide.', 'Invalid email address.', 'Ungültige E-Mail-Adresse.', 'Dirección de correo no válida.', 'Indirizzo e-mail non valido.']) }
+
+  return { ok: true, value: { sellerId, cardIds, note, carrier, deliveryMode, recipientName, addressLine1, addressLine2, postalCode, city, phone, email, relayLabel, relayLat, relayLng } }
 }
 
 export const validTracking = (t: unknown): t is string => typeof t === 'string' && /^[A-Za-z0-9 -]{4,40}$/.test(t.trim())

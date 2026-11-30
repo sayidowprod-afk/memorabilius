@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
       buyer_id: user.id, seller_id: v.sellerId, cards, note: v.note || null, declared_value: declared,
       carrier: v.carrier, delivery_mode: v.deliveryMode,
       recipient_name: v.recipientName, address_line1: v.addressLine1 || null, address_line2: v.addressLine2 || null,
-      postal_code: v.postalCode, city: v.city, country: 'FR', phone: v.phone || null, relay_label: v.relayLabel || null,
+      postal_code: v.postalCode, city: v.city, country: 'FR', phone: v.phone || null, email: v.email || null, relay_label: v.relayLabel || null, relay_lat: v.relayLat, relay_lng: v.relayLng,
     }).select('id').single()
     if (error || !created) return NextResponse.json({ error: error?.message || 'Création impossible.' }, { status: 500 })
 
