@@ -3537,3 +3537,8 @@ html[data-season="noel"] .card-grid:not([data-cardbg]) .card-item:not(#z) .gc-bo
   .card-grid[data-cardbg="pain_epice"] .card-item:not(#z)::before,
   html[data-season="noel"] .card-grid:not([data-cardbg]) .card-item:not(#z)::before { padding: 4px; }
 }
+
+/* Carte du jour horizontale : tournée de 90° pour remplir le cadre vertical sans être rognée (grande carte, plein écran, frise) */
+.cdj-img[data-land], .cdj-ov-card[data-land], .cdj-wd a[data-land] { container-type: inline-size; }
+.cdj-img[data-land]::before { content: ""; display: block; width: 100%; aspect-ratio: 2.5 / 3.5; }
+.cdj-img[data-land] > img:not(#z), .cdj-ov-card[data-land] > img:not(#z), .cdj-wd a[data-land] > img:not(#z) { position: absolute; top: 70cqw; left: 50cqw; width: 140cqw; height: 100cqw; max-width: none; aspect-ratio: auto; object-fit: cover; transform: translate(-50%, -50%) rotate(90deg); }

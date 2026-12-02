@@ -4,6 +4,8 @@ import type { TeamStint } from '@/lib/espnHeadshot'
 // "2003-04" / "2009-10" -> "2003–2010" ; une seule saison -> "2023-24".
 function yearsLabel(from: string, to: string): string {
   if (from === to) return from
+  // NFL : saisons écrites « 2017 » (année seule), contre « 2003-04 » en NBA
+  if (!from.includes('-')) return `${from}–${to}`
   const start = from.slice(0, 4)
   const endYear = parseInt(to.slice(0, 4), 10) + 1
   return Number.isFinite(endYear) ? `${start}–${endYear}` : `${from} → ${to}`

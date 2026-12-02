@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
 import { buildCardMarket } from '@/lib/playerCardMarket'
+import { sheetSport } from '@/lib/qbNfl'
 import { createServerServiceClient } from '@/lib/supabaseServer'
 
 export const maxDuration = 45
@@ -29,14 +30,14 @@ export async function POST(req: NextRequest) {
     if (!wanted) return NextResponse.json({ error: 'migration' }, { status: 409 })
     const teams = team ? wanted.filter(t => t === team) : wanted
     if (!teams.length) return NextResponse.json({ processed: 0, done: 0, remaining: 0, skipped: true })
-    const q = admin.from('player_sheets').select('id, player_name').is('card_market', null).neq('player_name', '').in('team_abbr', teams).order('created_at')
+    const q = admin.from('player_sheets').select('id, player_name, team_abbr').is('card_market', null).neq('player_name', '').in('team_abbr', teams).order('created_at')
     const { data: todo, error: e2 } = await q.limit(400)
     if (e2) return NextResponse.json({ error: 'migration' }, { status: 409 })
     const batch = (todo || []).slice(0, BATCH)
     let done = 0
     for (let i = 0; i < batch.length; i += CONCURRENCY) {
       const res = await Promise.all(batch.slice(i, i + CONCURRENCY).map(async s => {
-        const market = await buildCardMarket(admin, s.player_name)
+        const market = await buildCardMarket(admin, s.player_name, sheetSport(s.team_abbr))
         const { error } = await admin.from('player_sheets').update({ card_market: market, card_market_at: market.at }).eq('id', s.id)
         return !error
       }).map(p => p.catch(() => false)))
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
   if (!refresh && wanted && !wanted.includes(sheet.team_abbr)) return NextResponse.json({ market: null, notWanted: true })
   if (!sheet.player_name?.trim()) return NextResponse.json({ error: 'no name' }, { status: 400 })
 
-  const market = await buildCardMarket(admin, sheet.player_name)
+  const market = await buildCardMarket(admin, sheet.player_name, sheetSport(sheet.team_abbr))
   if (canCache) await admin.from('player_sheets').update({ card_market: market, card_market_at: market.at }).eq('id', sheet.id)
   return NextResponse.json({ market, cached: false, notCached: !canCache })
 }

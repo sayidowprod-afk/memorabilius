@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { SPORTS_TEAMS } from '@/lib/sportsTeams'
+import QbSheetsTab from '@/components/QbSheetsTab'
+import { QB_GROUPS } from '@/lib/qbNfl'
 import { useTheme } from '@/lib/ThemeContext'
 import TeamBadge from '@/components/TeamBadge'
 
@@ -21,6 +23,10 @@ export default function PlayerSheetsHubPage() {
   // deja traitees sont marquees sans rien avoir a saisir).
   const [stats, setStats] = useState<Record<string, { count: number; last: string }>>({})
   const [filter, setFilter] = useState<Filter>('all')
+  // Onglet affiché : équipes NBA ou QB NFL (gardé dans l'adresse pour le retour depuis une fiche)
+  const [tab, setTab] = useState<'nba' | 'qb'>('nba')
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('onglet') === 'qb') setTab('qb') }, [])
+  const openTab = (t: 'nba' | 'qb') => { setTab(t); window.history.replaceState(null, '', t === 'qb' ? '?onglet=qb' : window.location.pathname) }
   // Avancement des stats cartes par équipe (fiches calculées / fiches). null = migration 20261107 pas encore lancée.
   const [market, setMarket] = useState<Record<string, { total: number; done: number }> | null>(null)
   // Équipes cochées (seules elles sont calculées). null = migration 20261108 pas encore lancée.
@@ -98,7 +104,7 @@ export default function PlayerSheetsHubPage() {
   const doneCount = useMemo(() => NBA_TEAMS.filter(t => stats[t.abbr]).length, [stats])
   // équipe dont au moins une fiche n'a pas encore ses stats cartes
   const marketTodo = (abbr: string) => !!wanted?.has(abbr) && !!market?.[abbr] && market[abbr].done < market[abbr].total
-  const wantedLeft = NBA_TEAMS.reduce((n, t) => n + (wanted?.has(t.abbr) && market?.[t.abbr] ? market[t.abbr].total - market[t.abbr].done : 0), 0)
+  const wantedLeft = [...NBA_TEAMS, ...QB_GROUPS].reduce((n, t) => n + (wanted?.has(t.abbr) && market?.[t.abbr] ? market[t.abbr].total - market[t.abbr].done : 0), 0)
   const marketTodoCount = useMemo(() => NBA_TEAMS.filter(t => marketTodo(t.abbr)).length, [market]) // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useMemo(() => NBA_TEAMS.filter(t =>
     filter === 'all' ? true : filter === 'done' ? !!stats[t.abbr] : filter === 'market' ? marketTodo(t.abbr) : !stats[t.abbr]
@@ -120,11 +126,20 @@ export default function PlayerSheetsHubPage() {
     <div style={{ maxWidth: 900, margin: '0 auto', padding: '0 4px' }}>
       <div style={{ marginBottom: 16 }}>
         <Link href="/admin" style={{ fontSize: 13, color: '#888', textDecoration: 'none' }}>← Administration</Link>
-        <h1 style={{ fontWeight: 900, fontSize: 24, margin: '6px 0 4px' }}>🏀 Fiches joueurs</h1>
-        <p style={{ fontSize: 13.5, color: '#888', margin: 0 }}>
+        <h1 style={{ fontWeight: 900, fontSize: 24, margin: '6px 0 10px' }}>{tab === 'qb' ? '🏈' : '🏀'} Fiches joueurs</h1>
+        <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+          {(['nba', 'qb'] as const).map(t => (
+            <button key={t} onClick={() => openTab(t)} aria-pressed={tab === t} style={{
+              padding: '8px 18px', borderRadius: 10, fontSize: 13.5, fontWeight: 900, cursor: 'pointer',
+              border: `2px solid ${tab === t ? '#003DA6' : dark ? '#333' : '#ddd'}`,
+              background: tab === t ? '#003DA6' : 'transparent', color: tab === t ? '#fff' : dark ? '#ccc' : '#555',
+            }}>{t === 'nba' ? '🏀 NBA' : '🏈 QB NFL'}</button>
+          ))}
+        </div>
+        {tab === 'nba' && <p style={{ fontSize: 13.5, color: '#888', margin: 0 }}>
           Choisis une équipe NBA pour voir ou créer ses fiches joueurs (émission).{' '}
           <strong style={{ color: '#1b8a3a' }}>{doneCount}/{NBA_TEAMS.length} équipes faites</strong>
-        </p>
+        </p>}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
         <button onClick={computeAllMarkets} disabled={!!marketRun?.running || !wanted || wantedLeft === 0} style={{
@@ -140,6 +155,7 @@ export default function PlayerSheetsHubPage() {
           </span>
         )}
       </div>
+      {tab === 'qb' ? <QbSheetsTab wanted={wanted} toggleWanted={toggleWanted} onChanged={loadMarket} /> : <>
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
         {chip('all', `Toutes (${NBA_TEAMS.length})`)}
         {chip('todo', `À faire (${NBA_TEAMS.length - doneCount})`)}
@@ -194,6 +210,7 @@ export default function PlayerSheetsHubPage() {
           )
         })}
       </div>
+      </>}
     </div>
   )
 }

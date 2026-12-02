@@ -16,6 +16,7 @@ const useT = makeUseT({
   joueurAbsentDuCatalogue: ['Joueur absent du catalogue TCDB.', 'Player missing from the TCDB catalogue.', 'Spieler fehlt im TCDB-Katalog.', 'Jugador ausente del catálogo TCDB.', 'Giocatore assente dal catalogo TCDB.'],
   ebayAnnoncesEnCours: ['eBay · annonces en cours{v0} · prix médians demandés (€)', 'eBay · current listings{v0} · median asking prices (€)', 'eBay · aktuelle Anzeigen{v0} · mittlere Angebotspreise (€)', 'eBay · anuncios actuales{v0} · precios medianos pedidos (€)', 'eBay · annunci attuali{v0} · prezzi mediani richiesti (€)'],
   echantillonToutesCartes: ['Échantillon toutes cartes', 'Sample of all cards', 'Stichprobe aller Karten', 'Muestra de todas las cartas', 'Campione di tutte le carte'],
+  prixDemandesNfl: ['Prix demandés par les vendeurs (pas des ventes conclues), catégorie Football Cards, convertis en euros (eBay US).', 'Prices asked by sellers (not completed sales), Football Cards category, converted to euros (eBay US).', 'Von Verkäufern verlangte Preise (keine abgeschlossenen Verkäufe), Kategorie Football Cards, in Euro umgerechnet (eBay US).', 'Precios pedidos por los vendedores (no ventas concluidas), categoría Football Cards, convertidos a euros (eBay US).', 'Prezzi richiesti dai venditori (non vendite concluse), categoria Football Cards, convertiti in euro (eBay US).'],
   prixDemandesParLes: ['Prix demandés par les vendeurs (pas des ventes conclues), catégorie Basketball Cards, convertis en euros (eBay US).', 'Prices asked by sellers (not completed sales), Basketball Cards category, converted to euros (eBay US).', 'Von Verkäufern verlangte Preise (keine abgeschlossenen Verkäufe), Kategorie Basketball Cards, in Euro umgerechnet (eBay US).', 'Precios pedidos por los vendedores (no ventas concluidas), categoría Basketball Cards, convertidos a euros (eBay US).', 'Prezzi richiesti dai venditori (non vendite concluse), categoria Basketball Cards, convertiti in euro (eBay US).'],
   marcheEbayIndisponible: ['Marché eBay indisponible.', 'eBay market unavailable.', 'eBay-Markt nicht verfügbar.', 'Mercado de eBay no disponible.', 'Mercato eBay non disponibile.'],
 })
@@ -25,8 +26,8 @@ type TFn = ReturnType<typeof useT>
 // Mis en cache sur la fiche ; « Actualiser » relance le calcul. Les prix sont des prix DEMANDÉS (annonces), en dollars.
 const nf = (n: number) => n.toLocaleString(currentLocale())
 
-export default function CardMarketPanel({ sheetId, getToken, dark, color, labelStyle }: {
-  sheetId: string; getToken: () => Promise<string | null>; dark: boolean; color: string; labelStyle: React.CSSProperties
+export default function CardMarketPanel({ sheetId, getToken, dark, color, labelStyle, nfl }: {
+  nfl?: boolean; sheetId: string; getToken: () => Promise<string | null>; dark: boolean; color: string; labelStyle: React.CSSProperties
 }) {
   const T = useT()
   const [data, setData] = useState<CardMarket | null>(null)
@@ -116,7 +117,7 @@ export default function CardMarketPanel({ sheetId, getToken, dark, color, labelS
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
                 {seg(T('echantillonToutesCartes'), m.all)}{seg('RC', m.rc)}{seg('Autos', m.auto)}{seg('Patchs', m.patch)}{seg('PSA 10', m.psa10)}
               </div>
-              <div style={{ ...small, fontStyle: 'italic' }}>{T('prixDemandesParLes')}</div>
+              <div style={{ ...small, fontStyle: 'italic' }}>{T(nfl ? 'prixDemandesNfl' : 'prixDemandesParLes')}</div>
             </>
           ) : <div style={small}>{T('marcheEbayIndisponible')}</div>}
         </div>

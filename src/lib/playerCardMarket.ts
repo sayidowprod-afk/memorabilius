@@ -41,23 +41,46 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 // ── Catalogue TCDB ───────────────────────────────────────────────────────────
 type Entry = { set_id: number; is_rc: boolean | null; is_auto: boolean | null; variation: string | null }
 
-export async function catalogStats(admin: SupabaseClient, playerName: string): Promise<CardMarket['catalog']> {
+// NFL : un même joueur est écrit avec ou sans suffixe (« Patrick Mahomes » / « Patrick Mahomes II ») ou sans les points (« CJ Stroud »).
+// En NBA on garde le nom exact : « Gary Payton » et « Gary Payton II » sont deux joueurs.
+function nameSpellings(name: string): string[] {
+  const base = name.replace(/\s+(jr|sr|ii|iii|iv)\.?$/i, '')
+  const all = [base, ...['II', 'III', 'Jr.', 'Jr', 'Sr.'].map(s => `${base} ${s}`)]
+  return [...new Set([name, ...all, ...all.map(n => n.replace(/\./g, ''))].map(n => n.toLowerCase()))]
+}
+
+export async function catalogStats(admin: SupabaseClient, playerName: string, sport: Sport = 'nba'): Promise<CardMarket['catalog']> {
   const safe = playerName.trim().replace(/[%_,()*\\]/g, ' ').replace(/\s+/g, ' ')
   if (safe.length < 3) return null
   const rows: Entry[] = []
   const PAGE = 1000
-  for (let from = 0; from < 30000; from += PAGE) {
-    const { data, error } = await admin.from('card_set_entries').select('set_id, is_rc, is_auto, variation')
-      .ilike('player_name', safe).order('id').range(from, from + PAGE - 1)
-    if (error || !data) break
-    rows.push(...(data as Entry[]))
-    if (data.length < PAGE) break
+  for (const spelling of sport === 'nfl' ? nameSpellings(safe) : [safe]) {
+    for (let from = 0; from < 30000; from += PAGE) {
+      const { data, error } = await admin.from('card_set_entries').select('set_id, is_rc, is_auto, variation')
+        .ilike('player_name', spelling).order('id').range(from, from + PAGE - 1)
+      if (error || !data) break
+      rows.push(...(data as Entry[]))
+      if (data.length < PAGE) break
+    }
   }
   if (!rows.length) return null
 
+  // NFL : on ne garde que les sets de football américain (homonymes d'autres sports)
+  let kept = rows
+  if (sport === 'nfl') {
+    const all = [...new Set(rows.map(r => r.set_id))]
+    const nflSets = new Set<number>()
+    for (let i = 0; i < all.length; i += 200) {
+      const { data } = await admin.from('card_sets').select('id').eq('sport', 'nfl').in('id', all.slice(i, i + 200))
+      for (const s of data ?? []) nflSets.add(s.id)
+    }
+    kept = rows.filter(r => nflSets.has(r.set_id))
+    if (!kept.length) return null
+  }
+
   let rc = 0, auto = 0, patch = 0
   const perSet = new Map<number, number>()
-  for (const r of rows) {
+  for (const r of kept) {
     if (r.is_rc) rc++
     if (r.is_auto) auto++
     const v = (r.variation || '').toLowerCase()
@@ -76,7 +99,7 @@ export async function catalogStats(admin: SupabaseClient, playerName: string): P
   for (const s of sets) if (s.brand) brandCount.set(s.brand, (brandCount.get(s.brand) ?? 0) + (perSet.get(s.id) ?? 0))
 
   return {
-    total: rows.length, sets: perSet.size, rc, auto, patch,
+    total: kept.length, sets: perSet.size, rc, auto, patch,
     firstYear: years.length ? Math.min(...years) : null, lastYear: years.length ? Math.max(...years) : null,
     topSets: sets.map(s => ({ name: s.name, year: s.year, count: perSet.get(s.id) ?? 0 })).sort((a, b) => b.count - a.count).slice(0, 5),
     topBrands: [...brandCount.entries()].map(([brand, count]) => ({ brand, count })).sort((a, b) => b.count - a.count).slice(0, 4),
@@ -101,7 +124,8 @@ async function ebayToken(): Promise<string | null> {
   return d.access_token
 }
 
-const BASKETBALL_CARDS = '214' // catégorie eBay « Basketball Cards »
+const EBAY_CATEGORY = { nba: '214', nfl: '215' } // catégories eBay « Basketball Cards » / « Football Cards »
+type Sport = keyof typeof EBAY_CATEGORY
 const LOT_WORDS = /\b(lot|lots|bundle|collection|break|case|box|pack|packs|reprint|custom|proxy)\b/i
 
 function stats(prices: number[]): Seg | null {
@@ -117,8 +141,8 @@ function stats(prices: number[]): Seg | null {
   return { n: kept.length, median: Math.round(med * 100) / 100, min: kept[0], max: kept[kept.length - 1] }
 }
 
-async function search(token: string, q: string, titleOk: (t: string) => boolean, lastName: string): Promise<{ seg: Seg | null; total: number | null }> {
-  const url = `https://api.ebay.com/buy/browse/v1/item_summary/search?q=${encodeURIComponent(q)}&category_ids=${BASKETBALL_CARDS}&filter=buyingOptions:{FIXED_PRICE|BEST_OFFER}&limit=100`
+async function search(token: string, category: string, q: string, titleOk: (t: string) => boolean, lastName: string): Promise<{ seg: Seg | null; total: number | null }> {
+  const url = `https://api.ebay.com/buy/browse/v1/item_summary/search?q=${encodeURIComponent(q)}&category_ids=${category}&filter=buyingOptions:{FIXED_PRICE|BEST_OFFER}&limit=100`
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${token}`, 'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US', 'Content-Type': 'application/json' },
     cache: 'no-store', signal: AbortSignal.timeout(15000),
@@ -137,27 +161,28 @@ async function search(token: string, q: string, titleOk: (t: string) => boolean,
   return { seg: stats(prices), total: typeof body.total === 'number' ? body.total : null }
 }
 
-export async function marketStats(playerName: string): Promise<CardMarket['market']> {
+export async function marketStats(playerName: string, sport: Sport = 'nba'): Promise<CardMarket['market']> {
+  const cat = EBAY_CATEGORY[sport]
   const token = await ebayToken()
   if (!token) return null
   const name = playerName.trim()
-  const last = norm(name).split(' ').filter(Boolean).pop() || ''
+  const last = norm(name).split(' ').filter(w => w && !/^(jr|sr|ii|iii|iv)$/.test(w)).pop() || ''
   if (last.length < 2) return null
   const any = () => true
   const [all, rc, auto, patch, psa10] = await Promise.all([
-    search(token, name, any, last),
-    search(token, `${name} rookie rc`, t => /\brc\b|rookie/i.test(t), last),
-    search(token, `${name} auto autograph`, t => /auto|signed|signature/i.test(t), last),
-    search(token, `${name} patch jersey`, t => /patch|jersey|relic|logoman/i.test(t), last),
-    search(token, `${name} PSA 10`, t => /psa\s*10/i.test(t), last),
+    search(token, cat, name, any, last),
+    search(token, cat, `${name} rookie rc`, t => /\brc\b|rookie/i.test(t), last),
+    search(token, cat, `${name} auto autograph`, t => /auto|signed|signature/i.test(t), last),
+    search(token, cat, `${name} patch jersey`, t => /patch|jersey|relic|logoman/i.test(t), last),
+    search(token, cat, `${name} PSA 10`, t => /psa\s*10/i.test(t), last),
   ])
   return { currency: 'USD', usdToEur: await usdToEurRate(), listings: all.total, all: all.seg, rc: rc.seg, auto: auto.seg, patch: patch.seg, psa10: psa10.seg }
 }
 
-export async function buildCardMarket(admin: SupabaseClient, playerName: string): Promise<CardMarket> {
+export async function buildCardMarket(admin: SupabaseClient, playerName: string, sport: Sport = 'nba'): Promise<CardMarket> {
   const [catalog, market] = await Promise.all([
-    catalogStats(admin, playerName).catch(() => null),
-    marketStats(playerName).catch(() => null),
+    catalogStats(admin, playerName, sport).catch(() => null),
+    marketStats(playerName, sport).catch(() => null),
   ])
   return { at: new Date().toISOString(), catalog, market }
 }

@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { SPORTS_TEAMS } from '@/lib/sportsTeams'
+import { isQbGroup, qbNflTeam, sheetTeam } from '@/lib/qbNfl'
 import TeamBadge from '@/components/TeamBadge'
 
 interface Sheet {
   id: string; player_name: string; card_image_recto: string | null
   stat_points: string | null; stat_rebonds: string | null; stat_passes: string | null
-  stat_matches: string | null; stat_minutes: string | null
+  stat_matches: string | null; stat_minutes: string | null; stat_poste: string | null
 }
 
 interface Category { key: keyof Sheet; label: string }
@@ -20,6 +20,14 @@ const CATEGORIES: Category[] = [
   { key: 'stat_passes', label: 'Passes' },
   { key: 'stat_matches', label: 'Matchs joués' },
   { key: 'stat_minutes', label: 'Min / match' },
+]
+
+const QB_CATEGORIES: Category[] = [
+  { key: 'stat_points', label: 'Yards à la passe' },
+  { key: 'stat_passes', label: 'Touchdowns' },
+  { key: 'stat_minutes', label: '% complétion' },
+  { key: 'stat_poste', label: 'Rating' },
+  { key: 'stat_matches', label: 'Matchs joués' },
 ]
 
 // Parse tolerant : accepte "24.3", "24,3", "24.3 pts" -- prend le premier
@@ -37,10 +45,13 @@ const MEDALS = ['🥇', '🥈', '🥉']
 export default function TeamLeadersPage() {
   const { team: teamAbbr } = useParams<{ team: string }>()
   const router = useRouter()
-  const team = SPORTS_TEAMS.find(t => t.sport === 'nba' && t.abbr === teamAbbr)
+  const team = sheetTeam(teamAbbr)
+  const qb = isQbGroup(teamAbbr)
 
   const [ready, setReady] = useState(false)
   const [sheets, setSheets] = useState<Sheet[]>([])
+  // QB : pas de podium des interceptions (« le plus » n'y est pas un classement)
+  const categories = qb ? QB_CATEGORIES : CATEGORIES
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
@@ -48,7 +59,7 @@ export default function TeamLeadersPage() {
       const { data: p } = await supabase.from('profiles').select('is_admin').eq('id', session.user.id).single()
       if (!p?.is_admin) { router.replace('/'); return }
       const { data } = await supabase.from('player_sheets')
-        .select('id, player_name, card_image_recto, stat_points, stat_rebonds, stat_passes, stat_matches, stat_minutes')
+        .select('id, player_name, card_image_recto, stat_poste, stat_points, stat_rebonds, stat_passes, stat_matches, stat_minutes')
         .eq('team_abbr', teamAbbr)
       setSheets(data || [])
       setReady(true)
@@ -59,7 +70,7 @@ export default function TeamLeadersPage() {
     return <div style={{ position: 'fixed', inset: 0, background: '#05070c', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Chargement...</div>
   }
 
-  const top3ByCategory: Ranked[][] = CATEGORIES.map(cat => {
+  const top3ByCategory: Ranked[][] = categories.map(cat => {
     const ranked = sheets
       .map(s => ({ player: s, value: parseStat(s[cat.key] as string | null) }))
       .filter((r): r is Ranked => r.value !== null)
@@ -87,10 +98,10 @@ export default function TeamLeadersPage() {
       <div style={{ minHeight: '100%', display: 'flex', alignItems: 'center' }}>
       <div style={{ maxWidth: 1000, width: '100%', margin: '0 auto', padding: '70px 40px 90px', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 40 }}>
-          <TeamBadge teamId={team.id} size={54} />
+          {team.id ? <TeamBadge teamId={team.id} size={54} /> : <span style={{ fontSize: 44 }}>🏈</span>}
           <div>
             <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: 3, textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)' }}>{team.name}</div>
-            <div style={{ fontSize: 38, fontWeight: 900 }}>🏆 Leaders de l'équipe</div>
+            <div style={{ fontSize: 38, fontWeight: 900 }}>🏆 {qb ? 'Leaders des QB' : 'Leaders de l’équipe'}</div>
           </div>
         </div>
 
@@ -100,7 +111,7 @@ export default function TeamLeadersPage() {
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20, alignItems: 'start' }}>
-            {CATEGORIES.map((cat, i) => {
+            {categories.map((cat, i) => {
               const top3 = top3ByCategory[i]
               if (top3.length === 0) return null
               return (
@@ -120,10 +131,10 @@ export default function TeamLeadersPage() {
                         }}>
                           {r.player.card_image_recto
                             ? <img src={r.player.card_image_recto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                            : <span style={{ fontSize: 14 }}>🏀</span>}
+                            : <span style={{ fontSize: 14 }}>{qb ? '🏈' : '🏀'}</span>}
                         </div>
                         <div style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {r.player.player_name}
+                          {r.player.player_name}{qb && qbNflTeam(r.player.player_name) ? <span style={{ opacity: 0.55, fontSize: 12 }}> · {qbNflTeam(r.player.player_name)!.abbr}</span> : null}
                         </div>
                         <div style={{ fontSize: 18, fontWeight: 900, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
                           {r.player[cat.key]}

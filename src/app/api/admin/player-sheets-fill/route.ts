@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
 import { computeSheetFill } from '@/lib/playerSheetFill'
+import { sheetSport } from '@/lib/qbNfl'
 import { createServerServiceClient } from '@/lib/supabaseServer'
 
 export const maxDuration = 30
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
   const { data: sheet, error } = await admin.from('player_sheets').select('*').eq('id', sheetId).single()
   if (error || !sheet) return NextResponse.json({ error: 'not found' }, { status: 404 })
 
-  const fill = await computeSheetFill(sheet.player_name)
+  const fill = await computeSheetFill(sheet.player_name, sheetSport(sheet.team_abbr))
   if (!fill) return NextResponse.json({ error: 'espn' }, { status: 404 })
 
   const update: Record<string, unknown> = {}

@@ -1,6 +1,7 @@
-import { fetchEspnPlayerAutofill, type EspnPlayerAutofill } from '@/lib/espnHeadshot'
+import { fetchEspnPlayerAutofill, fetchEspnQbAutofill, qbSheetFields, type EspnPlayerAutofill } from '@/lib/espnHeadshot'
 import { findNbaComPlayer, heightMeters, weightKg, type NbaComPlayer } from '@/lib/nbaComPlayers'
 import { espnCitizenshipToCode, nbaCountryName } from '@/lib/nbaCountries'
+import { badProfile } from '@/lib/qbNfl'
 
 // Remplissage automatique d'une fiche joueur : stats de la derniere saison, age,
 // poste, pays, experience, historique des equipes (ESPN) + pays/gabarit/draft
@@ -80,13 +81,20 @@ Règles :
 - Chaque ligne fait au plus 150 caractères.
 ${recent ? "- Joueur très récent (drafté en 2025 ou 2026) : tu le connais peut-être mal. Base-toi surtout sur le gabarit, l'université, la position au draft et le rôle ; reste prudent et termine la dernière ligne par ' (profil à confirmer)'.\n" : "- Si tu ne connais pas vraiment ce joueur, base-toi sur les faits et termine la dernière ligne par ' (profil à confirmer)'.\n"}
 Faits : ${JSON.stringify(facts)}`
-  for (let attempt = 0; attempt < 2; attempt++) {
+  return askProfile(prompt)
+}
+
+// Appel Gemini commun : profil en 3 lignes (style, forces, faiblesses), null si la réponse n'est pas exploitable.
+async function askProfile(prompt: string): Promise<string | null> {
+  const key = process.env.GEMINI_API_KEY
+  if (!key) return null
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          contents: [{ role: 'user', parts: [{ text: `${prompt}\n\nIMPORTANT : les trois lignes sont rédigées entièrement en français correct, avec tous les accents (é, è, à, ê, ç). Aucune phrase en anglais.` }] }],
           generationConfig: { temperature: 0.4, maxOutputTokens: 800, thinkingConfig: { thinkingBudget: 256 } },
         }),
         signal: AbortSignal.timeout(22000),
@@ -102,6 +110,8 @@ Faits : ${JSON.stringify(facts)}`
       // Pas de statistiques chiffrees recitees.
       const out = [style, forts, faibles]
       if (out.some(l => /\d+[.,]?\d*\s*(pts|points|rebonds|rbs|passes|pds|min)\b/i.test(l))) continue
+      // Réponse en anglais ou sans accents : on retente.
+      if (badProfile(out.join('\n'))) continue
       return out.join('\n')
     } catch { /* on retente une fois */ }
   }
@@ -115,8 +125,17 @@ export interface SheetFill {
   notes: string
 }
 
+// ── Quarterbacks NFL ─────────────────────────────────────────────────────────
+// Pas de description pour les QB : seulement les stats et le parcours (les notes restent libres).
+async function computeQbFill(name: string): Promise<SheetFill | null> {
+  const d = await fetchEspnQbAutofill(name)
+  if (!d) return null
+  return { fields: qbSheetFields(d), forceFields: [], team_history: d.teamHistory, notes: '' }
+}
+
 // null si ni ESPN ni NBA.com ne connaissent le joueur.
-export async function computeSheetFill(name: string): Promise<SheetFill | null> {
+export async function computeSheetFill(name: string, sport: 'nba' | 'nfl' = 'nba'): Promise<SheetFill | null> {
+  if (sport === 'nfl') return computeQbFill(name)
   const aliases = ESPN_ALIASES[name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')] || []
   let d: EspnPlayerAutofill | null = null
   for (const candidate of [name, ...aliases]) {

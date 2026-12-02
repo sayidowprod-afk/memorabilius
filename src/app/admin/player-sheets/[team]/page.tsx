@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { SPORTS_TEAMS } from '@/lib/sportsTeams'
+import { isQbGroup, qbNflTeam, sheetTeam } from '@/lib/qbNfl'
 import { useTheme } from '@/lib/ThemeContext'
 import TeamBadge from '@/components/TeamBadge'
 
@@ -16,7 +16,8 @@ export default function TeamPlayerSheetsPage() {
   const { team: teamAbbr } = useParams<{ team: string }>()
   const router = useRouter()
   const { dark } = useTheme()
-  const team = SPORTS_TEAMS.find(t => t.sport === 'nba' && t.abbr === teamAbbr)
+  const team = sheetTeam(teamAbbr)
+  const qb = isQbGroup(teamAbbr)
 
   const [ready, setReady] = useState(false)
   const [sheets, setSheets] = useState<Sheet[]>([])
@@ -160,13 +161,16 @@ export default function TeamPlayerSheetsPage() {
   if (!team) return <div style={{ padding: 40, textAlign: 'center' }}>Équipe inconnue.</div>
 
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: '0 4px' }}>
-      <Link href="/admin/player-sheets" style={{ fontSize: 13, color: '#888', textDecoration: 'none' }}>← Équipes</Link>
+    <div style={qb
+      // QB : page plus large que la colonne du site, pour voir les 16 fiches d'une conférence sur deux lignes
+      ? { width: 'min(1640px, calc(100vw - 48px))', position: 'relative', left: '50%', transform: 'translateX(-50%)' }
+      : { maxWidth: 900, margin: '0 auto', padding: '0 4px' }}>
+      <Link href={qb ? '/admin/player-sheets?onglet=qb' : '/admin/player-sheets'} style={{ fontSize: 13, color: '#888', textDecoration: 'none' }}>← {qb ? 'QB NFL' : 'Équipes'}</Link>
       <div style={{
         display: 'flex', alignItems: 'center', gap: 14, margin: '10px 0 22px',
         padding: '16px 18px', borderRadius: 16, background: team.color, color: '#fff',
       }}>
-        <TeamBadge teamId={team.id} size={48} />
+        {team.id ? <TeamBadge teamId={team.id} size={48} /> : <span style={{ fontSize: 36 }}>🏈</span>}
         <div style={{ fontWeight: 900, fontSize: 22, flex: 1 }}>{team.name}</div>
         <button onClick={downloadRectos} disabled={zipping || !sheets.some(s => s.card_image_recto)} style={{
           padding: '9px 16px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.6)', background: 'transparent',
@@ -205,7 +209,7 @@ export default function TeamPlayerSheetsPage() {
       ) : (
         <>
           <div style={{ fontSize: 12, color: '#999', marginBottom: 10 }}>Glisse une fiche pour changer l'ordre.</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: qb ? 'repeat(auto-fill, minmax(max(150px, calc((100% - 84px) / 8)), 1fr))' : 'repeat(auto-fill, minmax(160px, 1fr))', gap: 12 }}>
             {sheets.map(s => (
               <div
                 key={s.id}
@@ -224,14 +228,20 @@ export default function TeamPlayerSheetsPage() {
                 }}
               >
                 <div style={{
-                  aspectRatio: s.card_is_horizontal ? '5 / 3.5' : '2.5 / 3.5', background: dark ? '#111' : '#f5f5f5',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  aspectRatio: s.card_is_horizontal && !qb ? '5 / 3.5' : '2.5 / 3.5', background: dark ? '#111' : '#f5f5f5',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden',
                 }}>
                   {s.card_image_recto
-                    ? <img src={s.card_image_recto} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ? <img src={s.card_image_recto} alt="" draggable={false} style={s.card_is_horizontal && qb
+                        // carte horizontale tournée de 90° : toutes les fiches gardent la même hauteur
+                        ? { position: 'absolute', top: '50%', left: '50%', width: '140%', height: '71.43%', maxWidth: 'none', objectFit: 'cover', transform: 'translate(-50%, -50%) rotate(90deg)' }
+                        : { width: '100%', height: '100%', objectFit: 'cover' }} />
                     : <span style={{ fontSize: 12, color: '#999' }}>Pas de carte</span>}
                 </div>
-                <div style={{ padding: '10px 12px 4px', fontWeight: 800, fontSize: 13.5 }}>{s.player_name}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 12px 4px', fontWeight: 800, fontSize: 13.5 }}>
+                  {qb && qbNflTeam(s.player_name) && <TeamBadge teamId={qbNflTeam(s.player_name)!.id} size={22} />}
+                  {s.player_name}
+                </div>
                 <div style={{ display: 'flex', gap: 6, padding: '0 12px 12px' }}>
                   {s.card_image_recto && (
                     <Link href={`/admin/player-sheets/${teamAbbr}/${s.id}/presenter`} style={{
@@ -241,11 +251,12 @@ export default function TeamPlayerSheetsPage() {
                       🎬 Présentation
                     </Link>
                   )}
-                  <Link href={`/admin/player-sheets/${teamAbbr}/${s.id}`} style={{
-                    flex: 1, textAlign: 'center', padding: '6px 0', borderRadius: 8, fontSize: 11.5, fontWeight: 800,
+                  <Link href={`/admin/player-sheets/${teamAbbr}/${s.id}`} title="Modifier" aria-label="Modifier" style={{
+                    // QB (8 par ligne) : crayon seul à côté de « Présentation », pour que les deux tiennent sur une ligne
+                    flex: qb && s.card_image_recto ? '0 0 36px' : 1, textAlign: 'center', padding: '6px 0', borderRadius: 8, fontSize: 11.5, fontWeight: 800,
                     border: `1px solid ${dark ? '#333' : '#ddd'}`, color: 'inherit', textDecoration: 'none',
                   }}>
-                    ✏️ Modifier
+                    {qb && s.card_image_recto ? '✏️' : '✏️ Modifier'}
                   </Link>
                 </div>
                 <button onClick={() => removeSheet(s.id)} title="Supprimer" style={{

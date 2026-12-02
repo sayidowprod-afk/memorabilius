@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { SPORTS_TEAMS } from '@/lib/sportsTeams'
+import { isQbGroup, qbNotes, sheetTeam } from '@/lib/qbNfl'
 import { useTheme } from '@/lib/ThemeContext'
 import Card3DInline from '@/components/Card3DInline'
 import TeamBadge from '@/components/TeamBadge'
@@ -47,10 +47,11 @@ export default function PlayerSheetEditorPage() {
   const { team: teamAbbr, sheetId } = useParams<{ team: string; sheetId: string }>()
   const router = useRouter()
   const { dark } = useTheme()
-  const team = SPORTS_TEAMS.find(t => t.sport === 'nba' && t.abbr === teamAbbr)
+  const qb = isQbGroup(teamAbbr)
 
   const [ready, setReady] = useState(false)
   const [sheet, setSheet] = useState<Sheet | null>(null)
+  const team = sheetTeam(teamAbbr, sheet?.player_name)
   const [saving, setSaving] = useState(false)
   const [savedAt, setSavedAt] = useState<number | null>(null)
 
@@ -97,7 +98,7 @@ export default function PlayerSheetEditorPage() {
       if (!p?.is_admin) { router.replace('/'); return }
       const { data } = await supabase.from('player_sheets').select('*').eq('id', sheetId).single()
       if (!data) { router.replace(`/admin/player-sheets/${teamAbbr}`); return }
-      setSheet(data)
+      setSheet(qb ? { ...data, notes: qbNotes(data.notes) } : data)
       setCountryText(nbaCountryName(data.stat_country) || data.stat_country || '')
       setHistory(Array.isArray(data.team_history) ? data.team_history : null)
       setReady(true)
@@ -185,11 +186,18 @@ export default function PlayerSheetEditorPage() {
     try {
       const tok = await freshToken()
       if (!tok) return
-      const res = await fetch(`/api/admin/player-sheets-autofill?name=${encodeURIComponent(sheet.player_name.trim())}`, {
+      const res = await fetch(`/api/admin/player-sheets-autofill?name=${encodeURIComponent(sheet.player_name.trim())}${qb ? '&sport=nfl' : ''}`, {
         headers: { Authorization: `Bearer ${tok}` },
       })
       if (!res.ok) { setAutofillError(true); return }
       const d = await res.json()
+      if (qb) {
+        // « Pick n°X » (rookie drafté cette année) n'est pas écrasé par l'expérience ESPN.
+        patch({ ...d.fields, stat_saison: /^Pick/i.test(sheet.stat_saison || '') ? sheet.stat_saison : (d.fields.stat_saison || sheet.stat_saison) })
+        if (d.countryCode) setCountryText(nbaCountryName(d.countryCode) || d.countryCode)
+        if (Array.isArray(d.teamHistory) && d.teamHistory.length) refreshHistory(sheet.id)
+        return
+      }
       patch({
         stat_age: d.age != null ? `${d.age} ans` : sheet.stat_age,
         stat_poste: d.position || sheet.stat_poste,
@@ -239,7 +247,7 @@ export default function PlayerSheetEditorPage() {
         display: 'flex', alignItems: 'center', gap: 12, margin: '10px 0 20px',
         padding: '14px 18px', borderRadius: 14, background: team.color, color: '#fff',
       }}>
-        <TeamBadge teamId={team.id} size={36} />
+        {team.id ? <TeamBadge teamId={team.id} size={36} /> : <span style={{ fontSize: 28 }}>🏈</span>}
         {flagImgUrl(sheet.stat_country) && <img src={flagImgUrl(sheet.stat_country)!} alt="" style={{ width: 26, height: 19, objectFit: 'cover', borderRadius: 3 }} />}
         <input
           value={sheet.player_name}
@@ -312,17 +320,17 @@ export default function PlayerSheetEditorPage() {
             {autofillError && <span style={{ fontSize: 12, color: '#e74c3c' }}>Joueur introuvable sur ESPN.</span>}
           </div>
           <div style={{ fontSize: 11, color: '#999', marginTop: -8 }}>
-            Stats de la saison en cours, âge, expérience et pays automatiques. Le poste n'est que Meneur/Ailier/Pivot chez ESPN (pas de distinction Arrière/Ailier Fort) -- vérifie-le.
+            {qb ? 'Stats de passe de la saison en cours, rating, jeu au sol, âge, expérience et pays automatiques.' : 'Stats de la saison en cours, âge, expérience et pays automatiques. Le poste n’est que Meneur/Ailier/Pivot chez ESPN (pas de distinction Arrière/Ailier Fort) -- vérifie-le.'}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div><span style={labelStyle}>Expérience</span><input style={inputStyle} value={sheet.stat_saison || ''} onChange={e => patch({ stat_saison: e.target.value })} placeholder="8e saison NBA" /></div>
-            <div>
+            {qb ? <div><span style={labelStyle}>Rating</span><input style={inputStyle} value={sheet.stat_poste || ''} onChange={e => patch({ stat_poste: e.target.value })} placeholder="105,5" /></div> : <div>
               <span style={labelStyle}>Poste</span>
               <select style={inputStyle} value={sheet.stat_poste || ''} onChange={e => patch({ stat_poste: e.target.value })}>
                 <option value="">--</option>
                 {POSTES.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
-            </div>
+            </div>}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
@@ -343,14 +351,14 @@ export default function PlayerSheetEditorPage() {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div><span style={labelStyle}>Matchs joués</span><input style={inputStyle} value={sheet.stat_matches || ''} onChange={e => patch({ stat_matches: e.target.value })} placeholder="62" /></div>
-            <div><span style={labelStyle}>Minutes / match</span><input style={inputStyle} value={sheet.stat_minutes || ''} onChange={e => patch({ stat_minutes: e.target.value })} placeholder="31.5" /></div>
+            <div><span style={labelStyle}>{qb ? '% complétion' : 'Minutes / match'}</span><input style={inputStyle} value={sheet.stat_minutes || ''} onChange={e => patch({ stat_minutes: e.target.value })} placeholder={qb ? '66,1 %' : '31.5'} /></div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
-            <div><span style={labelStyle}>Points</span><input style={inputStyle} value={sheet.stat_points || ''} onChange={e => patch({ stat_points: e.target.value })} placeholder="24.3" /></div>
-            <div><span style={labelStyle}>Rebonds</span><input style={inputStyle} value={sheet.stat_rebonds || ''} onChange={e => patch({ stat_rebonds: e.target.value })} placeholder="5.1" /></div>
-            <div><span style={labelStyle}>Passes</span><input style={inputStyle} value={sheet.stat_passes || ''} onChange={e => patch({ stat_passes: e.target.value })} placeholder="7.8" /></div>
+            <div><span style={labelStyle}>{qb ? 'Yards' : 'Points'}</span><input style={inputStyle} value={sheet.stat_points || ''} onChange={e => patch({ stat_points: e.target.value })} placeholder={qb ? '2883' : '24.3'} /></div>
+            <div><span style={labelStyle}>{qb ? 'Interceptions' : 'Rebonds'}</span><input style={inputStyle} value={sheet.stat_rebonds || ''} onChange={e => patch({ stat_rebonds: e.target.value })} placeholder={qb ? '4' : '5.1'} /></div>
+            <div><span style={labelStyle}>{qb ? 'Touchdowns' : 'Passes'}</span><input style={inputStyle} value={sheet.stat_passes || ''} onChange={e => patch({ stat_passes: e.target.value })} placeholder={qb ? '22' : '7.8'} /></div>
           </div>
-          <div><span style={labelStyle}>Autres stats</span><input style={inputStyle} value={sheet.stat_autres || ''} onChange={e => patch({ stat_autres: e.target.value })} placeholder="3pts: 38% · Contres: 0.4" /></div>
+          <div><span style={labelStyle}>Autres stats</span><input style={inputStyle} value={sheet.stat_autres || ''} onChange={e => patch({ stat_autres: e.target.value })} placeholder={qb ? 'Au sol : 102 yds, 1 TD · QBR : 63,5' : '3pts: 38% · Contres: 0.4'} /></div>
           {(history && history.length > 0) || historyLoading ? (
             <div>
               <span style={labelStyle}>Historique des équipes {historyLoading && '· mise à jour…'}</span>
@@ -358,7 +366,7 @@ export default function PlayerSheetEditorPage() {
             </div>
           ) : null}
           {sheet.player_name.trim().length > 2 && (
-            <CardMarketPanel sheetId={sheet.id} getToken={freshToken} dark={dark} color={team.color} labelStyle={labelStyle} />
+            <CardMarketPanel nfl={qb} sheetId={sheet.id}getToken={freshToken} dark={dark} color={team.color} labelStyle={labelStyle} />
           )}
           <div>
             <span style={labelStyle}>Notes / infos libres</span>

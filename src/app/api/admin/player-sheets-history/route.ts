@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
-import { fetchEspnPlayerAutofill } from '@/lib/espnHeadshot'
+import { fetchEspnPlayerAutofill, fetchEspnQbAutofill } from '@/lib/espnHeadshot'
+import { sheetSport } from '@/lib/qbNfl'
 import { createServerServiceClient } from '@/lib/supabaseServer'
 
 export const maxDuration = 30
@@ -15,8 +16,8 @@ const CONCURRENCY = 4
 // Toujours ecrit un tableau (vide si ESPN ne connait pas le joueur) : evite de
 // re-tenter indefiniment les introuvables (team_history reste null seulement
 // pour les fiches jamais traitees).
-async function fillOne(sheet: { id: string; player_name: string }): Promise<unknown[]> {
-  const d = await fetchEspnPlayerAutofill(sheet.player_name, 'nba')
+async function fillOne(sheet: { id: string; player_name: string; team_abbr: string }): Promise<unknown[]> {
+  const d = sheetSport(sheet.team_abbr) === 'nfl' ? await fetchEspnQbAutofill(sheet.player_name) : await fetchEspnPlayerAutofill(sheet.player_name, 'nba')
   const history = d?.teamHistory ?? []
   const { error } = await admin.from('player_sheets').update({ team_history: history }).eq('id', sheet.id)
   if (error) throw error
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
 
   try {
     if (body.sheetId) {
-      const { data: sheet, error } = await admin.from('player_sheets').select('id, player_name').eq('id', body.sheetId).single()
+      const { data: sheet, error } = await admin.from('player_sheets').select('id, player_name, team_abbr').eq('id', body.sheetId).single()
       if (error || !sheet) return NextResponse.json({ error: 'not found' }, { status: 404 })
       const history = await fillOne(sheet)
       if (!history.length) return NextResponse.json({ error: 'espn' }, { status: 404 })
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest) {
     if (body.team) {
       // Colonne absente (migration pas encore passee) -> erreur explicite, sans planter.
       const { data: missing, error } = await admin.from('player_sheets')
-        .select('id, player_name').eq('team_abbr', body.team).is('team_history', null).limit(200)
+        .select('id, player_name, team_abbr').eq('team_abbr', body.team).is('team_history', null).limit(200)
       if (error) return NextResponse.json({ error: 'migration' }, { status: 409 })
       const todo = missing || []
       const batch = todo.slice(0, BATCH)

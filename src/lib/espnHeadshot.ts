@@ -578,6 +578,102 @@ export async function fetchEspnPlayerBio(name: string, sportHint?: string): Prom
   return { sport, birthDate, birthPlace, teams, position, height, weight, jersey, nationality, age, currentTeamId, currentTeamLogo, career, honors, jerseyHistory }
 }
 
+// ── Auto-remplissage fiche QB NFL (admin/player-sheets, onglet QB) ──────────
+export interface EspnQbAutofill {
+  age: number | null
+  countryCode: string | null
+  experience: string | null
+  draft: { year: number; round: number; pick: number } | null
+  college: string | null
+  height: string | null
+  weight: string | null
+  season: string | null
+  gamesPlayed: string | null
+  yards: string | null
+  touchdowns: string | null
+  interceptions: string | null
+  completion: string | null
+  rating: string | null
+  qbr: string | null
+  rushYards: string | null
+  rushTd: string | null
+  teamHistory: TeamStint[]
+}
+
+// Noms écrits autrement chez ESPN
+const QB_ESPN_ALIASES: Record<string, string> = { 'anthony richardson': 'Anthony Richardson Sr.' }
+
+export async function fetchEspnQbAutofill(name: string): Promise<EspnQbAutofill | null> {
+  const found = await findEspnAthleteId(QB_ESPN_ALIASES[name.trim().toLowerCase()] || name, 'nfl')
+  if (!found) return null
+  const base = `https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/${found.id}`
+  const get = (url: string) => fetch(url, { signal: AbortSignal.timeout(5000), next: { revalidate: 3600 } } as RequestInit)
+    .then(r => r.ok ? r.json() : null).catch(() => null)
+  const [athleteData, statsData] = await Promise.all([get(base), get(`${base}/stats`)])
+  const athlete = athleteData?.athlete
+  if (!athlete) return null
+
+  const category = (n: string) => statsData?.categories?.find((c: any) => c.name === n)
+  const passing = category('passing')
+  const last = passing?.statistics?.[passing.statistics.length - 1]
+  const at = (c: any, row: any, label: string): string | null => {
+    const i = c?.labels?.indexOf(label) ?? -1
+    return i >= 0 ? row?.stats?.[i] ?? null : null
+  }
+  // même saison pour le jeu au sol (la dernière ligne peut dater d'une autre année)
+  const rushing = category('rushing')
+  const rush = rushing?.statistics?.find((r: any) => r?.season?.displayName === last?.season?.displayName)
+
+  const d = /(\d{4}): Rd (\d+), Pk (\d+)/.exec(String(athlete.displayDraft || ''))
+  let birthCountry: string | undefined = typeof athlete.displayBirthPlace === 'string' ? athlete.displayBirthPlace.split(',').pop()?.trim() : undefined
+  if (birthCountry && (/^[A-Z]{2}$/.test(birthCountry) || /^D\.?C\.?$/i.test(birthCountry))) birthCountry = 'United States'
+  const exp = /^(\d+)/.exec(String(athlete.displayExperience || ''))
+
+  return {
+    age: athlete.age ?? null,
+    countryCode: espnCitizenshipToCode(athlete.citizenship) ?? espnCitizenshipToCode(birthCountry),
+    experience: exp ? `${exp[1] === '1' ? '1re' : `${exp[1]}e`} saison NFL` : (athlete.displayExperience || null),
+    draft: d ? { year: +d[1], round: +d[2], pick: +d[3] } : null,
+    college: athlete.college?.name || null,
+    height: athlete.displayHeight || null,
+    weight: athlete.displayWeight || null,
+    season: last?.season?.displayName || null,
+    gamesPlayed: at(passing, last, 'GP'),
+    yards: at(passing, last, 'YDS'),
+    touchdowns: at(passing, last, 'TD'),
+    interceptions: at(passing, last, 'INT'),
+    completion: at(passing, last, 'CMP%'),
+    rating: at(passing, last, 'RTG'),
+    qbr: at(passing, last, 'QBR'),
+    rushYards: at(rushing, rush, 'YDS'),
+    rushTd: at(rushing, rush, 'TD'),
+    teamHistory: buildTeamHistory(statsData, 'passing'),
+  }
+}
+
+// Valeurs prêtes à écrire dans les colonnes de la fiche (libellés QB : voir lib/qbNfl). Yards sans séparateur de milliers (tri des leaders).
+export function qbSheetFields(d: EspnQbAutofill): Record<string, string> {
+  const n = (v: string | null) => v == null ? null : String(v).replace(/,/g, '').replace('.', ',')
+  const f: Record<string, string | null> = {
+    stat_age: d.age != null ? `${d.age} ans` : null,
+    stat_saison: d.experience,
+    stat_matches: n(d.gamesPlayed),
+    stat_points: n(d.yards),
+    stat_passes: n(d.touchdowns),
+    stat_rebonds: n(d.interceptions),
+    stat_minutes: d.completion != null ? `${n(d.completion)} %` : null,
+    stat_poste: n(d.rating),
+    stat_autres: [
+      d.rushYards != null ? `Au sol : ${n(d.rushYards)} yds, ${n(d.rushTd) ?? 0} TD` : null,
+      d.qbr != null ? `QBR : ${n(d.qbr)}` : null,
+    ].filter(Boolean).join(' · ') || null,
+    stat_country: d.countryCode,
+  }
+  // Rookie drafté cette année : « Pick n°X » à la place de l'expérience.
+  if (d.draft && d.draft.year === new Date().getFullYear()) f.stat_saison = `Pick n°${d.draft.pick}`
+  return Object.fromEntries(Object.entries(f).filter(([, v]) => v != null)) as Record<string, string>
+}
+
 // ── Auto-remplissage fiche joueur (admin/player-sheets) ────────────────────
 // Age, poste, nationalite, experience + stats moyennes de la derniere saison
 // (regular season), en un minimum d'appels ESPN.
@@ -601,9 +697,9 @@ export interface TeamStint {
 // "averages") : chaque ligne porte teamSlug ; les lignes "Totals" d'un joueur
 // echange en cours de saison n'ont pas de slug d'equipe valide (absentes du
 // dictionnaire "teams") et sont ignorees.
-export function buildTeamHistory(statsData: any): TeamStint[] {
+export function buildTeamHistory(statsData: any, category = 'averages'): TeamStint[] {
   const teams = statsData?.teams || {}
-  const avg = statsData?.categories?.find((c: any) => c.name === 'averages')
+  const avg = statsData?.categories?.find((c: any) => c.name === category)
   const stints: TeamStint[] = []
   for (const row of avg?.statistics || []) {
     const slug: string | undefined = row?.teamSlug

@@ -105,6 +105,10 @@ function ScratchFoil({ label, still, onReveal, onProgress }: { label: string; st
   )
 }
 
+// Carte horizontale : on marque son cadre (data-land) pour la tourner de 90° au lieu de la rogner (voir da.css)
+const markLand = (el: HTMLImageElement | null) => { if (el && el.complete && el.naturalWidth) el.parentElement?.toggleAttribute('data-land', el.naturalWidth > el.naturalHeight) }
+const land = { ref: markLand, onLoad: (e: React.SyntheticEvent<HTMLImageElement>) => markLand(e.currentTarget) }
+
 // Carte du jour (voir /api/card-of-the-day) : meme carte pour tous, toute la journee. Placee sur l'accueil, juste avant les pepites.
 // N10 : petites etoiles dorees qui scintillent autour de la carte
 function Sparks() {
@@ -206,14 +210,14 @@ export default function CardOfTheDay() {
       {revealed ? (
         <Link href={href} className="cdj-img" aria-label={card.nom}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={card.image} alt={[card.annee, card.marque, card.collection, card.variation, card.nom].filter(Boolean).join(' ')} loading="lazy" />
+          <img {...land} src={card.image} alt={[card.annee, card.marque, card.collection, card.variation, card.nom].filter(Boolean).join(' ')} loading="lazy" />
           <span className="cdj-sheen" aria-hidden />
           <Sparks />
         </Link>
       ) : (
         <button type="button" className="cdj-img cdj-scratch" onClick={() => { setProg(0); setOpen(true) }} aria-label={T.hint}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={card.image} alt="" loading="lazy" />
+          <img {...land} src={card.image} alt="" loading="lazy" />
           <ScratchFoil label={T.scratch} still />
           <span className="cdj-sheen" aria-hidden />
           <Sparks />
@@ -257,7 +261,7 @@ export default function CardOfTheDay() {
           const shown = w.today ? (revealed ? { image: card.image, nom: card.nom, href } : null) : w.saved
           const inner = shown
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={shown.image} alt={shown.nom} loading="lazy" />
+            ? <img {...land} src={shown.image} alt={shown.nom} loading="lazy" />
             : <b className="da-display">?</b>
           return (
             <div key={w.key} className={`cdj-wd${shown ? '' : ' miss'}${w.today ? ' today' : ''}`}>
@@ -272,7 +276,7 @@ export default function CardOfTheDay() {
           <button type="button" className="cdj-ov-x" onClick={() => setOpen(false)} aria-label={T.close}>✕</button>
           <div className="cdj-ov-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={card.image} alt="" />
+            <img {...land} src={card.image} alt="" />
             {!revealed && <ScratchFoil label={T.scratch} onReveal={reveal} onProgress={setProg} />}
           </div>
           {!revealed ? (

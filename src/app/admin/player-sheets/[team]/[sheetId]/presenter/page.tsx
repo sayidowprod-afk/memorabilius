@@ -2,19 +2,19 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { SPORTS_TEAMS } from '@/lib/sportsTeams'
+import { sheetTeam } from '@/lib/qbNfl'
 import PlayerSheetPresenterView, { type PresenterSheet } from '@/components/PlayerSheetPresenterView'
 
 export default function PlayerSheetPresenterPage() {
   const { team: teamAbbr, sheetId } = useParams<{ team: string; sheetId: string }>()
   const router = useRouter()
-  const team = SPORTS_TEAMS.find(t => t.sport === 'nba' && t.abbr === teamAbbr)
 
   const [ready, setReady] = useState(false)
   const [sheet, setSheet] = useState<PresenterSheet | null>(null)
   // Fiches de l'equipe dans l'ordre de la page equipe -- pour passer a la
   // precedente / suivante (fleches du clavier ou boutons) sans quitter la presentation.
   const [order, setOrder] = useState<string[]>([])
+  const team = sheetTeam(teamAbbr, sheet?.player_name)
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {

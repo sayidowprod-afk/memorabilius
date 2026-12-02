@@ -40,7 +40,7 @@ const GROUPS: { title: string; links: AdminLink[] }[] = [
   {
     title: 'Revue d\'équipe (émission)',
     links: [
-      { href: '/admin/player-sheets', icon: '🏀', title: 'Fiches joueurs', desc: 'Équipe NBA, carte 3D et stats par joueur' },
+      { href: '/admin/player-sheets', icon: '🏀', title: 'Fiches joueurs', desc: 'Équipes NBA et QB NFL : carte 3D et stats par joueur' },
     ],
   },
   {

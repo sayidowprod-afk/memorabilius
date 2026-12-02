@@ -10,6 +10,7 @@ import { eur, toEur, type CardMarket, type Seg } from '@/lib/playerCardMarket'
 import { fdlcFont } from '@/lib/fdlcFont'
 import { FDLC_BLUE, FDLC_RED, FDLC_NAVY } from '@/lib/fdlcBranding'
 import { currentLocale } from '@/lib/uiLocale'
+import { isQbGroup, qbNotes } from '@/lib/qbNfl'
 
 export interface PresenterSheet {
   player_name: string
@@ -39,11 +40,11 @@ function StatCard({ label, value, compact }: { label: string; value: string; com
   return (
     <div style={{
       background: '#fefefe', borderRadius: 14, // pas #fff : le thème sombre du site (globals.css) assombrit les div à fond #fff
-      padding: compact ? '14px 12px 12px' : '18px 20px', position: 'relative', overflow: 'hidden', minWidth: 0,
+      padding: compact ? (value.length > 4 ? '14px 8px 12px' : '14px 12px 12px') : '18px 20px', position: 'relative', overflow: 'hidden', minWidth: 0,
     }}>
       <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 6, background: FDLC_RED }} />
-      <div className={fdlcFont.className} style={{ fontSize: compact ? 12 : 13, letterSpacing: compact ? 1.2 : 1.6, textTransform: 'uppercase', color: FDLC_BLUE, marginBottom: 6, marginTop: 4, whiteSpace: 'nowrap' }}>{label}</div>
-      <div className={fdlcFont.className} style={{ fontSize: compact ? 36 : 42, color: FDLC_NAVY, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
+      <div className={fdlcFont.className} style={{ fontSize: compact ? (label.length > 8 ? 11 : 12) : 13, letterSpacing: compact ? (label.length > 8 ? 0.4 : 1.2) : 1.6, textTransform: 'uppercase', color: FDLC_BLUE, marginBottom: 6, marginTop: 4, whiteSpace: 'nowrap' }}>{label}</div>
+      <div className={fdlcFont.className} style={{ fontSize: compact ? (value.length > 4 ? 28 : 36) : (value.length > 4 ? 36 : 42), whiteSpace: 'nowrap', color: FDLC_NAVY, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
     </div>
   )
 }
@@ -129,18 +130,26 @@ export default function PlayerSheetPresenterView({ sheet, team, teamAbbr, sheetI
   }, [sheetId, sheet])
 
   const flag = flagImgUrl(sheet.stat_country)
+  const qb = isQbGroup(teamAbbr)
   const infoBadges = [
-    sheet.stat_poste && { label: 'Poste', value: sheet.stat_poste },
+    !qb && sheet.stat_poste && { label: 'Poste', value: sheet.stat_poste },
     sheet.stat_age && { label: 'Âge', value: sheet.stat_age },
     sheet.stat_saison && { label: 'Expérience', value: sheet.stat_saison },
   ].filter(Boolean) as { label: string; value: string }[]
-  const stats = [
+  const stats = (qb ? [
+    sheet.stat_points && { label: 'Yards', value: sheet.stat_points },
+    sheet.stat_passes && { label: 'TD', value: sheet.stat_passes },
+    sheet.stat_rebonds && { label: 'INT', value: sheet.stat_rebonds },
+    sheet.stat_minutes && { label: 'Complétion', value: sheet.stat_minutes.replace(/\s*%/, '%') },
+    sheet.stat_poste && { label: 'Rating', value: sheet.stat_poste },
+    sheet.stat_matches && { label: 'Matchs', value: sheet.stat_matches },
+  ] : [
     sheet.stat_points && { label: 'Points', value: sheet.stat_points },
     sheet.stat_rebonds && { label: 'Rebonds', value: sheet.stat_rebonds },
     sheet.stat_passes && { label: 'Passes', value: sheet.stat_passes },
     sheet.stat_matches && { label: 'Matchs', value: sheet.stat_matches },
     sheet.stat_minutes && { label: 'Min / match', value: sheet.stat_minutes },
-  ].filter(Boolean) as { label: string; value: string }[]
+  ]).filter(Boolean) as { label: string; value: string }[]
 
   // Avec les stats cartes : grille à 3 colonnes (carte | joueur + stats | marché) et notes sur toute la largeur en bas.
   const wide = !!(sheet.card_market && (sheet.card_market.catalog || sheet.card_market.market))
@@ -153,13 +162,14 @@ export default function PlayerSheetPresenterView({ sheet, team, teamAbbr, sheetI
       <TeamHistory history={sheet.team_history} variant="dark" />
     </div>
   ) : null
-  const notesEl = sheet.notes ? (
+  const notes = isQbGroup(teamAbbr) ? qbNotes(sheet.notes) : sheet.notes
+  const notesEl = notes ? (
     <div style={{
       fontSize: wide ? 18 : 17, lineHeight: 1.5, color: FDLC_NAVY, fontStyle: 'italic',
       background: '#fefefe', borderLeft: `6px solid ${FDLC_RED}`,
       borderRadius: 14, padding: wide ? '16px 24px' : '20px 24px', whiteSpace: 'pre-wrap',
     }}>
-      {sheet.notes}
+      {notes}
     </div>
   ) : null
 
@@ -195,7 +205,7 @@ export default function PlayerSheetPresenterView({ sheet, team, teamAbbr, sheetI
         ...(scale < 1 ? { height: '100%', overflow: 'hidden' } : { minHeight: '100%' }),
       }}>
       {wide && <style>{`
-        .pv-wide { display: grid; grid-template-columns: 440px minmax(0, 940px); column-gap: 48px; align-items: center; justify-content: center; width: min(1500px, 100vw); box-sizing: border-box; }
+        .pv-wide { display: grid; grid-template-columns: ${sheet.card_is_horizontal ? 560 : 440}px minmax(0, 940px); column-gap: 48px; align-items: center; justify-content: center; width: min(${sheet.card_is_horizontal ? 1620 : 1500}px, 100vw); box-sizing: border-box; }
         .pv-card { grid-column: 1; grid-row: 1; }
         .pv-main { grid-column: 2; grid-row: 1; }
         @media (max-width: 1100px) { .pv-wide { display: flex; flex-direction: column; align-items: center; width: auto; } .pv-main { width: 100%; max-width: 640px; } }
@@ -220,7 +230,7 @@ export default function PlayerSheetPresenterView({ sheet, team, teamAbbr, sheetI
                 back={sheet.card_image_verso_hd || sheet.card_image_verso || undefined}
                 isHorizontal={sheet.card_is_horizontal}
                 accent={FDLC_RED}
-                maxWidth={wide ? 440 : 520}
+                maxWidth={wide ? (sheet.card_is_horizontal ? 396 : 440) : 520}
               />
             )}
           </div>
@@ -270,7 +280,7 @@ export default function PlayerSheetPresenterView({ sheet, team, teamAbbr, sheetI
           {wide && manyStints && parcoursEl}
 
           {stats.length > 0 && (
-            <div style={{ display: 'grid', gridTemplateColumns: wide ? `repeat(${stats.length}, minmax(0, 1fr))` : 'repeat(auto-fit, minmax(130px, 1fr))', gap: wide ? 10 : 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: wide ? `repeat(${stats.length}, minmax(0, 1fr))` : `repeat(auto-fit, minmax(${qb ? 170 : 130}px, 1fr))`, gap: wide ? 10 : 12 }}>
               {stats.map(s => <StatCard key={s.label} {...s} compact={wide} />)}
             </div>
           )}
