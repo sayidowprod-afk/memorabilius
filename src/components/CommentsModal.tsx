@@ -8,7 +8,7 @@ export default function CommentsModal({ title, onClose, ...commentsProps }: {
   title: string
   onClose: () => void
   galerieUserId: string; accent: string; isOwner: boolean
-  cardKey?: string; binderId?: number; notifyUserId?: string; emptyLabel?: string
+  cardKey?: string; binderId?: number; emptyLabel?: string
 }) {
   const titleId = useId()
   const { t } = useLang()

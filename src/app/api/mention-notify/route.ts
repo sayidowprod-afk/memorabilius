@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}))
   const message = String(body?.message || '').slice(0, 500)
-  const lien = String(body?.lien || '/').startsWith('/') ? String(body.lien).slice(0, 300) : '/'
+  const lien = /^\/(?![\/\\])/.test(String(body?.lien || '')) ? String(body.lien).slice(0, 300) : '/' // lien interne seulement (pas « //autre-site »)
   const tokens = [...new Set([...message.matchAll(MENTION)].map(m => m[1].toLowerCase()))].slice(0, 5)
   if (!tokens.length) return NextResponse.json({ ok: true, notified: 0 })
 

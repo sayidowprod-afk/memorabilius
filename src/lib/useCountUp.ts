@@ -15,6 +15,7 @@ export function useCountUp(target: number, duration = 700) {
     // sur la valeur figee au moment de l'unique animation.
     if (!firstRunRef.current) { setDisplay(target); return }
     firstRunRef.current = false
+    if (duration <= 0) { setDisplay(target); return }
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setDisplay(target)
       return

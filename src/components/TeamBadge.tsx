@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useTheme } from '@/lib/ThemeContext'
-import { getTeamById, teamLogoUrl } from '@/lib/sportsTeams'
+import { getTeamById, teamLogoUrl, smallLogo } from '@/lib/sportsTeams'
 import { CUSTOM_LOGO_IDS } from '@/lib/customLogos'
 
 interface Props {
@@ -65,7 +65,7 @@ export default function TeamBadge({ teamId, size = 28 }: Props) {
   }
 
   // 2. Fallback : logo couleur officiel, sans fond derriere.
-  const url = teamLogoUrl(team, dark)
+  const url = smallLogo(teamLogoUrl(team, dark), size)
   if (!url || colorFailed) {
     return (
       <div style={{ width: size, height: size, borderRadius: '50%', background: team.color, flexShrink: 0 }} />

@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { shrinkEventImage } from '@/lib/eventImage'
 import { useTheme } from '@/lib/ThemeContext'
 import { useLang, localeFor } from '@/lib/LangContext'
 
@@ -109,8 +110,9 @@ export default function AdminEvenements() {
 
   const uploadEventImage = async (file: File): Promise<string | null> => {
     setUploadingImg(true)
-    const path = `evenements/${Date.now()}_${file.name.replace(/[^a-z0-9.]/gi, '_')}`
-    const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true })
+    const img = await shrinkEventImage(file)
+    const path = `evenements/${Date.now()}_${img.name.replace(/[^a-z0-9.]/gi, '_')}`
+    const { error } = await supabase.storage.from('avatars').upload(path, img, { upsert: true, cacheControl: '31536000' })
     setUploadingImg(false)
     if (error) { toast.error(t('evadmin_err_upload_image') + error.message); return null }
     return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl

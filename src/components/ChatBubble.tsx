@@ -270,9 +270,10 @@ export default function ChatBubble() {
     <>
       {/* Bulle flottante */}
       <button
+        data-floating
         onClick={toggleOpen}
         style={{
-          position: 'fixed', bottom: `calc(24px + ${navOffset})`, right: 24, zIndex: 9500,
+          position: 'fixed', bottom: `calc(24px + ${navOffset} + var(--lot-bar-h, 0px))`, right: 24, zIndex: 9500,
           height: 52, borderRadius: !open && unread > 0 ? 26 : '50%',
           width: !open && unread > 0 ? 'auto' : 52,
           padding: !open && unread > 0 ? '0 18px' : '0',
@@ -290,7 +291,7 @@ export default function ChatBubble() {
       {/* Panneau */}
       {open && (
         <div style={{
-          position: 'fixed', bottom: `calc(88px + ${navOffset})`, right: 16, zIndex: 9500,
+          position: 'fixed', bottom: `calc(88px + ${navOffset} + var(--lot-bar-h, 0px))`, right: 16, zIndex: 9500,
           width: 'min(320px, calc(100vw - 32px))', height: 440, maxHeight: `calc(100vh - 120px - ${navOffset})`,
           background: bg, borderRadius: 16, boxShadow: '0 8px 40px rgba(0,0,0,0.3)',
           border: `1px solid ${border}`, display: 'flex', flexDirection: 'column', overflow: 'hidden',

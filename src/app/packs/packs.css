@@ -602,13 +602,13 @@ i.nw { background: #e5484d; } i.dp { background: #fdb927; color: #111 !important
 
 
 /* ── Lumières limitées à la silhouette du pack (plus de halo qui dépasse) ── */
-.pk-art-img .sheen, .pk-glare, .pk-slash { -webkit-mask-image: url(/packs/pack-classic.webp); mask-image: url(/packs/pack-classic.webp); -webkit-mask-size: 250px 380px; mask-size: 250px 380px; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: 0 0; mask-position: 0 0; }
+.pk-art-img .sheen, .pk-glare, .pk-slash { -webkit-mask-image: url(/packs/pack-classic.webp?v=1); mask-image: url(/packs/pack-classic.webp?v=1); -webkit-mask-size: 250px 380px; mask-size: 250px 380px; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: 0 0; mask-position: 0 0; }
 .pk-art-img .sheen { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .pk-glare { mix-blend-mode: soft-light; opacity: .55; }
 .pk-slash-in { filter: drop-shadow(0 0 2px #fff); }
 .pk-glow { inset: 8%; }
 .pk-packwrap.torn .pk-glow { inset: 8%; }
-.pk-cutflash { left: 6%; right: 6%; box-shadow: 0 0 14px 4px rgba(255,236,160,.9); -webkit-mask-image: url(/packs/pack-classic.webp); mask-image: url(/packs/pack-classic.webp); -webkit-mask-size: 250px 380px; mask-size: 250px 380px; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: 0 -40px; mask-position: 0 -40px; }
+.pk-cutflash { left: 6%; right: 6%; box-shadow: 0 0 14px 4px rgba(255,236,160,.9); -webkit-mask-image: url(/packs/pack-classic.webp?v=1); mask-image: url(/packs/pack-classic.webp?v=1); -webkit-mask-size: 250px 380px; mask-size: 250px 380px; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: 0 -40px; mask-position: 0 -40px; }
 .pk-pack { filter: none; }
 
 

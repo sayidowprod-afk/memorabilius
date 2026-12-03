@@ -5,8 +5,11 @@ import { toast } from '@/lib/toast'
 import { fmtPrice } from '@/lib/marketplace'
 import { isOpen, hoursLeft, parsePrice, type Offer } from '@/lib/offers'
 import { makeUseT } from '@/lib/i18nFeature'
+import LotCards, { useOfferName } from '@/components/LotCards'
 
 const useT = makeUseT({
+  contreProposer: ['Contre-proposer', 'Counter-offer', 'Gegenangebot machen', 'Contraofertar', 'Fai una controfferta'],
+  actionImpossible: ['Action impossible.', 'Action not possible.', 'Aktion nicht möglich.', 'Acción imposible.', 'Azione non possibile.'],
   stAccepted: ['✅ Acceptée', '✅ Accepted', '✅ Angenommen', '✅ Aceptada', '✅ Accettata'],
   stRefused: ['❌ Refusée', '❌ Declined', '❌ Abgelehnt', '❌ Rechazada', '❌ Rifiutata'],
   stCancelled: ['↩️ Retirée', '↩️ Withdrawn', '↩️ Zurückgezogen', '↩️ Retirada', '↩️ Ritirata'],
@@ -36,6 +39,7 @@ type TFn = ReturnType<typeof useT>
 // via /api/offers/[id]. `refreshKey` change à chaque nouveau message pour recharger le statut.
 export default function OfferBubble({ id, userId, dark, refreshKey }: { id: string; userId: string; dark: boolean; refreshKey: number }) {
   const T = useT()
+  const offerName = useOfferName()
   const [o, setO] = useState<Offer | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [counter, setCounter] = useState('')
@@ -53,7 +57,7 @@ export default function OfferBubble({ id, userId, dark, refreshKey }: { id: stri
       const { data: { session } } = await supabase.auth.getSession()
       const res = await fetch(`/api/offers/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` }, body: JSON.stringify({ action, price }) })
       const json = await res.json().catch(() => ({}))
-      if (!res.ok) toast.error(json.error || 'Action impossible.')
+      if (!res.ok) toast.error(json.error || T('actionImpossible'))
       else setCounterOpen(false)
     } catch { toast.error(T('connexionImpossibleReessaie')) }
     setBusy(false)
@@ -82,7 +86,7 @@ export default function OfferBubble({ id, userId, dark, refreshKey }: { id: stri
           ? <img src={o.card.image} alt="" style={{ width: 46, height: 64, objectFit: 'cover', flex: 'none' }} />
           : <div style={{ width: 46, height: 64, background: dark ? '#0f1824' : '#dde4f5', flex: 'none' }} />}
         <div style={{ minWidth: 0, fontSize: 13, lineHeight: 1.4 }}>
-          <b>{o.card?.nom || T('carte')}</b>
+          <b>{offerName(o.card, T('carte'))}</b>
           <div style={{ color: sub, fontSize: 12 }}>{[o.card?.annee, o.card?.marque].filter(Boolean).join(' · ')}</div>
           <div style={{ marginTop: 4 }}>
             {o.card?.prix != null && <span style={{ color: sub }}>{T('prixDemande')} <s>{fmtPrice(Number(o.card.prix))}</s><br /></span>}
@@ -91,6 +95,7 @@ export default function OfferBubble({ id, userId, dark, refreshKey }: { id: stri
           </div>
         </div>
       </div>
+      <LotCards cards={o.card?.lot} />
       {o.message && <div style={{ fontSize: 12.5, marginTop: 8, color: sub, fontStyle: 'italic' }}>« {o.message} »</div>}
       <div style={{ marginTop: 8, fontSize: 13, fontWeight: 800, color }}>{label}{o.status === 'accepted' ? T('atPrice', { p: fmtPrice(Number(finalPrice)) }) : ''}</div>
       {open && <div style={{ fontSize: 11.5, color: sub }}>{T('expireDansH', { v0: hoursLeft(o.expires_at) })}</div>}
@@ -98,7 +103,7 @@ export default function OfferBubble({ id, userId, dark, refreshKey }: { id: stri
       {myTurn && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
           <button type="button" disabled={busy} onClick={() => act('accept')} style={{ ...btn, background: '#1f9d55', borderColor: '#1f9d55', color: '#fff' }}>{T('accepter')}</button>
-          {isSeller && <button type="button" disabled={busy} onClick={() => setCounterOpen(v => !v)} style={{ ...btn, background: 'transparent', borderColor: border, color: fg }}>Contre-proposer</button>}
+          {isSeller && <button type="button" disabled={busy} onClick={() => setCounterOpen(v => !v)} style={{ ...btn, background: 'transparent', borderColor: border, color: fg }}>{T('contreProposer')}</button>}
           <button type="button" disabled={busy} onClick={() => act('refuse')} style={{ ...btn, background: '#b42318', borderColor: '#b42318', color: '#fff' }}>{T('refuser')}</button>
         </div>
       )}

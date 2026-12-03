@@ -873,7 +873,9 @@ export default function EtatCartePage() {
       // externe (CSV) ou le storage Supabase echoue en pratique (CORS), voir
       // src/app/api/proxy-image (qui valide aussi la securite cote serveur :
       // IP privee/interne refusee, type de contenu, taille).
-      const res = await fetch(`/api/proxy-image?url=${encodeURIComponent(card.img)}`)
+      // l'analyse a besoin de détail : la photo HD d'abord, la version normale si elle manque
+      let res = await fetch(`/api/proxy-image?url=${encodeURIComponent(card.hd || card.img)}`)
+      if (!res.ok && card.hd) res = await fetch(`/api/proxy-image?url=${encodeURIComponent(card.img)}`)
       if (!res.ok) throw new Error(t('gradation_error_invalid_image'))
       const blob = await res.blob()
       await onFile(new File([blob], 'carte.jpg', { type: blob.type || 'image/jpeg' }))

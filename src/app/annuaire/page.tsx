@@ -281,8 +281,10 @@ function AnnuaireContent() {
     </th>
   )
 
+  // Sur téléphone les colonnes sont étroites : les grands nombres (« 11 906 ») sont écrits plus petit pour ne pas se chevaucher.
+  const mobileSize = (v: number | null) => { const d = v == null ? 1 : String(v).length; return d >= 5 ? 17 : d === 4 ? 19 : 22 }
   const badge = (val: number, bg: string, color: string) => (
-    <span className="da-display" style={{ fontSize: isMobile ? 22 : 40, lineHeight: 1, color: bg === 'total' ? (dark ? '#fff' : '#06122e') : color }}>{val == null ? '—' : val.toLocaleString(currentLocale())}</span>
+    <span className="da-display" style={{ whiteSpace: 'nowrap', fontSize: isMobile ? mobileSize(val) : 40, lineHeight: 1, color: bg === 'total' ? (dark ? '#fff' : '#06122e') : color }}>{val == null ? '—' : val.toLocaleString(currentLocale())}</span>
   )
 
 
@@ -427,23 +429,26 @@ function AnnuaireContent() {
       {loading ? (
         <div style={{ borderRadius: 12, overflow: 'hidden', background: dark ? '#1e1e1e' : 'white', boxShadow: '0 4px 20px rgba(0,0,0,0.08)' }}>
           {Array.from({ length: 10 }).map((_, i) => (
-            <div key={i} style={{ padding: isMobile ? '10px 8px' : 15, borderBottom: `1px solid ${dark ? '#2a2a2a' : '#f5f5f5'}`, display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 15 }}>
-              <div className="annuaire-skel-pulse" style={{ width: isMobile ? 28 : 42, height: isMobile ? 28 : 42, borderRadius: '50%', background: dark ? '#333' : '#eee', flexShrink: 0 }} />
+            // tailles réglées en CSS : « isMobile » n'est connu qu'après l'affichage, et les lignes rétrécissaient sous les yeux sur téléphone
+            <div key={i} className="annuaire-skel-row" style={{ borderBottom: `1px solid ${dark ? '#2a2a2a' : '#f5f5f5'}`, display: 'flex', alignItems: 'center' }}>
+              <div className="annuaire-skel-pulse annuaire-skel-av" style={{ borderRadius: '50%', background: dark ? '#333' : '#eee', flexShrink: 0 }} />
               <div className="annuaire-skel-pulse" style={{ height: 12, borderRadius: 4, background: dark ? '#333' : '#eee', width: `${40 + (i % 4) * 10}%` }} />
             </div>
           ))}
-          <style>{`@keyframes annuaireSkelPulse { from{opacity:1} to{opacity:.5} } .annuaire-skel-pulse{ animation: annuaireSkelPulse 1.4s ease infinite alternate }`}</style>
+          <style>{`@keyframes annuaireSkelPulse { from{opacity:1} to{opacity:.5} } .annuaire-skel-pulse{ animation: annuaireSkelPulse 1.4s ease infinite alternate }
+            .annuaire-skel-row{ padding: 15px; gap: 15px } .annuaire-skel-av{ width: 42px; height: 42px }
+            @media (max-width: 600px){ .annuaire-skel-row{ padding: 10px 8px; gap: 8px } .annuaire-skel-av{ width: 28px; height: 28px } }`}</style>
         </div>
       ) : (
         <div style={{ borderRadius: 0, border: `1px solid ${dark ? 'rgba(255,255,255,0.28)' : '#06122e'}`, overflow: 'hidden' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', background: 'transparent', tableLayout: 'fixed' }}>
             <colgroup>
-              <col style={{ width: isMobile ? '42%' : '40%' }} />
-              <col style={{ width: isMobile ? '12%' : '12%' }} />
+              <col style={{ width: isMobile ? '37%' : '40%' }} />
+              <col style={{ width: isMobile ? '15%' : '12%' }} />
+              <col style={{ width: isMobile ? '13%' : '12%' }} />
               <col style={{ width: isMobile ? '11%' : '12%' }} />
               <col style={{ width: isMobile ? '11%' : '12%' }} />
-              <col style={{ width: isMobile ? '12%' : '12%' }} />
-              <col style={{ width: isMobile ? '12%' : '12%' }} />
+              <col style={{ width: isMobile ? '13%' : '12%' }} />
             </colgroup>
             <thead><tr>
               {th('display_name', isMobile ? 'Nom' : t('directory_collector'))}
@@ -483,11 +488,11 @@ function AnnuaireContent() {
                       </div>
                     </div>
                   </td>
-                  <td style={{ padding: isMobile ? '10px 4px' : 15, borderBottom: `1px solid ${dark ? '#2a2a2a' : '#f5f5f5'}`, textAlign: 'center' }}>{badge(c.stats?.total ?? 0, 'total', '')}</td>
-                  <td style={{ padding: isMobile ? '10px 4px' : 15, borderBottom: `1px solid ${dark ? '#2a2a2a' : '#f5f5f5'}`, textAlign: 'center' }}>{badge(c.stats?.rc ?? 0, '', dark ? '#F97316' : '#ea580c')}</td>
-                  <td style={{ padding: isMobile ? '10px 4px' : 15, borderBottom: `1px solid ${dark ? '#2a2a2a' : '#f5f5f5'}`, textAlign: 'center' }}>{badge(c.stats?.auto ?? 0, '', dark ? '#3B82F6' : '#2563eb')}</td>
-                  <td style={{ padding: isMobile ? '10px 4px' : 15, borderBottom: `1px solid ${dark ? '#2a2a2a' : '#f5f5f5'}`, textAlign: 'center' }}>{badge(c.stats?.patch ?? 0, '', dark ? '#EF4444' : '#dc2626')}</td>
-                  <td style={{ padding: isMobile ? '10px 4px' : 15, borderBottom: `1px solid ${dark ? '#2a2a2a' : '#f5f5f5'}`, textAlign: 'center' }}>{badge(c.stats?.num ?? 0, '', dark ? '#A855F7' : '#9333ea')}</td>
+                  <td style={{ padding: isMobile ? '10px 1px' : 15, borderBottom: `1px solid ${dark ? '#2a2a2a' : '#f5f5f5'}`, textAlign: 'center' }}>{badge(c.stats?.total ?? 0, 'total', '')}</td>
+                  <td style={{ padding: isMobile ? '10px 1px' : 15, borderBottom: `1px solid ${dark ? '#2a2a2a' : '#f5f5f5'}`, textAlign: 'center' }}>{badge(c.stats?.rc ?? 0, '', dark ? '#F97316' : '#ea580c')}</td>
+                  <td style={{ padding: isMobile ? '10px 1px' : 15, borderBottom: `1px solid ${dark ? '#2a2a2a' : '#f5f5f5'}`, textAlign: 'center' }}>{badge(c.stats?.auto ?? 0, '', dark ? '#3B82F6' : '#2563eb')}</td>
+                  <td style={{ padding: isMobile ? '10px 1px' : 15, borderBottom: `1px solid ${dark ? '#2a2a2a' : '#f5f5f5'}`, textAlign: 'center' }}>{badge(c.stats?.patch ?? 0, '', dark ? '#EF4444' : '#dc2626')}</td>
+                  <td style={{ padding: isMobile ? '10px 1px' : 15, borderBottom: `1px solid ${dark ? '#2a2a2a' : '#f5f5f5'}`, textAlign: 'center' }}>{badge(c.stats?.num ?? 0, '', dark ? '#A855F7' : '#9333ea')}</td>
                 </tr>
               ))}
               {renderLimit < sorted.length && (

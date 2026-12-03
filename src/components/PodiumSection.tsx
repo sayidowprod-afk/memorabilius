@@ -47,7 +47,7 @@ function PodiumColumn({ entries }: { entries: PodiumEntry[] }) {
     <div className="podium-col">
       <Link href={`/galerie/${first.userId}`} className="podium-hero" style={t1.color ? ({ ['--pt' as string]: t1.color } as React.CSSProperties) : undefined}>
         <span className="podium-hero-k da-display">1er</span>
-        {first.avatarUrl ? <img src={first.avatarUrl} alt={first.displayName} className="podium-hero-av" /> : <span className="podium-hero-av podium-ini da-display">{first.displayName.charAt(0).toUpperCase()}</span>}
+        {first.avatarUrl ? <img src={first.avatarUrl} alt={first.displayName} className="podium-hero-av" loading="lazy" decoding="async" /> : <span className="podium-hero-av podium-ini da-display">{first.displayName.charAt(0).toUpperCase()}</span>}
         <span className="podium-hero-name da-display">{first.displayName}</span>
         {t1.id && <span className="podium-lg"><TeamBadge teamId={t1.id} size={16} /></span>}
         <span className="podium-hero-v da-display">+{first.count}<small>{T('cardsW')}</small></span>
@@ -58,7 +58,7 @@ function PodiumColumn({ entries }: { entries: PodiumEntry[] }) {
           return (
             <Link key={entry.userId} href={`/galerie/${entry.userId}`} className={`podium-row${tb.color ? ' podium-row-tm' : ''}`} style={tb.color ? ({ ['--pt' as string]: tb.color } as React.CSSProperties) : undefined}>
               <span className="podium-rank da-display" style={{ color: i < 2 ? RANK[i + 1] : undefined }}>{i + 2}</span>
-              {entry.avatarUrl ? <img src={entry.avatarUrl} alt={entry.displayName} className="podium-avatar" /> : <span className="podium-avatar podium-ini da-display">{entry.displayName.charAt(0).toUpperCase()}</span>}
+              {entry.avatarUrl ? <img src={entry.avatarUrl} alt={entry.displayName} className="podium-avatar" loading="lazy" decoding="async" /> : <span className="podium-avatar podium-ini da-display">{entry.displayName.charAt(0).toUpperCase()}</span>}
               <span className="podium-name da-display">{entry.displayName}</span>
               {tb.id && <span className="podium-lg"><TeamBadge teamId={tb.id} size={15} /></span>}
               <span className="podium-count da-display">+{entry.count}</span>

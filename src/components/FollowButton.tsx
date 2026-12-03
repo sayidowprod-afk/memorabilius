@@ -1,4 +1,5 @@
 'use client'
+import { shared, forgetShared } from '@/lib/shared'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useLang } from '@/lib/LangContext'
@@ -16,11 +17,11 @@ export default function FollowButton({ targetUserId, accent }: { targetUserId: s
     let cancelled = false
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       const uid = session?.user?.id ?? null
+      // bouton masqué (visiteur, ou sa propre galerie) : inutile d'interroger la base
+      if (!uid || uid === targetUserId) return
       const [{ count }, followRow] = await Promise.all([
-        supabase.from('follows').select('*', { count: 'exact', head: true }).eq('followed_id', targetUserId),
-        uid
-          ? supabase.from('follows').select('id').eq('follower_id', uid).eq('followed_id', targetUserId).maybeSingle()
-          : Promise.resolve({ data: null }),
+        shared(`followers:${targetUserId}`, () => supabase.from('follows').select('*', { count: 'exact', head: true }).eq('followed_id', targetUserId)),
+        shared(`isfollowing:${uid}:${targetUserId}`, () => supabase.from('follows').select('id').eq('follower_id', uid).eq('followed_id', targetUserId).maybeSingle()),
       ])
       if (cancelled) return
       setUserId(uid)
@@ -42,6 +43,9 @@ export default function FollowButton({ targetUserId, accent }: { targetUserId: s
       const { error } = await supabase.from('follows').insert({ follower_id: userId, followed_id: targetUserId })
       if (!error) { setFollowing(true); setFollowerCount(c => (c ?? 0) + 1) }
     }
+    forgetShared(`followers:${targetUserId}`)
+    forgetShared(`following:${userId}`)
+    forgetShared(`isfollowing:${userId}:${targetUserId}`)
     setBusy(false)
   }
 

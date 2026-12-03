@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { TEAM_COLORS } from '@/lib/teamColors'
-import { SPORTS_TEAMS, teamLogoUrl } from '@/lib/sportsTeams'
+import { SPORTS_TEAMS, teamLogoUrl, smallLogo } from '@/lib/sportsTeams'
 import SetlistReportDialog from '@/components/SetlistReportDialog'
 import './sl2.css'
 import Breadcrumb from '@/components/Breadcrumb'
@@ -148,7 +148,7 @@ function cleanTeamRows(all: Entry[]): Entry[] {
 const LEAGUE_OF: Record<string, string> = { nba: 'nba', nfl: 'nfl', baseball: 'mlb', hockey: 'nhl' }
 const teamOf = (name: string | null, sport: string) => { if (!name) return null; const lg = LEAGUE_OF[sport]; return SPORTS_TEAMS.find(t => tkey(t.name) === tkey(name) && (!lg || t.sport === lg)) || null }
 const colorOf = (name: string | null, sport: string) => (name && TEAM_COLORS[name]?.primary) || teamOf(name, sport)?.color || '#1b3a8a'
-const logoOf = (name: string | null, sport: string) => { const t = teamOf(name, sport); return t ? teamLogoUrl(t, true) : null }
+const logoOf = (name: string | null, sport: string) => { const t = teamOf(name, sport); return t ? smallLogo(teamLogoUrl(t, true), 100) : null }
 
 export default function SetPage({ setId }: { setId: string }) {
   const T = useT()

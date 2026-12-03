@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { playerRowsBySet } from '@/lib/playerRowsBySet'
 import { toViewerCard, type CardRow } from '@/lib/viewerCard'
 import type { ViewerCardData } from '@/components/Viewer3D'
 import { matchesEntryExact } from '@/lib/setMatcher'
@@ -94,13 +95,13 @@ export default function ParallelsPanel({ card, currentUserId, metaColor, textCol
         return (st.year === yr ? 3 : 0) + (card.y && norm(st.name).includes(norm(card.y)) ? 3 : 0) - extra * 2
       }
       const ranked = ((data || []) as Omit<SetRow, 'lignes'>[]).sort((x, y) => score(y) - score(x)).slice(0, 6)
-      // simple test d'existence (limit 1) au lieu d'un décompte exact : seul « > 0 » sert, et le décompte parcourait toutes les lignes du joueur dans le set
+      // seul « le joueur est-il dans ce set ? » sert : les 6 sets sont interrogés en UNE demande (avant : six)
       const cacheKey = `${name}|${yr}|${card.s || ''}|${card.br || ''}`
       let list = listCache.get(cacheKey)
       if (!list) {
-        const counts = await Promise.all(ranked.map(st => supabase.from('card_set_entries').select('id').eq('set_id', st.id).ilike('player_name', name).limit(1).then(r => (r.data?.length || 0))))
+        const found = await playerRowsBySet(ranked.map(st => st.id), name, 'set_id')
         if (cancel) return
-        list = ranked.map((st, i) => ({ ...st, lignes: counts[i] })).filter(st => st.lignes > 0)
+        list = ranked.map(st => ({ ...st, lignes: found.get(st.id)?.length || 0 })).filter(st => st.lignes > 0)
         listCache.set(cacheKey, list)
       }
       if (cancel) return

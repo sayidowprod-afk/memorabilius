@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import GalerieClient from './GalerieClient'
 import { resolveProfileBySlugParam, canonicalProfileSlug } from '@/lib/resolveProfileSlug'
 import { createServerClient } from '@/lib/supabaseServer'
+import { PROFILE_COLUMNS } from '@/lib/profileColumns'
 
 // Sans timeout sur ce client, un hang Supabase (incident externe ou
 // connexion coupee sans RST) bloquait le rendu de CETTE page jusqu'au kill
@@ -115,13 +116,19 @@ export interface PreviewCard { id: string; image_recto: string; is_horizontal: b
 // Note : PreviewCard est dupliqué (structure identique) côté GalerieClient
 // plutôt qu'importé, pour garder ce composant client autonome. userId est
 // déjà résolu (UUID) à ce stade.
-async function fetchInitialPreview(userId: string): Promise<{ cards: PreviewCard[]; grail: PreviewCard[] }> {
-  const empty = { cards: [], grail: [] }
+const HEADER_FIELDS = ['id', 'slug', 'display_name', 'avatar_url', 'bio', 'instagram', 'twitter', 'discord', 'is_donor', 'titre_special',
+  'favorite_team', 'favorite_teams', 'created_at', 'last_seen', 'stats_total', 'stats_rc', 'stats_auto', 'stats_patch', 'stats_num', 'pcs',
+  'galerie_theme', 'galerie_cadre', 'galerie_fond_cartes', 'couleur_bordure', 'page_banner', 'page_bg', 'page_frame_color', 'page_name_color',
+  'page_pattern', 'collection_focus', 'lien_csv', 'lien_logo', 'is_demo']
+
+// Le profil et le Grail Wall partent avec la page : l'en-tête a tout de suite sa taille finale (avant, il grandissait après coup et poussait tout vers le bas).
+async function fetchInitialPreview(userId: string): Promise<{ cards: PreviewCard[]; grail: PreviewCard[]; profile: Record<string, unknown> | null }> {
+  const empty = { cards: [], grail: [], profile: null }
   try {
     // Profil et listes demandés EN MÊME TEMPS (avant : le profil d'abord, puis le reste = un aller-retour de plus avant d'envoyer la page).
     // Pour une galerie basée sur un CSV externe (rare) ces listes sont demandées pour rien, c'est sans conséquence.
     const [{ data: profile }, { data: privateRows }, { data: rows }, { data: grailRows }] = await Promise.all([
-      supabase.from('profiles').select('lien_csv, gallery_order').eq('id', userId).single(),
+      supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).single(),
       supabase.from('cartes_privees').select('card_key').eq('user_id', userId),
       (async () => {
         const q = (cols: string) => supabase.from('cartes_manuelles').select(cols).eq('user_id', userId).not('image_recto', 'is', null).order('position', { ascending: true }).limit(80)
@@ -130,7 +137,11 @@ async function fetchInitialPreview(userId: string): Promise<{ cards: PreviewCard
       })(),
       supabase.from('grail_cards').select('card_key').eq('user_id', userId).order('position').limit(5),
     ])
-    if (!profile || profile.lien_csv) return empty
+    if (!profile) return empty
+    // Seuls les champs affichés dans l'en-tête sont recopiés dans la page (liste fermée) : jamais l'e-mail ni les réglages personnels,
+    // ni l'ordre des cartes (jusqu'à 400 Ko). Le navigateur relit le profil de toute façon.
+    const publicProfile = Object.fromEntries(HEADER_FIELDS.map(k => [k, (profile as Record<string, unknown>)[k]]).filter(([, v]) => v !== undefined))
+    if (profile.lien_csv) return { cards: [], grail: [], profile: publicProfile }
     const privateSet = new Set((privateRows || []).map((r: any) => r.card_key))
 
     let candidates = (rows || []).filter((r: any) => !privateSet.has(r.image_recto))
@@ -148,17 +159,18 @@ async function fetchInitialPreview(userId: string): Promise<{ cards: PreviewCard
     const grailKeys = (grailRows || []).map((r: any) => r.card_key).filter((k: string) => !privateSet.has(k))
     let grail: PreviewCard[] = []
     if (grailKeys.length > 0) {
-      const { data: grailCardRows } = await supabase
-        .from('cartes_manuelles').select('id, image_recto, is_horizontal')
-        .in('image_recto', grailKeys)
+      const q = (cols: string) => supabase.from('cartes_manuelles').select(cols).in('image_recto', grailKeys)
+      let r = await q('id, image_recto, is_horizontal, image_recto_thumb')
+      if (r.error) r = await q('id, image_recto, is_horizontal')
+      const grailCardRows = r.data
       const byKey = new Map((grailCardRows || []).map((r: any) => [r.image_recto, r]))
       grail = grailKeys
         .map(k => byKey.get(k))
         .filter(Boolean)
-        .map((r: any) => ({ id: r.id, image_recto: r.image_recto, is_horizontal: !!r.is_horizontal }))
+        .map((r: any) => ({ id: r.id, image_recto: r.image_recto, is_horizontal: !!r.is_horizontal, thumb: r.image_recto_thumb || undefined }))
     }
 
-    return { cards, grail }
+    return { cards, grail, profile: publicProfile }
   } catch {
     return empty
   }
@@ -195,10 +207,10 @@ export default async function GaleriePage({
     }
   }
 
-  const { cards: initialCards, grail: initialGrailCards } = await fetchInitialPreview(userId)
+  const { cards: initialCards, grail: initialGrailCards, profile: initialProfile } = await fetchInitialPreview(userId)
   return (
     <Suspense fallback={<div style={{ padding: '80px 20px', textAlign: 'center', color: '#999', fontSize: 14 }}>Chargement de la galerie…</div>}>
-      <GalerieClient userId={userId} initialCards={initialCards} initialGrailCards={initialGrailCards} />
+      <GalerieClient userId={userId} initialCards={initialCards} initialGrailCards={initialGrailCards} initialProfile={initialProfile} initialNoel={new Date().getMonth() === 11} />
     </Suspense>
   )
 }

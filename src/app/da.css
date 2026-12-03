@@ -247,7 +247,7 @@ h1 { line-height: 1.02; }
 .da-profile .header-stats-block > div:first-child > div { border-right-color: color-mix(in srgb, var(--da-accent, var(--accent, #003da6)) 55%, transparent) !important; }
 
 /* pas de fond de chargement (shimmer) derriere les images transparentes (logos, badges) */
-img[src$=".png"], img[src$=".svg"] { background: none !important; animation: none !important; }
+img[src$=".png"], img[src*=".png?v="], img[src$=".svg"] { background: none !important; animation: none !important; }
 
 /* ── Reflet holo leger (voir components/HoloLight.tsx) : galerie, accueil, listes -- jamais le visualiseur 3D ni le partage ── */
 @media (hover: hover) and (pointer: fine) {
@@ -611,7 +611,8 @@ html[data-theme="light"] .cf-loader i, :root:not([data-theme="dark"]) .cf-loader
 @keyframes cdj-wiggle { 0%, 80%, 100% { rotate: 0deg; } 86% { rotate: -2.5deg; } 92% { rotate: 1.5deg; } 97% { rotate: 0deg; } }
 .cdj-sheen { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .cdj-sheen::after { content: ''; position: absolute; top: -20%; bottom: -20%; width: 40%; left: -60%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: cdj-sheen 7s ease-in-out 1.5s infinite; }
-@keyframes cdj-sheen { 0% { left: -60%; } 55%, 100% { left: 130%; } }
+/* par transform (et non left) : le déplacement ne fait plus recalculer la mise en page à chaque image. 475 % de sa largeur = de -60 % à 130 % */
+@keyframes cdj-sheen { 0% { transform: translateX(0) skewX(-18deg); } 55%, 100% { transform: translateX(475%) skewX(-18deg); } }
 @media (max-width: 700px) { .cdj-scratch { animation: cdj-float 8s ease-in-out infinite alternate; } .cdj-scratch:hover { scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .cdj-scratch, .cdj-sheen::after, .cdj-sp { animation: none; } }
 /* N10 : carte du jour revelee, meme reflet + etoiles dorees */
@@ -1304,7 +1305,7 @@ h1, h2, h3, .section-title, .da-h2, .da-display { text-wrap: balance; }
 .da-help-tip { position: absolute; z-index: 60; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); width: max-content; max-width: min(260px, 70vw); padding: 9px 12px; background: var(--bg2, #0e1530); color: var(--text, #f0f0f0); border: 2px solid #3a4a8a; box-shadow: 0 8px 24px rgba(0,0,0,.45); font: 500 13px/1.45 system-ui, sans-serif; text-transform: none; letter-spacing: 0; text-align: left; white-space: normal; }
 
 /* 99 · Chargement doux des images de cartes : fond animé + image floue qui se précise */
-.da-img-box { background-image: linear-gradient(100deg, rgba(255,255,255,0.04) 20%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.04) 80%); background-size: 200% 100%; animation: daImgShimmer 1.4s linear 6; }
+.da-img-box { background-image: linear-gradient(100deg, rgba(255,255,255,0.04) 20%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.04) 80%); background-size: 200% 100%; } /* fond fixe : animé, il faisait recalculer toute la page à chaque image affichée (voir globals.css) */
 .da-img-box img { transition: opacity 0.35s ease, filter 0.35s ease; }
 .da-img-box img.da-img-loading { opacity: 0; filter: blur(10px); }
 @keyframes daImgShimmer { to { background-position: -200% 0; } }
@@ -1508,6 +1509,8 @@ html[data-accent] .nav-gallery-card-2 { background: linear-gradient(160deg, var(
    (avant : atténué à 16 % en mode clair, ce qui donnait l'impression que le réglage de fond ne marchait pas). */
 .gtheme-bg { background-color: #0a0f24; }
 .gtheme-layer { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+/* saison coupée par le membre : le fond de Noël envoyé par le serveur reste caché jusqu'à ce que le site le retire */
+html:not([data-season="noel"]) .gtheme-noel { display: none; }
 .gtheme-bg[data-gtheme="bois"] { background: repeating-linear-gradient(90deg, #4a2f19 0 46px, #3d2714 46px 49px, #52351d 49px 92px, #3d2714 92px 95px), #3d2714; background-blend-mode: normal; }
 .gtheme-bg[data-gtheme="marbre"] { background: radial-gradient(ellipse at 20% 15%, rgba(255,255,255,.10), transparent 45%), radial-gradient(ellipse at 80% 70%, rgba(255,255,255,.08), transparent 50%), linear-gradient(135deg, #0b0c12 0%, #1b1d29 45%, #0d0e15 100%); }
 .gtheme-bg[data-gtheme="tapis"] { background: radial-gradient(circle at 30% 25%, #1f7a42 0%, #0f4a28 55%, #08301a 100%); }
@@ -3531,6 +3534,11 @@ html[data-season="noel"] .jm-ban-b:not(#z) { background: linear-gradient(180deg,
 html[data-season="noel"] .card-grid:not([data-cardbg]) .card-item:not(#z) .gc-bot > div:first-child > p:not(.gc-name) {
   white-space: normal !important; overflow-wrap: anywhere; word-break: normal; max-width: 100%; padding: 0 10px; line-height: 1.2; text-overflow: clip;
 }
+/* La ligne « année + collection » est dans un span interne : il doit lui aussi passer à la ligne */
+.card-grid[data-cardbg="pain_epice"] .card-item:not(#z) .gc-bot > div:first-child > p:not(.gc-name) > span,
+html[data-season="noel"] .card-grid:not([data-cardbg]) .card-item:not(#z) .gc-bot > div:first-child > p:not(.gc-name) > span {
+  white-space: normal !important; min-width: 0; max-width: 100%; text-align: center;
+}
 @media (max-width: 640px) {
   .card-grid[data-cardbg="pain_epice"] .card-item:not(#z) .gc-bot > div:first-child > p:not(.gc-name),
   html[data-season="noel"] .card-grid:not([data-cardbg]) .card-item:not(#z) .gc-bot > div:first-child > p:not(.gc-name) { font-size: 11px !important; padding: 0 12px; }
@@ -3542,3 +3550,91 @@ html[data-season="noel"] .card-grid:not([data-cardbg]) .card-item:not(#z) .gc-bo
 .cdj-img[data-land], .cdj-ov-card[data-land], .cdj-wd a[data-land] { container-type: inline-size; }
 .cdj-img[data-land]::before { content: ""; display: block; width: 100%; aspect-ratio: 2.5 / 3.5; }
 .cdj-img[data-land] > img:not(#z), .cdj-ov-card[data-land] > img:not(#z), .cdj-wd a[data-land] > img:not(#z) { position: absolute; top: 70cqw; left: 50cqw; width: 140cqw; height: 100cqw; max-width: none; aspect-ratio: auto; object-fit: cover; transform: translate(-50%, -50%) rotate(90deg); }
+
+/* Mode léger automatique (petits appareils : peu de mémoire ou peu de cœurs ; ?leger=1 / ?leger=0 pour forcer) :
+   les décors restent, mais ne bougent plus. La neige est coupée dans SnowFall.tsx. */
+html[data-lite] .gs-mq,
+html[data-lite] .hero-glow,
+html[data-lite] .hero-wall-col,
+html[data-lite] .grail-museum::after { animation: none !important; }
+
+/* En-tête de galerie sur téléphone : toujours 2 colonnes et une ligne par valeur, pour que la hauteur ne change pas quand les valeurs arrivent */
+@media (max-width: 700px) {
+  .da-profile.pv2 .pv2-meta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 8px; width: 100%; }
+  .da-profile.pv2 .pv2-meta > div { padding: 0 12px; min-width: 0; }
+  .da-profile.pv2 .pv2-meta > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .da-profile.pv2 .pv2-meta b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Lots côté acheteur : bouton « + Lot », barre du bas, recherche / filtres de la fenêtre d'offre, détail des cartes d'un lot */
+.lot-btn { border: 2px solid #fff; background: rgba(6, 18, 46, .86); color: #fff; font: 800 10px system-ui; letter-spacing: .1em; text-transform: uppercase; padding: 6px 9px; min-height: 0; cursor: pointer; border-radius: 0; white-space: nowrap; }
+.lot-btn.on { background: #2f6bff; border-color: #2f6bff; }
+.lot-btn.lot-btn { min-width: 0 !important; width: auto; margin: 0; }
+@media (pointer: coarse) { .lot-btn.lot-btn { min-height: 34px !important; } }
+.lot-on-img { position: absolute; left: 16px; bottom: 8px; z-index: 5; }
+.lot-on-tile { position: absolute; left: 5px; bottom: 5px; z-index: 6; }
+@media (max-width: 700px) { .lot-btn { font-size: 9px; padding: 5px 7px; letter-spacing: .06em; } .lot-on-img { left: 12px; bottom: 6px; } .lot-on-tile { left: 3px; bottom: 3px; padding: 4px 5px; } }
+.lot-popup { display: flex; gap: 8px; align-items: stretch; }
+.lot-popup .lot-popup-offer { flex: 1; border: 0; background: #2f6bff; color: #fff; font-weight: 800; font-size: 14px; padding: 12px; cursor: pointer; border-radius: 0; }
+.lot-popup .lot-btn { font-size: 12px; padding: 0 16px; }
+
+.lot-bar { position: fixed; left: 0; right: 0; bottom: var(--bottom-nav-h, 0px); z-index: 900; background: #07143a; color: #fff; border-top: 3px solid #fff; box-shadow: 0 -6px 24px rgba(0, 0, 0, .4); padding: 8px max(14px, env(safe-area-inset-right, 0px)) calc(8px + var(--safe-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
+/* avec la nav de l'appli : elle gère déjà les boutons du téléphone ; on laisse la place des cartes « Ma galerie » qui dépassent */
+body.native-bottom-nav .lot-bar { padding-bottom: 26px; }
+/* fenêtres dans l'appli Android : leurs boutons restent au-dessus de ceux du téléphone */
+body.native-app .da-modal-back[data-variant="center"] { padding-top: calc(6px + var(--safe-top, 0px)); padding-bottom: calc(6px + var(--safe-bottom, 0px)); }
+body.native-app .da-modal-back[data-variant="center"] :is(.da-modal, .da-modal-pair) { max-height: calc(100dvh - 12px - var(--safe-top, 0px) - var(--safe-bottom, 0px)); }
+body.native-app .da-modal-back[data-variant="center"] .da-modal-pair > .da-modal { max-height: none; }
+body.native-app .da-modal-back .da-modal .da-modal-foot { padding-bottom: var(--sp-3); }
+body.native-app .da-modal-sheet { padding-bottom: var(--safe-bottom, 0px); }
+body.modal-fullscreen-active .lot-bar { display: none; }
+body.modal-fullscreen-active [data-floating] { display: none !important; }   /* bulle de messages et retour en haut : jamais par-dessus une fenêtre */
+.lot-bar-others { display: flex; gap: 6px; overflow-x: auto; max-width: 900px; margin: 0 auto 6px; }
+.lot-bar-others button { flex: none; border: 1px solid rgba(255,255,255,.4); background: transparent; color: #fff; font: 700 11px system-ui; padding: 3px 9px; min-height: 0; cursor: pointer; border-radius: 0; }
+.lot-bar-others button.on { background: #fff; color: #07143a; }
+.lot-bar-row { display: flex; align-items: center; gap: 12px; max-width: 900px; margin: 0 auto; }
+.lot-bar-thumbs { display: flex; flex: none; padding-left: 14px; }
+.lot-bar-thumbs img, .lot-bar-thumbs i { width: 32px; height: 44px; object-fit: cover; margin-left: -14px; border: 2px solid #fff; background: #17214a; }
+.lot-bar-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.lot-bar-txt b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lot-bar-txt small { font-size: 11px; color: #ffd98a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lot-bar-clear { flex: none; background: none; border: 0; color: rgba(255,255,255,.75); font: 700 12px system-ui; text-decoration: underline; cursor: pointer; padding: 6px 2px; min-height: 0; }
+.lot-bar-go { flex: none; border: 0; background: #2f6bff; color: #fff; font: 800 12px system-ui; letter-spacing: .06em; text-transform: uppercase; padding: 11px 16px; cursor: pointer; border-radius: 0; }
+@media (max-width: 520px) { .lot-bar-thumbs { display: none; } .lot-bar-row { gap: 8px; } .lot-bar-go { padding: 10px; font-size: 11px; } .lot-bar-txt b { font-size: 13px; } }
+
+.om-search { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+.om-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
+.om-filters select, .om-filters button { width: auto; max-width: 150px; min-height: 0; margin: 0; padding: 5px 9px; font: 700 11px system-ui; border: 2px solid var(--border, rgba(128,128,128,.35)); background: transparent; color: inherit; border-radius: 0; cursor: pointer; }
+.om-filters select option { color: #121212; }
+.om-filters .on { border-color: #2f6bff; background: #2f6bff; color: #fff; }
+.om-filters .om-reset { border-color: transparent; text-decoration: underline; }
+.om-more { align-self: stretch; min-height: 60px; flex: 0 0 90px; border: 2px dashed #2f6bff; background: transparent; color: #2f6bff; font: 800 11px system-ui; cursor: pointer; border-radius: 0; }
+.om-cards .om-more { grid-column: 1 / -1; }
+.om-picked { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; padding: 2px; }
+.om-picked button { position: relative; flex: none; width: 34px; height: 47px; padding: 0; min-height: 0; border: 2px solid #2f6bff; background: var(--bg3, #17214a); cursor: pointer; border-radius: 0; }
+.om-picked img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.om-picked span { position: absolute; top: 0; right: 0; background: #2f6bff; color: #fff; font-size: 8px; font-weight: 900; padding: 0 2px; line-height: 12px; }
+@media (max-width: 860px) { .om-filters { flex-wrap: nowrap; overflow-x: auto; } .om-filters > * { flex: none; } .om-picked { margin-top: 6px; } }
+
+.lot-cards { margin-top: 8px; }
+.lot-cards-toggle { background: none; border: 0; padding: 2px 0; min-height: 0; color: #2f6bff; font: 800 12px system-ui; cursor: pointer; }
+.lot-cards ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 8px; max-height: 260px; overflow-y: auto; }
+.lot-cards a { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; min-width: 0; }
+.lot-cards img, .lot-cards i { display: block; width: 100%; aspect-ratio: 2.5 / 3.5; object-fit: cover; background: var(--bg3, #17214a); }
+.lot-cards span { font-size: 10px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lot-cards small { font-size: 10px; opacity: .7; }
+
+/* Fenêtre d'une annonce : les autres cartes à vendre du même membre */
+.seller-more { flex: none; border-top: 2px solid rgba(255,255,255,.25); padding: 12px 16px 14px; min-width: 0; }
+.trade-popup-info .seller-more { padding: 12px 0 0; }
+.seller-more h4 { margin: 0 0 8px; font: 800 11px system-ui; letter-spacing: .1em; text-transform: uppercase; opacity: .75; }
+.seller-more ul { list-style: none; margin: 0; padding: 0 0 4px; display: flex; gap: 10px; overflow-x: auto; }
+.seller-more li { flex: 0 0 82px; display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.seller-more .sm-card { display: flex; flex-direction: column; gap: 3px; background: none; border: 0; padding: 0; min-height: 0; color: inherit; cursor: pointer; }
+.seller-more .sm-card img, .seller-more .sm-card i { display: block; width: 82px; height: 114px; object-fit: cover; border: 2px solid rgba(255,255,255,.35); background: #17214a; }
+.seller-more .sm-card:hover img { border-color: #fff; }
+.seller-more .sm-card small { font: 800 11px system-ui; color: #ffd98a; text-align: center; }
+.seller-more .sm-add { padding: 4px 0; }
+.seller-more .sm-all { display: block; width: 100%; margin-top: 10px; border: 2px solid #2f6bff; background: transparent; color: #7da6ff; font: 800 12px system-ui; letter-spacing: .06em; text-transform: uppercase; padding: 10px; cursor: pointer; border-radius: 0; }
+.seller-more .sm-all:hover { background: #2f6bff; color: #fff; }
+

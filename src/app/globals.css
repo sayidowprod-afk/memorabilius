@@ -557,25 +557,16 @@ section { contain: layout style; }
   .binder-shelf-ambient, .binder-ring-hole::after, .binder-reorder-ghost, .binder-slot-empty, .binder-cover-zoom { animation: none !important; }
 }
 
-/* Éviter le FOUC sur les images — effet shimmer pendant le chargement,
-   invisible une fois l'image peinte par-dessus (opaque). Anime bien
-   background-position (pas opacity : opacity s'appliquerait a l'image
-   ELLE-MEME, pas juste au fond derriere, donc resterait visible et ferait
-   clignoter les photos deja chargees -- logo, cartes, etc. -- essaye puis
-   revert suite a un signalement utilisateur). */
+/* Fond d'attente derrière les images, invisible une fois l'image peinte par-dessus (opaque).
+   Il n'est PLUS animé : le reflet (background-position) obligeait le navigateur à recalculer toute la page à chaque image affichée à l'écran,
+   pendant ~8 s après chaque nouvelle photo — processeur saturé au défilement et à la recherche sur téléphone. */
 img {
   aspect-ratio: attr(width) / attr(height);
   background: linear-gradient(90deg, #eef0f3 25%, #f8f9fb 37%, #eef0f3 63%);
   background-size: 400% 100%;
-  /* 5 passages seulement (~8 s) : « infinite » faisait tourner une animation sur CHAQUE image de la page à vie (des centaines en galerie), même une fois l'image affichée = processeur chargé */
-  animation: img-shimmer 1.6s ease 5;
-}
-@keyframes img-shimmer {
-  0% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  img { animation: none; background: #f0f0f0; }
+  img { background: #f0f0f0; }
 }
 
 .kofi-btn:hover { opacity: 0.85; }
@@ -698,6 +689,7 @@ body {
 }
 [data-theme="dark"] .stat-flash { animation-name: statFlashDark; }
 .stat-flash { display: inline-block; animation: statFlash 0.5s ease-out; }
+div.da-num.stat-flash { display: block; } /* le chiffre garde sa largeur : sinon tout le bloc bougeait pendant l'éclat */
 @keyframes statFlashDark {
   0%   { transform: scale(1.18); color: #5b8def; }
   100% { transform: scale(1); }
@@ -960,3 +952,15 @@ html, body { overflow-x: clip; max-width: 100%; }
    plus courte décale tout le contenu de quelques pixels sur ordinateur. */
 html { scrollbar-gutter: stable; }
 body { overscroll-behavior-x: none; }
+
+/* Démarrage : aucun fondu (voir layout.tsx) */
+html[data-boot] *, html[data-boot] *::before, html[data-boot] *::after { transition: none !important; }
+/* Animations hors de l'écran mises en pause (voir PauseOffscreen.tsx) */
+[data-asleep], [data-asleep]::before, [data-asleep]::after, [data-asleep] *, [data-asleep] *::before, [data-asleep] *::after { animation-play-state: paused !important; }
+
+/* bandeau « Ton année en cartes » : place prise dès le premier affichage (voir WrappedBanner.tsx) */
+.year-bar { display: none; }
+html[data-yearbar] .year-bar { display: flex; }
+
+/* les marges du haut d'une page restent à l'intérieur de son conteneur : sinon il descendait de 40 px quand le contenu remplaçait l'attente */
+.page-transition { display: flow-root; }

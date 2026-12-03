@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { useLang } from '@/lib/LangContext'
+import { makeAvatar } from '@/lib/thumbnail'
 
 export default function EditerTeam({ params }: { params: Promise<{ teamId: string }> }) {
   const { teamId } = use(params)
@@ -37,9 +38,10 @@ export default function EditerTeam({ params }: { params: Promise<{ teamId: strin
     if (!file) return
     if (file.size > 2 * 1024 * 1024) { toast.error(t('teamedit_err_size')); return }
     setUploading(true)
-    const ext = file.name.split('.').pop()
+    const photo = (await makeAvatar(file)) || file
+    const ext = photo.name.split('.').pop()
     const path = `teams/${teamId}/avatar.${ext}`
-    const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true })
+    const { error } = await supabase.storage.from('avatars').upload(path, photo, { upsert: true, contentType: photo.type, cacheControl: '31536000' })
     if (error) { toast.error(t('teamedit_err_upload') + ' ' + error.message); setUploading(false); return }
     const { data } = supabase.storage.from('avatars').getPublicUrl(path)
     const url = data.publicUrl + '?t=' + Date.now()

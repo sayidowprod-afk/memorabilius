@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase'
 import { SPORTS_TEAMS, teamLogoUrl, SPORT_LABELS, type Sport } from '@/lib/sportsTeams'
 
 interface Card {
-  f: string; b?: string; n: string; t: string; y: string
+  f: string; b?: string; fHd?: string; bHd?: string; n: string; t: string; y: string
   br: string; s: string; v: string; num: string
   auto: boolean; rc: boolean; patch: boolean; g: string
   is_horizontal?: boolean
@@ -82,6 +82,12 @@ const loadImage = (src: string): Promise<HTMLImageElement> =>
     img.onerror = () => resolve(img) // reste "cassee" (0x0) -- gere par l'appelant (voir drawImage plus bas)
     img.src = proxied(src)
   })
+
+// La photo HD quand elle existe, sinon (ou si elle ne charge pas) la version normale
+const loadBest = async (hd: string | undefined, std: string) => {
+  if (hd) { const img = await loadImage(hd); if (img.naturalWidth) return img }
+  return loadImage(std)
+}
 
 // Police "Surfquest" de la DA (gros titres/chiffres sur le site, voir da.css)
 // -- chargee explicitement via FontFace : contrairement au CSS, un <canvas>
@@ -187,10 +193,10 @@ export default function CardPhotoExport({ card, accent: accentProp, onClose, own
     const cache = imgCache.current
     let img: HTMLImageElement
     if (side === 'verso' && card.b) {
-      if (!cache.b) cache.b = await loadImage(card.b)
+      if (!cache.b) cache.b = await loadBest(card.bHd, card.b)
       img = cache.b
     } else {
-      if (!cache.f) cache.f = await loadImage(card.f)
+      if (!cache.f) cache.f = await loadBest(card.fHd, card.f)
       img = cache.f
     }
 

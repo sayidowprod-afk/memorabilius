@@ -9,8 +9,8 @@ const BOXES: Record<string, [number, number, number, number]> = {
   footer: [508, 1868, 3984, 1260],  // federation-carte-footer.png (emblème + texte)
 }
 const SRC: Record<string, string> = {
-  emblem: '/federation-carte.png',
-  footer: '/federation-carte-footer.png',
+  emblem: '/federation-carte.png?v=2',
+  footer: '/federation-carte-footer.png?v=2',
 }
 
 export default function FederationLogo({

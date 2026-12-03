@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin, getUserFromRequest, postMessage } from '@/lib/shipmentServer'
 import { notifyOffer } from '@/lib/offersServer'
-import { offerBubble, parsePrice, cleanMessage, OFFER_TTL_HOURS, MAX_OPEN_OFFERS } from '@/lib/offers'
+import { offerBubble, parsePrice, cleanMessage, OFFER_TTL_HOURS, MAX_OPEN_OFFERS, MAX_LOT } from '@/lib/offers'
 import { fmtPrice } from '@/lib/marketplace'
 
 export const maxDuration = 30
@@ -18,8 +18,8 @@ export async function POST(req: NextRequest) {
     const price = parsePrice(body?.price)
     if (price == null) return NextResponse.json({ error: 'Indique un prix valide.' }, { status: 400 })
 
-    // Une ou plusieurs cartes (offre groupée, 10 max) : chacune est relue en base (au vendeur, à vendre, ni vendue ni réservée).
-    const ids = Array.from(new Set((Array.isArray(body?.cardIds) && body!.cardIds!.length ? (body!.cardIds as unknown[]) : [cardId]).map(String))).slice(0, 10)
+    // Une ou plusieurs cartes (offre groupée, MAX_LOT cartes max ; une carte sans prix affiché est acceptée) : chacune est relue en base (au vendeur, à vendre, ni vendue ni réservée).
+    const ids = Array.from(new Set((Array.isArray(body?.cardIds) && body!.cardIds!.length ? (body!.cardIds as unknown[]) : [cardId]).map(String))).slice(0, MAX_LOT)
     const { data: rows } = await supabaseAdmin.from('cartes_manuelles').select('*').in('id', ids).eq('user_id', sellerId)
     const cardsDb = ids.map(i => (rows || []).find(r => String(r.id) === i)).filter(Boolean) as any[]
     if (cardsDb.length !== ids.length || cardsDb.some(c => !c.disponible_vente || c.vendue)) return NextResponse.json({ error: ids.length > 1 ? 'Une des cartes n’est plus à vendre.' : 'Cette carte n’est plus à vendre.' }, { status: 409 })
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     const inOpen = new Set((open || []).flatMap(o => [String(o.card_id), ...((o.card?.lot as { id: string }[] | undefined) || []).map(x => String(x.id))]))
     if (ids.some(i => inOpen.has(i))) return NextResponse.json({ error: 'Tu as déjà une offre en cours sur une de ces cartes.' }, { status: 409 })
 
-    const one = (c: any) => ({ id: String(c.id), nom: c.nom, annee: c.annee, marque: c.marque, image: c.image_recto, prix: c.prix_vente != null ? Number(c.prix_vente) : null })
+    const one = (c: any) => ({ id: String(c.id), nom: c.nom, annee: c.annee, marque: c.marque, image: c.image_recto, thumb: c.image_recto_thumb || null, prix: c.prix_vente != null ? Number(c.prix_vente) : null })
     const snapshot = cardsDb.length === 1
       ? one(cardsDb[0])
       : { id: String(cardsDb[0].id), nom: `Lot de ${cardsDb.length} cartes`, annee: null, marque: cardsDb.map(c => c.nom).slice(0, 3).join(', ') + (cardsDb.length > 3 ? ` +${cardsDb.length - 3}` : ''), image: cardsDb[0].image_recto, prix: asking, lot: cardsDb.map(one) }

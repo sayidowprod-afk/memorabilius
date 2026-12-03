@@ -56,21 +56,30 @@ export async function computePartners(supabase: SupabaseClient, userId: string, 
   const likeSafe = (s: string) => s.replace(/[%_\\]/g, c => `\\${c}`).replace(/[,()"]/g, ' ')
   const theirCardsPromise = (async () => {
     const out: Row[] = []
-    for (let i = 0; i < wishNames.length && out.length < MAX_ROWS; i += 25) {
-      const orFilter = wishNames.slice(i, i + 25).map(n => `nom.ilike.${likeSafe(n)}`).join(',')
-      out.push(...await fetchAll<Row>((a, b) => supabase.from('cartes_manuelles').select(CARD_COLS).neq('user_id', userId).or(orFilter).range(a, b)))
+    // les demandes partent par groupes de PARALLEL au lieu d'une à la fois (une grosse wishlist en enchaînait plus de 20)
+    const PARALLEL = 4
+    const run = async (jobs: (() => Promise<Row[]>)[]) => {
+      for (let i = 0; i < jobs.length && out.length < MAX_ROWS; i += PARALLEL) {
+        for (const rows of await Promise.all(jobs.slice(i, i + PARALLEL).map(j => j()))) out.push(...rows)
+      }
     }
+    const nameJobs: (() => Promise<Row[]>)[] = []
+    for (let i = 0; i < wishNames.length; i += 25) {
+      const orFilter = wishNames.slice(i, i + 25).map(n => `nom.ilike.${likeSafe(n)}`).join(',')
+      nameJobs.push(() => fetchAll<Row>((a, b) => supabase.from('cartes_manuelles').select(CARD_COLS).neq('user_id', userId).or(orFilter).range(a, b)))
+    }
+    await run(nameJobs)
     // wishlists « équipe seule » : cartes de cette équipe (et AUTO / RC / PATCH si demandés)
-    for (const tw of myTeamWishes.slice(0, 10)) {
+    await run(myTeamWishes.slice(0, 10).map(tw => () => {
       const team = String(tw.equipe).replace(/[%_\,()"]/g, ' ').trim()
-      out.push(...await fetchAll<Row>((a, b) => {
+      return fetchAll<Row>((a, b) => {
         let q = supabase.from('cartes_manuelles').select(CARD_COLS).neq('user_id', userId).ilike('equipe', `%${team}%`)
         if (tw.auto) q = q.eq('auto', true)
         if (tw.rc) q = q.eq('rc', true)
         if (tw.patch) q = q.eq('patch', true)
         return q.range(a, Math.min(b, a + 499))
-      }))
-    }
+      })
+    }))
     return out
   })()
   let [allCards, allWishes, privees] = await Promise.all([

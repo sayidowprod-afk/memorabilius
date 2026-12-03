@@ -203,9 +203,9 @@ function CommentItem({
   )
 }
 
-export default function GalerieComments({ galerieUserId, accent, isOwner, cardKey, binderId, notifyUserId, emptyLabel }: {
+export default function GalerieComments({ galerieUserId, accent, isOwner, cardKey, binderId, emptyLabel }: {
   galerieUserId: string; accent: string; isOwner: boolean
-  cardKey?: string; binderId?: number; notifyUserId?: string; emptyLabel?: string
+  cardKey?: string; binderId?: number; emptyLabel?: string
 }) {
   const T = useT()
   const [comments, setComments] = useState<Comment[]>([])
@@ -307,12 +307,6 @@ export default function GalerieComments({ galerieUserId, accent, isOwner, cardKe
     setComments(roots.reverse())
   }
 
-  const getMyName = async () => {
-    if (!currentUserId) return 'Quelqu\'un'
-    const { data } = await supabase.from('profiles').select('display_name').eq('id', currentUserId).single()
-    return data?.display_name || 'Quelqu\'un'
-  }
-
   // Renvoie directement sur la carte/le classeur commenté, pas juste l'onglet commentaires général
   const commentLink = () => {
     if (binderId) return `/galerie/${galerieUserId}?tab=library&binder=${binderId}`
@@ -320,14 +314,15 @@ export default function GalerieComments({ galerieUserId, accent, isOwner, cardKe
     return `/galerie/${galerieUserId}?tab=comments`
   }
 
-  const sendCommentPush = async (targetUserId: string, msg: string, lien: string, commentId: string) => {
+  // Le serveur déduit lui-même le destinataire, le texte et le lien à partir du commentaire enregistré.
+  const sendCommentPush = async (commentId: string) => {
     try {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) return
       fetch('/api/comment-notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
-        body: JSON.stringify({ targetUserId, message: msg, lien, commentId }),
+        body: JSON.stringify({ commentId }),
       }).catch(() => {})
     } catch {}
   }
@@ -343,17 +338,7 @@ export default function GalerieComments({ galerieUserId, accent, isOwner, cardKe
       setJustPostedId(inserted.id)
       setTimeout(() => setJustPostedId(null), 1800)
     }
-    // Notifier le propriétaire (pas si c'est lui qui commente)
-    const target = notifyUserId ?? galerieUserId
-    if (currentUserId !== target && inserted) {
-      const name = await getMyName()
-      const what = binderId ? 'votre classeur' : cardKey ? 'votre carte' : 'votre galerie'
-      const msg = `${name} a commenté ${what} : "${message.trim().slice(0, 60)}${message.length > 60 ? '…' : ''}"`
-      const lien = commentLink()
-      // L'insert dans "notifications" se fait desormais cote serveur (voir
-      // comment-notify), seul endroit capable de verifier les preferences.
-      sendCommentPush(target, msg, lien, inserted.id)
-    }
+    if (inserted) sendCommentPush(inserted.id)
     // 897 : membres @mentionnés (notification), sans attendre
     if (inserted && /@[\p{L}\p{N}_.-]{2,30}/u.test(message)) {
       supabase.auth.getSession().then(({ data: { session } }) => {
@@ -393,15 +378,7 @@ export default function GalerieComments({ galerieUserId, accent, isOwner, cardKe
       setJustPostedId(inserted.id)
       setTimeout(() => setJustPostedId(null), 1800)
     }
-    // Notifier l'auteur du commentaire parent (pas si c'est soi-même)
-    const parentComment = comments.find(c => c.id === parentId) || comments.flatMap(c => c.replies).find(c => c.id === parentId)
-    if (parentComment && parentComment.author_id !== currentUserId && inserted) {
-      const name = await getMyName()
-      const notifMsg = `${name} a répondu à votre commentaire : "${msg.slice(0, 60)}${msg.length > 60 ? '…' : ''}"`
-      const lien = commentLink()
-      // Voir commentaire plus haut dans ce fichier -- insert deplace cote serveur.
-      sendCommentPush(parentComment.author_id, notifMsg, lien, inserted.id)
-    }
+    if (inserted) sendCommentPush(inserted.id)
     load()
   }
 

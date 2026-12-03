@@ -19,6 +19,7 @@ export default function Teams() {
   const [userTeamIds, setUserTeamIds] = useState<Set<number>>(new Set())
   const [hasCandidature, setHasCandidature] = useState<Set<number>>(new Set())
   const [loading, setLoading] = useState(false)
+  const [ready, setReady] = useState(false)
   const [newTeamName, setNewTeamName] = useState('')
   const [showCreate, setShowCreate] = useState(false)
 
@@ -38,22 +39,20 @@ export default function Teams() {
     })
   }, [])
 
+  // les teams et leurs totaux arrivent ensemble : affichées séparément, les lignes changeaient de place sous les yeux
   const loadTeams = async () => {
-    const { data } = await supabase.from('teams').select('*, team_members(count)').order('created_at', { ascending: false })
-    setTeams(data || [])
-    loadTeamsStats(data || [])
-  }
-
-  const loadTeamsStats = async (teamsList: any[]) => {
-    if (!teamsList.length) return
-    const ids = teamsList.map(t => t.id)
-    const { data: members } = await supabase.from('team_members').select('team_id, profiles(stats_total)').in('team_id', ids)
+    const [{ data }, { data: members }] = await Promise.all([
+      supabase.from('teams').select('*, team_members(count)').order('created_at', { ascending: false }),
+      supabase.from('team_members').select('team_id, profiles(stats_total)'),
+    ])
     const totals = new Map<number, number>()
     for (const m of members || []) {
       const prev = totals.get(m.team_id) || 0
       totals.set(m.team_id, prev + ((m.profiles as any)?.stats_total || 0))
     }
-    setTeamsStats(ids.map(id => ({ teamId: id, total: totals.get(id) || 0 })))
+    setTeamsStats((data || []).map(t => ({ teamId: t.id, total: totals.get(t.id) || 0 })))
+    setTeams(data || [])
+    setReady(true)
   }
 
   const joinTeam = async (teamId: number) => {
@@ -148,6 +147,7 @@ export default function Teams() {
         </div>
       )}
 
+      {!ready ? <div style={{ minHeight: '100vh' }} aria-busy="true" /> : (
       <div style={{ background: 'transparent', borderRadius: 0, overflow: 'hidden', border: `1px solid ${dark ? 'rgba(255,255,255,0.28)' : '#06122e'}` }}>
         <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 480 }}>
@@ -208,6 +208,7 @@ export default function Teams() {
         </table>
         </div>
       </div>
+      )}
     </div>
   )
 }

@@ -3,11 +3,14 @@ import { useEffect, useRef, useState } from 'react'
 
 // Loupe d'inspection : mode a part (ouvert par un bouton) qui affiche la carte a plat en grand et une lentille ronde x3 qui suit la
 // souris ou le doigt -- coins, surface, signature, numerotation. Separee du visualiseur 3D (la ou on fait tourner la carte).
-export default function LoupeOverlay({ front, back, onClose }: { front: string; back?: string; onClose: () => void }) {
+export default function LoupeOverlay({ front, back, frontFallback, backFallback, onClose }: { front: string; back?: string; frontFallback?: string; backFallback?: string; onClose: () => void }) {
   const [side, setSide] = useState<'front' | 'back'>('front')
   const [lens, setLens] = useState<{ x: number; y: number; px: number; py: number; w: number; h: number } | null>(null)
   const imgRef = useRef<HTMLImageElement>(null)
-  const src = side === 'back' && back ? back : front
+  const [broken, setBroken] = useState<string[]>([]) // HD introuvable (hors ligne par exemple) : version normale
+  const wanted = side === 'back' && back ? back : front
+  const spare = side === 'back' && back ? backFallback : frontFallback
+  const src = spare && broken.includes(wanted) ? spare : wanted
   const Z = 3, R = 70
 
   useEffect(() => {
@@ -36,7 +39,7 @@ export default function LoupeOverlay({ front, back, onClose }: { front: string; 
       )}
       <div className="loupe-stage" onClick={e => e.stopPropagation()} onPointerMove={track} onPointerDown={track} onPointerLeave={() => setLens(null)} onPointerUp={e => { if (e.pointerType === 'touch') setLens(null) }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img ref={imgRef} src={src} alt="" draggable={false} />
+        <img ref={imgRef} src={src} alt="" draggable={false} onError={() => { if (spare && !broken.includes(wanted)) setBroken(b => [...b, wanted]) }} />
         {lens && (
           <div className="loupe-lens" style={{
             left: lens.x - R, top: lens.y - R, width: R * 2, height: R * 2,

@@ -14,6 +14,8 @@ import type { EbayAnnonce } from '@/lib/ebayTrading'
 import { makeUseT } from '@/lib/i18nFeature'
 import { currentLocale } from '@/lib/uiLocale'
 
+import LotCards, { useOfferName } from '@/components/LotCards'
+
 const useT = makeUseT({
   colDate: ['Date', 'Date', 'Datum', 'Fecha', 'Data'],
   colItem: ['Article', 'Item', 'Artikel', 'Artículo', 'Articolo'],
@@ -441,6 +443,7 @@ function OffersBox({ offers, onAct, onNote }: {
   onNote: (n: { text: string; ko?: boolean }) => void
 }) {
   const T = useT()
+  const offerName = useOfferName()
   const [busy, setBusy] = useState<string | null>(null)
   const [counter, setCounter] = useState<string | null>(null) // offre dont la contre-proposition est ouverte
   const [price, setPrice] = useState('')
@@ -463,9 +466,10 @@ function OffersBox({ offers, onAct, onNote }: {
             <div key={o.id} className="mv-off">
               {o.card?.image ? <img className="mv-off-ph" src={o.card.image} alt="" loading="lazy" /> : <div className="mv-off-ph mv-off-no" aria-hidden="true">🃏</div>}
               <div className="mv-off-b">
-                <div className="ma-title">{o.card?.nom || T('cardWord')}</div>
+                <div className="ma-title">{offerName(o.card, T('cardWord'))}</div>
                 <div className="ma-line"><span className="da-num ma-price">{eur(Number(o.price))}</span>{asking !== null && <span className="ma-meta">{T('asking')} <s>{eur(asking)}</s></span>}</div>
                 <div className="ma-meta">{T('offerFrom', { x: o.buyer_name || T('aMember'), h: left })}{o.message ? ` · « ${o.message} »` : ''}</div>
+                <LotCards cards={o.card?.lot} />
                 {counter === o.id ? (
                   <div className="mv-off-act">
                     <input className="ma-det-in" style={{ width: 110 }} inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} placeholder={T('yourPrice')} aria-label={T('counterAria')} />
@@ -474,7 +478,7 @@ function OffersBox({ offers, onAct, onNote }: {
                   </div>
                 ) : (
                   <div className="mv-off-act">
-                    <button type="button" className="ma-btn primary" disabled={busy === o.id} onClick={async () => { if (await askConfirm(T('acceptConfirm', { p: eur(Number(o.price)), n: (o.card?.nom || T('thisCard')).slice(0, 50) }), { confirmLabel: T('acceptBtn') })) run(o.id, 'accept', undefined, T('offerAccepted')) }}>{T('acceptBtn')}</button>
+                    <button type="button" className="ma-btn primary" disabled={busy === o.id} onClick={async () => { if (await askConfirm(T('acceptConfirm', { p: eur(Number(o.price)), n: offerName(o.card, T('thisCard')).slice(0, 50) }), { confirmLabel: T('acceptBtn') })) run(o.id, 'accept', undefined, T('offerAccepted')) }}>{T('acceptBtn')}</button>
                     <button type="button" className="ma-btn" disabled={busy === o.id} onClick={() => { setCounter(o.id); setPrice('') }}>{T('counterOffer')}</button>
                     <button type="button" className="ma-btn ghost" disabled={busy === o.id} onClick={() => run(o.id, 'refuse', undefined, T('offerRefused'))}>{T('refuseBtn')}</button>
                   </div>

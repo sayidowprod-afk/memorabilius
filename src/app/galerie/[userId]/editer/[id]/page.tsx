@@ -16,6 +16,7 @@ import { checkUser } from '@/lib/currentUser'
 import { routeIsAnotherGallery, resolveRouteUserId } from '@/lib/routeUserId'
 import { galleryMemClear } from '@/lib/galleryMem'
 import { makeThumb } from '@/lib/thumbnail'
+import { nextPaint } from '@/lib/nextPaint'
 import { useLang } from '@/lib/LangContext'
 import CardScanner from '@/components/CardScanner'
 import CollectionTagSelect from '@/components/CollectionTagSelect'
@@ -40,9 +41,9 @@ const useT = makeUseT({
 })
 type TFn = ReturnType<typeof useT>
 
-// Réduit une photo importée à ~1600px avant traitement (évite les crashs mémoire
+// Réduit une photo importée à ~2400px avant traitement (évite les crashs mémoire
 // mobile causés par les photos 12 Mpx décodées en plusieurs bitmaps pleine résolution).
-async function downscaleToDataURL(file: File, maxDim = 1600): Promise<string> {
+async function downscaleToDataURL(file: File, maxDim = 2400): Promise<string> {
   // Les photos tres haute resolution (12000x9000+ px, capteurs recents) echouaient
   // parfois au decodage via <img> sur la WebView Android ("Image illisible,
   // reessayez") -- createImageBitmap emprunte un chemin de decodage different,
@@ -210,23 +211,29 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
   // la fiche connaît déjà la colonne quantite (migration appliquée) : on peut alors toujours la renvoyer
   const quantiteKnown = useRef(false)
   const thumbKnown = useRef(false) // la colonne image_recto_thumb existe (migration 20261117 appliquée)
+  const hadPrivateNote = useRef(false) // une note privée a bien été relue : la vider doit alors l'effacer
   const isHorizontalRef = useRef(false)
   useEffect(() => { isHorizontalRef.current = form.format === 'horizontal' || form.is_horizontal }, [form.format, form.is_horizontal])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session?.user) { router.push(`/galerie/${userId}`); return }
-      supabase.from('cartes_manuelles').select('*').eq('id', id).eq('user_id', session.user.id).single().then(({ data, error }) => {
+      Promise.all([
+        supabase.from('cartes_manuelles').select('*').eq('id', id).eq('user_id', session.user.id).single(),
+        // note privée : rangée à part, lisible du seul propriétaire (la table n'existe qu'après la migration 20261214 : erreur ignorée avant)
+        supabase.from('cartes_notes_privees').select('note').eq('card_id', id).maybeSingle(),
+      ]).then(([{ data, error }, { data: priv }]) => {
       if (error || !data) { router.push(`/galerie/${userId}`); return }
       quantiteKnown.current = data.quantite !== undefined
       thumbKnown.current = data.image_recto_thumb !== undefined
+      hadPrivateNote.current = !!priv?.note
       if (data.prix_vente == null && data.image_recto) {
         supabase.from('card_values').select('valeur').eq('user_id', session.user.id).eq('card_key', data.image_recto).maybeSingle().then(({ data: v }) => { if (v?.valeur != null) setForm(f => ({ ...f, prix_vente: String(v.valeur) })) })
       }
       const loadedForm = {
         nom: data.nom || '', equipe: data.equipe || '', annee: data.annee || '',
         marque: data.marque || '', collection: data.collection || '', variation: data.variation || '',
-        notes_perso: data.notes_perso || '', notes_perso_public: data.notes_perso_public || false,
+        notes_perso: data.notes_perso || (!data.notes_perso_public && priv?.note) || '', notes_perso_public: data.notes_perso_public || false,
         grade: data.grade || 'Raw', cert_number: data.cert_number || '', num: data.num || '', card_number: data.card_number || '',
         rc: data.rc || false, auto: data.auto || false, patch: data.patch || false, printing_plate: data.printing_plate || false,
         image_recto: data.image_recto || '', image_verso: data.image_verso || '',
@@ -336,8 +343,10 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
   // URL sans probleme : vraisemblablement une protection anti-bot cote CDN qui
   // bloque specifiquement les requetes CORS/JS. Same-origin = jamais de souci CORS.
   const handleRecrop = (side: 'recto' | 'verso') => {
-    const url = side === 'recto' ? form.image_recto : form.image_verso
-    if (!url) return
+    const std = side === 'recto' ? form.image_recto : form.image_verso
+    if (!std) return
+    // On repart de la photo HD quand elle existe : recadrer la version normale (840 px) ferait perdre le FHD.
+    let url = (side === 'recto' ? form.image_recto_hd : form.image_verso_hd) || std
     setRecropping(side)
     const img = new Image()
     img.onload = () => {
@@ -355,8 +364,12 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
         setRecropping(null)
       }
     }
-    img.onerror = () => { toast.error(t('addcard_err_image_unreadable')); setRecropping(null) }
-    img.src = `/api/proxy-image?url=${encodeURIComponent(url)}`
+    const load = () => { img.src = `/api/proxy-image?url=${encodeURIComponent(url)}` }
+    img.onerror = () => {
+      if (url !== std) { url = std; load(); return } // HD introuvable : la version normale
+      toast.error(t('addcard_err_image_unreadable')); setRecropping(null)
+    }
+    load()
   }
 
   // Détecte l'orientation réelle de l'image (fiable quelle que soit la source : recadrage
@@ -537,8 +550,13 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
   }
   const handleTouchEnd = () => { isDragging.current = false }
 
+  const [cropBusy, setCropBusy] = useState(false)
+  useEffect(() => { setCropBusy(false) }, [cropModal])
   const applyCropAndUpload = async () => {
-    if (!cropModal || !containerRef.current || !imgRef.current) return
+    if (cropBusy || !cropModal || !containerRef.current || !imgRef.current) return
+    setCropBusy(true)
+    await nextPaint()
+    if (!containerRef.current || !imgRef.current) return
     const side = cropModal.side
     const cropRatio = isHorizontalRef.current ? 3.5 / 2.5 : getFormat(form.format).cropRatio
     const container = containerRef.current
@@ -577,17 +595,17 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
     finalCanvas.getContext('2d')!.drawImage(outCanvas, 0, 0, finalCanvas.width, finalCanvas.height)
     setCropModal(null)
 
-    // Plafonné à 1400px (qualité 82, coût de stockage et de bande passante : voir le test du 30/11) (voir ajouter/page.tsx) -- qualité proche de l'original sans
+    // Plafonné à 1920px (FHD, qualité 80 : très bonne qualité demandée par le propriétaire, sans fichiers trop lourds) (voir ajouter/page.tsx) -- qualité proche de l'original sans
     // fichiers énormes/lents sur les photos très haute résolution.
     const wantsHd = side === 'recto' || side === 'verso'
     let hdBlob: Blob | null = null
     if (wantsHd) {
-      const hdScale = Math.min(1, 1400 / Math.max(outCanvas.width, outCanvas.height))
+      const hdScale = Math.min(1, 1920 / Math.max(outCanvas.width, outCanvas.height)) // FHD minimum sur le grand côté
       const hdCanvas = document.createElement('canvas')
       hdCanvas.width = Math.round(outCanvas.width * hdScale)
       hdCanvas.height = Math.round(outCanvas.height * hdScale)
       hdCanvas.getContext('2d')!.drawImage(outCanvas, 0, 0, hdCanvas.width, hdCanvas.height)
-      hdBlob = await new Promise(res => hdCanvas.toBlob(b => res(b), 'image/jpeg', 0.82))
+      hdBlob = await new Promise(res => hdCanvas.toBlob(b => res(b), 'image/jpeg', 0.8))
     }
     let geminiBlob: Blob | null = null
     if (wantsHd) {
@@ -648,6 +666,11 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
     if (error && /image_recto_thumb/.test(error.message)) { delete patchRow.image_recto_thumb; ({ error } = await supabase.from('cartes_manuelles').update(patchRow).eq('id', id).eq('user_id', user.id)) }
 
     if (error) { toast.error(T('erreur2') + error.message); setSaving(false); return }
+    // note privée vidée par le propriétaire : à effacer aussi dans sa table à part (une note non vide y est rangée par la base)
+    if (hadPrivateNote.current && !form.notes_perso.trim()) {
+      const { error: noteErr } = await supabase.from('cartes_notes_privees').delete().eq('card_id', id)
+      if (noteErr) { toast.error(T('erreur2') + noteErr.message); setSaving(false); return }
+    }
     // prix privé (ou valeur estimée d'une carte en vente) : valeur de la carte, visible par le propriétaire seul ; champ vidé = valeur retirée
     if (form.image_recto) {
       const amt = parsePrice(form.prix_vente)
@@ -709,15 +732,16 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
     )
   }
 
+  // `key` : sans elle, React réutilise le bloc d'attente pour la page, qui « saute » alors de sa place à la nouvelle
   if (loading) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', fontFamily: 'Inter, sans-serif' }}>
+    <div key="attente" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', fontFamily: 'Inter, sans-serif' }}>
       <div style={{ width: 32, height: 32, border: '3px solid #eee', borderTopColor: '#003DA6', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
       <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
     </div>
   )
 
   return (
-    <div style={{ maxWidth: 700, margin: '40px auto', fontFamily: 'Inter, sans-serif', padding: '0 10px' }}>
+    <div key="page" style={{ maxWidth: 700, margin: '40px auto', fontFamily: 'Inter, sans-serif', padding: '0 10px' }}>
 
       {/* Bandeau modification groupée */}
       {isQueueMode && (
@@ -1188,9 +1212,9 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
                 style={{ flex: 1, padding: 14, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: 12, fontWeight: 700, cursor: 'pointer', color: 'white', fontSize: 15 }}>
                 {t('profile_cancel')}
               </button>
-              <button type="button" onClick={applyCropAndUpload}
+              <button type="button" onClick={applyCropAndUpload} disabled={cropBusy}
                 style={{ flex: 2, padding: 14, background: 'white', color: '#111', border: 'none', borderRadius: 12, fontWeight: 800, cursor: 'pointer', fontSize: 15 }}>
-                {t('addcard_use_image')}
+                {cropBusy ? '⏳' : t('addcard_use_image')}
               </button>
             </div>
           </div>

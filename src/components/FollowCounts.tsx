@@ -1,4 +1,5 @@
 'use client'
+import { shared } from '@/lib/shared'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useLang } from '@/lib/LangContext'
@@ -16,8 +17,8 @@ export default function FollowCounts({ userId, onOpenList }: {
   useEffect(() => {
     let cancelled = false
     Promise.all([
-      supabase.from('follows').select('*', { count: 'exact', head: true }).eq('followed_id', userId),
-      supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', userId),
+      shared(`followers:${userId}`, () => supabase.from('follows').select('*', { count: 'exact', head: true }).eq('followed_id', userId)),
+      shared(`following:${userId}`, () => supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', userId)),
     ]).then(([f, g]) => {
       if (cancelled) return
       setFollowers(f.count ?? 0)

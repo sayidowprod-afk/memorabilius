@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cachedAsync } from '@/lib/ttlCache'
 import { fetchPlayerManuelles } from '@/lib/playerManuelles'
+import { withThumbs } from '@/lib/cardThumbs'
 import { fetchCsvCardsForProfilesCached } from '@/lib/csvCardsCache'
 import { normalizeName, cardPageUrl } from '@/lib/playerSlug'
 import { createServerClient } from '@/lib/supabaseServer'
@@ -152,6 +153,6 @@ export async function GET(req: NextRequest) {
   else if (sort === 'rare') cards = [...cards].sort((a, b) => rareScore(a) - rareScore(b) || parseNumDenom(a.num) - parseNumDenom(b.num))
 
   const total = cards.length
-  const page = cards.slice(offset, offset + limit)
+  const page = await withThumbs(supabase, cards.slice(offset, offset + limit))
   return NextResponse.json({ cards: page, total, hasMore: offset + limit < total }, { headers: { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' } })
 }

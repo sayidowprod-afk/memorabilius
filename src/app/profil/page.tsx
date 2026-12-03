@@ -19,9 +19,10 @@ import { clearOfflineUserData } from '@/lib/offline'
 import OfflineSettings from '@/components/OfflineSettings'
 import { askConfirm } from '@/components/ConfirmHost'
 import { makeUseT } from '@/lib/i18nFeature'
+import { makeAvatar } from '@/lib/thumbnail'
 
 const useT = makeUseT({
-  imageTropLourdeMax: ['Image trop lourde (max 2 Mo)', 'Image too large (max 2 MB)', 'Bild zu groß (max. 2 MB)', 'Imagen demasiado pesada (máx. 2 MB)', 'Immagine troppo pesante (max 2 MB)'],
+  imageTropLourdeMax: ['Image trop lourde (max 15 Mo)', 'Image too large (max 15 MB)', 'Bild zu groß (max. 15 MB)', 'Imagen demasiado pesada (máx. 15 MB)', 'Immagine troppo pesante (max 15 MB)'],
   erreurUpload: ['Erreur upload : ', 'Upload error: ', 'Fehler beim Hochladen: ', 'Error al subir: ', 'Errore di caricamento: '],
   erreur: ['Erreur : ', 'Error: ', 'Fehler: ', 'Error: ', 'Errore: '],
   convertirToutesLesCartes: ['Convertir toutes les cartes de ton Google Sheet en vraies cartes sur ton profil ? Le lien CSV sera retiré ensuite (tu pourras annuler juste après si besoin).', 'Convert all the cards in your Google Sheet into real cards on your profile? The CSV link will then be removed (you can undo right after if needed).', 'Alle Karten deines Google Sheets in echte Karten auf deinem Profil umwandeln? Der CSV-Link wird danach entfernt (du kannst direkt danach rückgängig machen, falls nötig).', '¿Convertir todas las cartas de tu Google Sheet en cartas reales en tu perfil? El enlace CSV se quitará después (podrás deshacerlo justo después si hace falta).', 'Convertire tutte le carte del tuo Google Sheet in vere carte sul tuo profilo? Il link CSV verrà poi rimosso (potrai annullare subito dopo se necessario).'],
@@ -138,11 +139,14 @@ export default function Profil() {
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file || !userId) return
-    if (file.size > 2 * 1024 * 1024) { toast.error(T('imageTropLourdeMax')); return }
+    if (file.size > 15 * 1024 * 1024) { toast.error(T('imageTropLourdeMax')); return }
     setUploading(true)
-    const ext = file.name.split('.').pop()
+    const small = await makeAvatar(file)
+    if (!small && file.size > 2 * 1024 * 1024) { setUploading(false); toast.error(T('imageTropLourdeMax')); return }
+    const photo = small || file
+    const ext = photo.name.split('.').pop()
     const path = `${userId}/avatar.${ext}`
-    const { error: upErr } = await supabase.storage.from('avatars').upload(path, file, { upsert: true })
+    const { error: upErr } = await supabase.storage.from('avatars').upload(path, photo, { upsert: true, contentType: photo.type, cacheControl: '31536000' })
     if (upErr) { toast.error(T('erreurUpload') + upErr.message); setUploading(false); return }
     const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path)
     const publicUrl = urlData.publicUrl + '?t=' + Date.now()

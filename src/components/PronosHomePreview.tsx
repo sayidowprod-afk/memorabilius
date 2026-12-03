@@ -1,4 +1,5 @@
 'use client'
+import { smallLogo } from '@/lib/sportsTeams'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import TeamBadge from '@/components/TeamBadge'
 import { getTeamById } from '@/lib/sportsTeams'
@@ -512,7 +513,7 @@ function SportLogo({ sport, size = 20 }: { sport: Sport; size?: number }) {
   const [failed, setFailed] = useState(false)
   if (failed) return <span style={{ fontSize: size * 0.8 }}>🏆</span>
   return (
-    <img src={SPORT_INFO[sport].logo} alt="" width={size} height={size}
+    <img src={smallLogo(SPORT_INFO[sport].logo, size)} alt="" width={size} height={size}
       style={{ objectFit: 'contain', flexShrink: 0 }} onError={() => setFailed(true)} />
   )
 }

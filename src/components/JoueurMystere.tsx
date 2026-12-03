@@ -1,5 +1,6 @@
 'use client'
 /* eslint-disable @next/next/no-img-element */
+import { smallLogo } from '@/lib/sportsTeams'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ageOf, type Cell, type St } from '@/lib/jeuJoueur'
@@ -128,7 +129,7 @@ const SITE_ABBR: Record<string, string> = { GS: 'GSW', NO: 'NOP', NY: 'NYK', SA:
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const yesterdayOf = (seed: string) => new Date(Date.parse(seed + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10)
 const cm = (inch: number) => `${Math.round(inch * 2.54)} cm`
-const logoOf = (abbr: string) => `https://a.espncdn.com/i/teamlogos/nba/500/${abbr.toLowerCase()}.png`
+const logoOf = (abbr: string) => smallLogo(`https://a.espncdn.com/i/teamlogos/nba/500/${abbr.toLowerCase()}.png`, 53)
 
 // Le jour du jeu est décidé par le SERVEUR (minuit, heure de Paris), jamais par l'horloge de l'appareil :
 // on lit /api/jeu-joueur/today, puis on se reprogramme pile au prochain minuit du serveur et chaque fois que l'onglet redevient visible.
@@ -460,7 +461,7 @@ export default function JoueurMystere() {
                         {cells.map((c0, i) => { const c = { ...c0, ...cellView(c0, i) }; return (
                           <div key={i} className={'jm-t ' + c.st + (isNew ? ' fresh' : '')} style={isNew ? { animationDelay: i * 110 + 'ms' } : undefined} aria-label={`${T(HEAD_KEYS[i])} : ${c.label}, ${T(ST_KEY[c.st])}${c.arrow ? ', ' + T(c.arrow === '↑' ? 'mysteryHigher' : 'mysteryLower') : ''}`}>
                             <div className="jm-tv">
-                              {c.logo && <Logo src={c.logo} />}
+                              {c.logo && <Logo src={smallLogo(c.logo, 53)} />}
                               {c.flag && <img className="jm-flag" src={`https://flagcdn.com/w80/${c.flag}.png`} alt="" onError={e => { e.currentTarget.style.display = 'none' }} />}
                               {c.value && <b><span className="jm-l">{c.value}</span><span className="jm-s">{(c.short ?? c.value).replace(' cm', '').replace('#', '')}</span></b>}
                               {c.arrow && <em>{c.arrow}</em>}

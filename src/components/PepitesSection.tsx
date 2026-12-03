@@ -8,7 +8,7 @@ import AtoutsStrip from '@/components/AtoutsStrip'
 interface Card {
   img: string; name: string; variant: string; year: string
   brand: string; rc: boolean; auto: boolean; patch: boolean
-  num: string; collector: string; userId: string; isHorizontal: boolean
+  num: string; collector: string; userId: string; isHorizontal: boolean; thumb?: string
 }
 
 function PepiteCard({ card, eager }: { card: Card; eager: boolean; dark?: boolean }) {
@@ -17,7 +17,7 @@ function PepiteCard({ card, eager }: { card: Card; eager: boolean; dark?: boolea
       flex: '0 0 auto', width: 'clamp(118px, 15vw, 190px)', textDecoration: 'none', display: 'block',
     }}>
       <div style={{ aspectRatio: '2.5/3.5', overflow: 'hidden', position: 'relative' }}>
-        <img src={card.img} alt={card.name} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} draggable={false}
+        <img src={card.thumb || card.img} onError={e => { if (e.currentTarget.src !== card.img) e.currentTarget.src = card.img }} alt={card.name} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} draggable={false}
           style={card.isHorizontal ? { position: 'absolute', width: '140%', height: '71.43%', left: '-20%', top: '14.286%', transform: 'rotate(90deg)', objectFit: 'cover' } : { width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
       </div>
       <div className="gc-slot"><AtoutsStrip rc={card.rc} auto={card.auto} patch={card.patch} num={card.num} /></div>
@@ -54,32 +54,37 @@ export default function PepitesSection({ cards }: { cards: Card[] }) {
     let visible = true
     // scrollLeft est arrondi a l'entier par certains navigateurs (zoom 100 %, ecrans non Retina) : ajouter 0.5 a chaque image etait aussitot perdu et la
     // rangee ne bougeait plus. On garde donc la position en flottant et on avance selon le temps ecoule (30 px/s).
-    let pos = track.scrollLeft
-    let lastSet = pos
+    // Performance : lire scrollWidth / scrollLeft à chaque image obligeait le navigateur à recalculer toute la page (≈ 30 % du processeur sur un téléphone).
+    // La largeur est mesurée une fois (et quand elle change), la position n'est relue qu'après une pause, et on n'écrit que quand elle bouge d'un pixel.
+    let pos = 0
+    let written = -1
+    let resync = true
+    let half = 0
     let last = performance.now()
+    const measureWidth = () => { half = track.scrollWidth / 2 }
+    const sizes = new ResizeObserver(measureWidth)
+    sizes.observe(track)
+    if (track.firstElementChild) sizes.observe(track.firstElementChild)
 
     const step = (now: number) => {
       const dt = Math.min(50, now - last)
       last = now
-      if (!pausedRef.current) {
-        const singleSetWidth = track.scrollWidth / 2
-        if (singleSetWidth > 0) {
-          if (Math.abs(track.scrollLeft - lastSet) > 1.5) pos = track.scrollLeft // l'utilisateur a fait glisser : on repart de la ou il est
+      if (pausedRef.current) resync = true
+      else {
+        if (resync) { measureWidth(); pos = track.scrollLeft; written = Math.floor(pos); resync = false } // l'utilisateur a fait glisser : on repart de la ou il est
+        if (half > 0) {
           pos += dt * 0.03
-          if (pos >= singleSetWidth) pos -= singleSetWidth
-          track.scrollLeft = pos
-          lastSet = track.scrollLeft
+          if (pos >= half) pos -= half
+          const px = Math.floor(pos)
+          if (px !== written) { track.scrollLeft = px; written = px }
         }
-      } else {
-        pos = track.scrollLeft
-        lastSet = pos
       }
       raf = visible ? requestAnimationFrame(step) : null
     }
 
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
-      if (visible && raf === null) { last = performance.now(); raf = requestAnimationFrame(step) }
+      if (visible && raf === null) { last = performance.now(); resync = true; raf = requestAnimationFrame(step) }
     }, { threshold: 0 })
     observer.observe(track)
 
@@ -87,6 +92,7 @@ export default function PepitesSection({ cards }: { cards: Card[] }) {
     return () => {
       if (raf !== null) cancelAnimationFrame(raf)
       observer.disconnect()
+      sizes.disconnect()
     }
   }, [cards.length])
 

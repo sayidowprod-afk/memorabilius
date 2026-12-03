@@ -30,7 +30,7 @@ export const dynamic = 'force-dynamic'
 interface Card {
   img: string; name: string; variant: string; year: string
   brand: string; rc: boolean; auto: boolean; patch: boolean
-  num: string; collector: string; userId: string; isHorizontal: boolean
+  num: string; collector: string; userId: string; isHorizontal: boolean; thumb: string
 }
 
 interface FeaturedGallery {
@@ -41,7 +41,7 @@ interface FeaturedGallery {
 async function fetchPepitesRaw(): Promise<Card[]> {
   const { data: manuelles, error } = await supabase
     .from('cartes_manuelles')
-    .select('image_recto, nom, variation, annee, marque, rc, auto, patch, num, user_id, is_horizontal')
+    .select('image_recto, image_recto_thumb, nom, variation, annee, marque, rc, auto, patch, num, user_id, is_horizontal')
     .not('image_recto', 'is', null)
     .order('created_at', { ascending: false })
     .limit(200)
@@ -68,6 +68,7 @@ async function fetchPepitesRaw(): Promise<Card[]> {
     return true
   }).map(m => ({
     img: m.image_recto as string,
+    thumb: (m.image_recto_thumb || m.image_recto) as string,
     name: m.nom || '',
     variant: m.variation || '',
     year: m.annee || '',
@@ -103,12 +104,12 @@ async function fetchFeaturedGalleriesRaw(): Promise<FeaturedGallery[]> {
   const withCards = await Promise.all(profiles.map(async p => {
     const { data } = await supabase
       .from('cartes_manuelles')
-      .select('image_recto')
+      .select('image_recto, image_recto_thumb')
       .eq('user_id', p.id)
       .not('image_recto', 'is', null)
       .eq('is_horizontal', false)
       .limit(3)
-    const topCards = (data || []).map((r: any) => r.image_recto).filter(Boolean)
+    const topCards = (data || []).map((r: any) => r.image_recto_thumb || r.image_recto).filter(Boolean)
     return { ...p, topCards }
   }))
 
@@ -227,7 +228,7 @@ export default async function Home() {
   ] = await Promise.all([
     // décomptes du site gardés 2 minutes (le polling de l'accueil les rafraîchit de toute façon)
     cachedAsync('home:counts', 120_000, () => Promise.all([
-      supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('is_demo', false),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_demo', false),
       supabase.rpc('get_total_cards'),
       supabase.from('binders').select('*', { count: 'exact', head: true }).neq('is_public', false).gte('page_count', 1),
       countCardsForSale(supabase),

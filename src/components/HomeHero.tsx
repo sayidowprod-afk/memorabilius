@@ -134,13 +134,13 @@ export default function HomeHero({ total, totalCartes, totalBinders, totalTrade,
   useEffect(() => {
     supabase
       .from('cartes_manuelles')
-      .select('image_recto')
+      .select('image_recto, image_recto_thumb')
       .not('image_recto', 'is', null)
       .eq('is_horizontal', false)
       .order('created_at', { ascending: false })
       .limit(40)
       .then(({ data }) => {
-        const urls = (data || []).map((r: any) => r.image_recto).filter(Boolean)
+        const urls = (data || []).map((r: any) => r.image_recto_thumb || r.image_recto).filter(Boolean) // miniatures : ce ne sont que des décors
         // Mélange léger puis garde 4 cartes distinctes
         const seen = new Set<string>(); const pick: string[] = []
         for (const u of urls.sort(() => Math.random() - 0.5)) {
@@ -317,7 +317,7 @@ export default function HomeHero({ total, totalCartes, totalBinders, totalTrade,
                   <div style={{ position: 'absolute', inset: 0, display: 'flex', background: '#06091a' }}>
                     {g.topCards.slice(0, 3).map((src, i) => (
                       <div key={i} style={{ flex: 1, overflow: 'hidden' }}>
-                        <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        <img src={src} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                       </div>
                     ))}
                   </div>

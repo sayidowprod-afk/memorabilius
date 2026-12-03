@@ -24,6 +24,10 @@ import dynamic from 'next/dynamic'
 import SwipeDeck from '@/components/SwipeDeck'
 import RencontreTab from '@/components/RencontreTab'
 import OfferModal from '@/components/OfferModal'
+import LotBar from '@/components/LotBar'
+import LotButton from '@/components/LotButton'
+import SellerMore from '@/components/SellerMore'
+import { openLotWindow } from '@/lib/lotBasket'
 import PriceOffersTab from '@/components/PriceOffersTab'
 import { listDrafts, clearDraft, type TradeDraft } from '@/lib/tradeDrafts'
 import { makeUseT } from '@/lib/i18nFeature'
@@ -200,6 +204,9 @@ export default function Trades() {
   const [popup, setPopup] = useState<any | null>(null)
   const [popupShowVerso, setPopupShowVerso] = useState(false)
   const [popupFlipping, setPopupFlipping] = useState(false)
+  // fenêtre d'annonce : les autres cartes du vendeur sont sous l'image et les infos sur ordinateur, à la suite des infos sur téléphone
+  const [popupNarrow, setPopupNarrow] = useState(false)
+  useEffect(() => { const m = window.matchMedia('(max-width: 599px)'); const f = () => setPopupNarrow(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
   const flipPopupVerso = () => {
     setPopupFlipping(true)
     setTimeout(() => setPopupShowVerso(v => !v), 150)
@@ -313,6 +320,20 @@ export default function Trades() {
     if (f.tags.patch) qb = qb.eq('patch', true)
     if (f.tags.num) qb = source === 'trades' ? qb.eq('num', true) : qb.not('num', 'is', null).neq('num', '')
     return qb
+  }
+
+  const sellerStrip = () => {
+    if (!popup?.user_id || popup.user_id === userId) return null
+    const name = popup.profiles?.display_name || T('ceMembre')
+    return (
+      <SellerMore sellerId={popup.user_id} sellerName={name} viewerId={userId} select={PROFILE_JOIN}
+        currentId={popup._source === 'galerie' ? String(popup.id) : null}
+        onView={row => { setPopup(mapCarteToOffer(row)); setPopupShowVerso(false) }}
+        onCompose={() => {
+          openLotWindow(popup.user_id, name, popup._source === 'galerie' && !popup.reservee ? { id: String(popup.id), nom: popup.joueur || popup.titre, image: popup.image_recto_thumb || popup.image_url, prix: popup.prix_vente != null ? Number(popup.prix_vente) : null } : undefined)
+          setPopup(null)
+        }} />
+    )
   }
 
   const fetchForumBatch = (f: ForumFilters, tFrom: number, vFrom: number, skipTrades = false, skipCartes = false) => {
@@ -902,7 +923,8 @@ export default function Trades() {
                   const price = isSale && (trade as any).prix_vente != null ? Number((trade as any).prix_vente) : null
                   const kind = isSale ? 'galerie' : trade.type === 'offre' ? 'offre' : 'recherche'
                   const kindLabel = isSale ? 'Vente/Trade' : trade.type === 'offre' ? T('offre') : T('recherche')
-                  const canOffer = price != null && userId && (trade as any).user_id && (trade as any).user_id !== userId
+                  // carte à vendre d'un autre membre (avec ou sans prix affiché) : offre directe, ou ajout au lot de ce vendeur
+                  const canOffer = isSale && !(trade as any).reservee && !!userId && !!(trade as any).user_id && (trade as any).user_id !== userId
                   return (
                     <div key={trade.id} className={`tr-card tfc tk`} data-kind={kind} onClick={() => { setPopup(trade); setPopupShowVerso(false) }}>
                       <div className="tr-top">
@@ -914,6 +936,7 @@ export default function Trades() {
                           aria-label={favorites.has(favKey(trade)) ? t('trades_unfavorite') : t('trades_favorite')}>
                           {favorites.has(favKey(trade)) ? '⭐' : <span style={{ opacity: 0.7 }}>☆</span>}
                         </button>
+                        {canOffer && <LotButton opens className="lot-on-img" sellerId={(trade as any).user_id} sellerName={trade.profiles?.display_name || T('ceMembre')} card={{ id: String(trade.id), nom: trade.joueur || trade.titre, image: (trade as any).image_recto_thumb || trade.image_url, prix: price }} />}
                         {trade.image_url
                           ? <img loading="lazy" src={trade.image_url} alt={trade.titre}
                               ref={el => { if (el && el.complete && el.naturalWidth > el.naturalHeight) el.parentElement?.setAttribute('data-land', '1') }}
@@ -1338,6 +1361,12 @@ export default function Trades() {
                       )}
                     </div>
                   )}
+                  {userId && popup._source === 'galerie' && popup.user_id && userId !== popup.user_id && !popup.reservee && (
+                    <div className="lot-popup">
+                      <button type="button" className="lot-popup-offer" onClick={() => { setOfferFor({ sellerId: popup.user_id, name: popup.profiles?.display_name || T('ceMembre'), cardId: String(popup.id) }); setPopup(null) }}>💶 {T('offre')}</button>
+                      <LotButton opens onOpen={() => setPopup(null)} sellerId={popup.user_id} sellerName={popup.profiles?.display_name || T('ceMembre')} card={{ id: String(popup.id), nom: popup.joueur || popup.titre, image: popup.image_recto_thumb || popup.image_url, prix: popup.prix_vente != null ? Number(popup.prix_vente) : null }} />
+                    </div>
+                  )}
                   {userId && userId !== popup.user_id && popup.user_id && (
                     <button onClick={() => {
                       // Carte de galerie : pre-selectionne la carte visee. Annonce forum
@@ -1399,13 +1428,16 @@ export default function Trades() {
                   <p style={{ fontSize: 11, color: 'var(--text3, #bbb)', textAlign: 'center', margin: 0 }}>
                     {t('trades_published')} {new Date(popup.created_at).toLocaleDateString(localeFor(lang))}
                   </p>
+                  {popupNarrow && sellerStrip()}
                 </div>
               </div>
             </div>
+            {!popupNarrow && sellerStrip()}
           </div>
         </div>,
         document.body
       )}
+      <LotBar userId={userId} />
     </div>
   )
 }

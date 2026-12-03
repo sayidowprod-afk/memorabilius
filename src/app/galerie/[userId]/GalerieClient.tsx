@@ -27,6 +27,7 @@ function numHint(min: number | null, max: number | null): string {
   if (min != null) return `≥ /${min}`
   return ''
 }
+import { PROFILE_COLUMNS } from '@/lib/profileColumns'
 import LikeFace from '@/components/LikeFace'
 import ConfirmDeleteCard from '@/components/ConfirmDeleteCard'
 import SelectionHand from '@/components/SelectionHand'
@@ -78,6 +79,8 @@ const CollectionStats = dynamic(() => import('@/components/CollectionStats'), { 
 const PublicWishlist = dynamic(() => import('@/components/PublicWishlist'), { ssr: false })
 const GalerieComments = dynamic(() => import('@/components/GalerieComments'), { ssr: false })
 const TradeModal = dynamic(() => import('@/components/TradeModal'), { ssr: false })
+const LotBar = dynamic(() => import('@/components/LotBar'), { ssr: false })
+import LotButton from '@/components/LotButton'
 const LikedCards = dynamic(() => import('@/components/LikedCards'), { ssr: false })
 const BinderLibrary = dynamic(() => import('@/components/BinderLibrary'), { ssr: false })
 const MesPCTab = dynamic(() => import('@/components/MesPCTab'), { ssr: false })
@@ -129,6 +132,7 @@ import { makeUseT, translate } from '@/lib/i18nFeature'
 import { currentLang } from '@/lib/uiLocale'
 
 const useT = makeUseT({
+  rechercheComplete: ['Recherche dans toutes les cartes…', 'Searching all the cards…', 'Suche in allen Karten…', 'Buscando en todas las cartas…', 'Ricerca in tutte le carte…'],
   premierMembre: ['Premier membre', 'First member', 'Erstes Mitglied', 'Primer miembro', 'Primo membro'],
   premierMembreInfo: ['Premier utilisateur de Memorabilius', 'The very first Memorabilius user', 'Allererster Memorabilius-Nutzer', 'El primer usuario de Memorabilius', 'Il primissimo utente di Memorabilius'],
   v2NCards: ['{n} cartes', '{n} cards', '{n} Karten', '{n} cartas', '{n} carte'],
@@ -768,8 +772,8 @@ function HistLogoImg({ base, src, name, size = 17 }: { base?: string; src?: stri
 // Même carte : par identifiant quand il existe (deux cartes peuvent partager la même photo), sinon par image
 const sameCard = (a: { id_manuelle?: string; f: string }, b: { id_manuelle?: string; f: string }) => (a.id_manuelle && b.id_manuelle) ? a.id_manuelle === b.id_manuelle : a.f === b.f
 
-export default function GalerieClient({ userId, initialCardUrl, initialCards, initialGrailCards }: {
-  userId: string; initialCardUrl?: string; initialCards?: PreviewCard[]; initialGrailCards?: PreviewCard[]
+export default function GalerieClient({ userId, initialCardUrl, initialCards, initialGrailCards, initialProfile, initialNoel = false }: {
+  userId: string; initialCardUrl?: string; initialCards?: PreviewCard[]; initialGrailCards?: PreviewCard[]; initialProfile?: Record<string, unknown> | null; initialNoel?: boolean
 }) {
   const T = useT()
   const searchParams = useSearchParams()
@@ -778,7 +782,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
   const v2 = searchParams.get('v2') !== '0' // nouvel en-tête de galerie (abonnés, infos, chiffres cliquables, barre fixe…) ; ?v2=0 pour revoir l'ancien
   const cardMode = searchParams.get('carte') === '1' // essai gardé en réserve : profil en carte de collectionneur, activé avec ?carte=1 (voir da.css « Essai : profil en carte »)
   const router = useRouter()
-  const [profile, setProfile] = useState<any>(null)
+  const [profile, setProfile] = useState<any>(initialProfile ?? null)
   // userId (prop) est le paramètre de route brut — peut être un slug, pas
   // forcément l'UUID. Toutes les requêtes filtrant par user_id doivent
   // utiliser l'UUID résolu (profile.id une fois chargé), sinon elles ne
@@ -893,7 +897,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
   const prefetchRef = useRef<GalleryPrefetch | null>(null) // cartes demandées dès le démarrage (voir startGalleryPrefetch)
   const [shareSub, setShareSub] = useState(false) // sous-menu « Partager » (lien / Multi-QR)
   // Thème de Noël actif (décembre, ou ?season=noel, sauf si la personne l'a désactivé) : les cartes passent en pain d'épice, sans toucher au fond choisi (il revient seul hors saison)
-  const [noelSeason, setNoelSeason] = useState(false)
+  const [noelSeason, setNoelSeason] = useState(initialNoel) // en décembre le fond est déjà dans la page envoyée (sinon il n'apparaissait qu'après le démarrage)
   useEffect(() => {
     const read = () => setNoelSeason(document.documentElement.getAttribute('data-season') === 'noel')
     read()
@@ -1049,7 +1053,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
   // en lecture seule) - même mécanisme de surcharge que collection_tag, stocké dans
   // carte_tags par (user_id, card_key).
   const [csvVente, setCsvVente] = useState<Map<string, boolean>>(new Map())
-  const [grailCards, setGrailCards] = useState<{ card_key: string; position: number }[]>([])
+  const [grailCards, setGrailCards] = useState<{ card_key: string; position: number }[]>(() => (initialGrailCards ?? []).map((c, i) => ({ card_key: c.image_recto, position: i })))
   const [grailSearch, setGrailSearch] = useState('')
   const [grailIdx, setGrailIdx] = useState(0)   // mobile : cadre affiche (visionneuse)
   const grailTouch = useRef<number | null>(null)
@@ -1208,7 +1212,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         const [{ data: tagsData }, { data: profileData }] = await Promise.race([
           Promise.all([
             supabase.from('carte_tags').select('card_key, collection_tag, disponible_vente').eq('user_id', resolvedId),
-            supabase.from('profiles').select('*').eq('id', resolvedId).single(),
+            supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', resolvedId).single(),
           ]),
           timeout,
         ])
@@ -1959,16 +1963,25 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
 
   // Petit flash visuel quand une stat du header change (ex: carte ajoutee) —
   // fait remarquer ce qui vient de bouger plutot que de changer silencieusement.
-  const totalFlash = useFlashOnChange(filtered.length + restExtra)
-  const rcFlash = useFlashOnChange(filteredStats.rc)
-  const autoFlash = useFlashOnChange(filteredStats.auto)
-  const numFlash = useFlashOnChange(filteredStats.num)
-  const patchFlash = useFlashOnChange(filteredStats.patch)
-  const totalCount = useCountUp(filtered.length + restExtra)
-  const rcCount = useCountUp(filteredStats.rc)
-  const autoCount = useCountUp(filteredStats.auto)
-  const numCount = useCountUp(filteredStats.num)
-  const patchCount = useCountUp(filteredStats.patch)
+  // tant que toutes les cartes ne sont pas là, les compteurs gardent les totaux déjà connus du profil (pas de retour à zéro à l'écran)
+  const partial = !loaded || !cardsLoaded || restExtra > 0
+  const known = (v: unknown, live: number) => (partial && typeof v === 'number' ? v : live)
+  const vTotal = !loaded || (!cardsLoaded && !restExtra) ? known(profile?.stats_total, filtered.length) : filtered.length + restExtra
+  const vRc = known(profile?.stats_rc, filteredStats.rc)
+  const vAuto = known(profile?.stats_auto, filteredStats.auto)
+  const vNum = known(profile?.stats_num, filteredStats.num)
+  const vPatch = known(profile?.stats_patch, filteredStats.patch)
+  const totalFlash = useFlashOnChange(vTotal)
+  const rcFlash = useFlashOnChange(vRc)
+  const autoFlash = useFlashOnChange(vAuto)
+  const numFlash = useFlashOnChange(vNum)
+  const patchFlash = useFlashOnChange(vPatch)
+  const countMs = initialProfile ? 0 : 700 // totaux déjà dans la page envoyée : pas d'animation qui repartirait de zéro
+  const totalCount = useCountUp(vTotal, countMs)
+  const rcCount = useCountUp(vRc, countMs)
+  const autoCount = useCountUp(vAuto, countMs)
+  const numCount = useCountUp(vNum, countMs)
+  const patchCount = useCountUp(vPatch, countMs)
 
   // "Top X% des collectionneurs" -- reutilise profiles.stats_total (deja
   // maintenu a jour partout ailleurs, ex. annuaire) via deux COUNT legers
@@ -2153,8 +2166,11 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
     [cards, isOwner]
   )
 
+  const urlSearchRef = useRef<string | null>(null)
   useEffect(() => {
     if (!loaded) return
+    const typing = urlSearchRef.current !== null && urlSearchRef.current !== search
+    urlSearchRef.current = search
     const sp = new URLSearchParams()
     // tab/binder ne sont pas geres par cet effet (lui ne connait que les filtres
     // de la collection) -- sans les reporter explicitement, ce replace() les
@@ -2193,7 +2209,11 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
     // jamais. history.replaceState met a jour l'URL (et useSearchParams) sans reseau.
     // Toujours history.replaceState (jamais router.replace) : router.replace redemandait la page au serveur à chaque
     // ouverture / modification de carte, ce qui re-rendait la galerie et faisait clignoter le viewer.
-    if (next !== (window.location.search || window.location.pathname)) window.history.replaceState(window.history.state, '', next)
+    const write = () => { if (next !== (window.location.search || window.location.pathname)) window.history.replaceState(window.history.state, '', next) }
+    // changer l'adresse fait tout redessiner : pendant qu'on tape un nom, elle n'est mise à jour qu'une fois la saisie posée
+    if (!typing) { write(); return }
+    const timer = setTimeout(write, 900)
+    return () => clearTimeout(timer)
   }, [loaded, search, fJeu, fTeamDebounced, fBrandDebounced, fYear, fCollectionTag, sortBy, sortBy2, pinTeam, filterVente, popup?.f, activeTab, objectifsSubTab])
 
   useEffect(() => {
@@ -3155,6 +3175,23 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
               if (i >= GRAIL_MAX) return null
   
               if (grailLoading && i < grailCards.length) {
+                // photo déjà connue (envoyée avec la page) : même cadre et même taille que la carte définitive, rien ne bouge à son arrivée
+                const early = initialGrailCards?.find(c => c.image_recto === grailCards[i].card_key)
+                if (early) return (
+                  <div key={`sk-${i}`} className={`grail-slot${i === Math.min(grailIdx, grailCards.length - 1) ? ' on' : ''}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                    <div className="grail-gilded-col">
+                      <div className="grail-wall-cursor grail-gilded">
+                        <div className="grail-gilded-win">{renderCardImage({ f: early.image_recto, n: '', thumb: early.thumb, is_horizontal: early.is_horizontal })}</div>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img className="grail-gilded-frame" src="/grail-frame-760.webp" alt="" draggable={false} />
+                      </div>
+                      <div className="grail-plaque">
+                        <p className="grail-plaque-name">&nbsp;</p>
+                        <p className="grail-plaque-var">&nbsp;</p>
+                      </div>
+                    </div>
+                  </div>
+                )
                 return (
                   <div key={`sk-${i}`} style={{
                     width: medal.width, borderRadius: 12, aspectRatio: '2.5/3.5',
@@ -3182,7 +3219,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                           <CardLink slug={profile?.slug || userId} cardKey={card.f}>{renderCardImage(card)}</CardLink>
                         </div>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img className="grail-gilded-frame" src="/grail-frame.webp" alt="" draggable={false} />
+                        <img className="grail-gilded-frame" src="/grail-frame-760.webp" alt="" draggable={false} />
                         <div className="grail-gilded-del">
                         {isOwner && (
                           deleteGrailConfirm === card.f ? (
@@ -3324,7 +3361,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
       )}
       {/* Noël : fond spécial (ciel étoilé, collines enneigées, sapins) par-dessus le fond choisi, qui n'est pas touché et revient hors saison */}
       {noelSeason && themePreview === undefined
-        ? <div className="gtheme-bg gtheme-layer" data-gtheme="noel" data-tone="dark" aria-hidden="true" />
+        ? <div className="gtheme-bg gtheme-layer gtheme-noel" data-gtheme="noel" data-tone="dark" aria-hidden="true" />
         : shownTheme && <div className={'gtheme-bg gtheme-layer' + (dark ? '' : ' light')} data-gtheme={shownTheme} data-tone={isLightTheme(shownTheme) ? 'light' : 'dark'} aria-hidden="true" style={shownTheme === 'equipe' && teamColors ? { background: teamBackground(teamColors) } : ballStyle(shownTheme)} />}
       {themePicker && isOwner && <GalleryCustomizer theme={shownTheme} onTheme={t => setThemePreview(t)} frame={shownFrame} onFrame={f => { setFrameTest(''); setFramePreview(f) }} cardBg={shownCardBg} onCardBg={setCardBgPreview} accent={accent} onAccent={setAccentPreview} favs={favShown} onFavs={setFavPreview} teamColors={teamColors} onSave={saveCustom} saving={themeSaving} onClose={closeCustomizer} name={profile?.display_name || ''} avatar={profile?.avatar_url} />}
       <div style={{ maxWidth: 'var(--page-max, 1400px)', margin: '0 auto', fontFamily: 'Inter, sans-serif', padding: '0 10px', paddingBottom: (editMode && isOwner && selectedCards.size > 0) || qrMode ? 80 : 0 }}>
@@ -3436,12 +3473,12 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
               <span className="rep-under"><TradeReputation userId={userId} /></span>
 
               {profile?.bio && <BioText text={profile.bio} dark={dark} />}
-              {v2 && loaded && (
+              {v2 && (loaded || !!profile) && (
                 <div className="pv2-meta">
-                  {percentile != null && <div><small>{T('v2Rank')}</small><b>Top {percentile} %</b></div>}
+                  {(percentile != null || profile?.stats_total != null) && <div><small>{T('v2Rank')}</small><b>{percentile != null ? `Top ${percentile} %` : '–'}</b></div>}
                   {profile?.created_at && <div><small>{T('v2Since')}</small><b>{new Date(profile.created_at).toLocaleDateString(currentLocale(), { month: 'long', year: 'numeric' })}</b></div>}
-                  {pcSpec?.topTeam && <div><small>{T('v2Team')}</small><b>{getTeamById(pcSpec.topTeam.name)?.name ?? pcSpec.topTeam.name}</b></div>}
-                  {pcSpec?.topPlayer && <div><small>{T('v2Player')}</small><b>{pcSpec.topPlayer.name}</b></div>}
+                  {(pcSpec?.topTeam || !loaded) && <div><small>{T('v2Team')}</small><b>{pcSpec?.topTeam ? getTeamById(pcSpec.topTeam.name)?.name ?? pcSpec.topTeam.name : '–'}</b></div>}
+                  {(pcSpec?.topPlayer || !loaded) && <div><small>{T('v2Player')}</small><b>{pcSpec?.topPlayer?.name ?? '–'}</b></div>}
                 </div>
               )}
 
@@ -3525,7 +3562,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
           )}
           {cardMode && grailWall && <div className="pcard-grail">{grailWall}</div>}
 
-          {loaded && (
+          {(loaded || !!profile) && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-end', flexShrink: 0, minWidth: 260, marginLeft: 'auto' }} className="header-stats-block">
               <div data-maxlen={Math.max(String(totalCount ?? '').length, String(rcCount ?? '').length, String(autoCount ?? '').length, String(patchCount ?? '').length, String(numCount ?? '').length)} style={{ display: 'flex', gap: 16, justifyContent: 'flex-end', width: '100%' }}>
                 {[
@@ -3555,7 +3592,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                 </p>
               )}
 
-              {!cardMode && actionsBlock}
+              {!cardMode && <div style={{ display: 'contents', visibility: loaded ? 'visible' : 'hidden' }}>{actionsBlock}</div>}
               {/* Figurines bobblehead prêtes des joueurs des PCs (emplacement sous les boutons d'action) */}
               <PcBobbles pcs={profile?.pcs} ownerId={profile?.id || null} />
             </div>
@@ -3684,7 +3721,8 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
           <div className="gf-two" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 8, marginBottom: 10 }}>
             <div>
             <div style={{ position: 'relative' }}>
-              <input ref={searchInputRef} defaultValue={searchInitial} onChange={e => {
+              {/* dès qu'on touche la recherche, le reste des cartes (au-delà de 1000) est demandé : il est souvent là avant la fin de la saisie */}
+              <input ref={searchInputRef} defaultValue={searchInitial} onFocus={() => { void loadRestRef.current?.() }} onChange={e => {
                 const typed = e.target.value
                 setHasSearchText(!!typed)
                 if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current)
@@ -3700,7 +3738,8 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                   if (parsed.num) hints.push(numHint(parsed.numMin, parsed.numMax) || t('gallery_numbered_hint'))
                   setNlpHint(p => (p.length === hints.length && p.every((x, i) => x === hints[i]) ? p : hints))
                   setSearch(parsed.text)
-                }), 200)
+                  // sur écran tactile on attend la fin de la saisie : à 200 ms la recherche repartait entre deux lettres (6 calculs pour un mot)
+                }), window.matchMedia('(pointer: coarse)').matches ? 400 : 200)
               }} placeholder={t('gallery_search')} aria-label={t('gallery_search_label')} style={{ width: '100%', boxSizing: 'border-box', paddingRight: !isApp && !hasSearchText ? 26 : undefined }} />
               {/* Indice de raccourci clavier "/" — desktop web uniquement, aucun sens sur natif (pas de clavier physique) */}
               {!isApp && !hasSearchText && (
@@ -3711,6 +3750,9 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                 }}>/</kbd>
               )}
             </div>
+              {hasSearchText && restExtra > 0 && (
+                <p role="status" style={{ fontSize: 11, fontWeight: 700, color: dark ? '#bbb' : '#555', margin: '3px 0 0' }}>⏳ {T('rechercheComplete')}</p>
+              )}
               {nlpHint.length > 0 && (
                 <p style={{ fontSize: 10, color: dark ? '#999' : '#777', margin: '3px 0 0' }}>
                   {t('search_understood_as')} <strong style={{ color: dark ? `color-mix(in srgb, ${accent} 65%, white)` : accent }}>{nlpHint.join(' · ')}</strong>
@@ -3939,20 +3981,6 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         {/* Aperçu statique (purement visuel, aucune interaction) pendant le chargement
             réel — voir fetchInitialPreview() dans page.tsx. Disparaît dès que `loaded`
             passe à true via le flux existant, inchangé, qui reste seul maître du jeu. */}
-        {!loaded && initialGrailCards && initialGrailCards.length > 0 && (
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', margin: '0 0 16px' }}>
-            {initialGrailCards.map(c => (
-              <div key={c.id} style={{ width: 90, borderRadius: 8, overflow: 'hidden', background: dark ? '#2a2a2a' : '#f0f0f0' }}>
-                <div style={{ width: '100%', aspectRatio: '2.5/3.5', overflow: 'hidden' }}>
-                  <img src={c.thumb || c.image_recto} alt="" loading="eager" style={c.is_horizontal
-                    ? { width: '140%', height: '71.43%', marginLeft: '-20%', marginTop: '14.286%', transform: 'rotate(90deg)', objectFit: 'cover' }
-                    : { width: '100%', height: '100%', objectFit: 'cover' }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
         {!loaded && (
           initialCards && initialCards.length > 0 ? (
             <div className="card-grid">
@@ -4485,6 +4513,9 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
               {(() => {
                 return <div className={`holo-light${numTier(d.num) !== 'std' ? ` halo halo-${numTier(d.num)}` : ''}`} style={{ width: '100%', marginBottom: 6 }}>
                 <CardLink slug={profile?.slug || userId} cardKey={d.f}>{renderCardImage(d)}</CardLink>
+                {!!currentUser && !isOwner && !qrMode && d.isManuelle && d.id_manuelle && d.disponible_vente && !d.vendue && !d.reservee && (
+                  <LotButton className="lot-on-tile" sellerId={userId} sellerName={profile?.display_name || t('gallery_default_collector')} card={{ id: String(d.id_manuelle), nom: d.n, image: d.thumb || d.f, prix: d.prix_vente != null ? Number(d.prix_vente) : null }} />
+                )}
                 {(d.quantite || 1) > 1 && <span aria-label={`${d.quantite} exemplaires`} title={`${d.quantite} exemplaires`} style={{ position: 'absolute', right: 6, bottom: 6, zIndex: 5, background: '#2f6bff', color: '#fff', font: '800 12px system-ui', padding: '2px 7px', letterSpacing: '.04em', pointerEvents: 'none', boxShadow: '0 1px 4px rgba(0,0,0,.45)' }}>×{d.quantite}</span>}
                 {(d.vendue || d.disponible_vente || (isOwner && privateCards.has(d.f))) && (
                   <div className="sash-clip" aria-hidden>
@@ -4889,6 +4920,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
           >×</button>
         </div>
       )}
+      {!!currentUser && !isOwner && <LotBar userId={currentUser} sellerId={userId} />}
     </>
   )
 }

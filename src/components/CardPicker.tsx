@@ -11,6 +11,7 @@ import { useHideBottomNav } from '@/lib/useHideBottomNav'
 export interface PickableCard {
   key: string
   img: string
+  hd?: string // photo HD du recto, quand elle existe
   back?: string
   nom: string
   team?: string
@@ -97,7 +98,7 @@ export default function CardPicker({ userId, onSelect, onSelectMany, onClose, ex
         for (let from = 0; ; from += 1000) {
           const { data, error } = await supabase
             .from('cartes_manuelles')
-            .select('nom, image_recto, image_verso, equipe, annee, marque, variation, collection_tag, rc, auto, patch, num, format, is_horizontal')
+            .select('nom, image_recto, image_recto_hd, image_verso, equipe, annee, marque, variation, collection_tag, rc, auto, patch, num, format, is_horizontal')
             .eq('user_id', userId).not('image_recto', 'is', null)
             .order('created_at', { ascending: true })
             .range(from, from + 999)
@@ -117,7 +118,7 @@ export default function CardPicker({ userId, onSelect, onSelectMany, onClose, ex
         if (!m.image_recto || seen.has(m.image_recto)) continue
         seen.add(m.image_recto)
         list.push({
-          key: m.image_recto, img: m.image_recto, back: m.image_verso || undefined, nom: m.nom || '',
+          key: m.image_recto, img: m.image_recto, hd: m.image_recto_hd || undefined, back: m.image_verso || undefined, nom: m.nom || '',
           team: m.equipe || '', year: (m.annee || '').toString(), brand: m.marque || '', variant: m.variation || '', category: m.collection_tag || '',
           rc: !!m.rc, auto: !!m.auto, patch: !!m.patch, num: !!(m.num && String(m.num).trim()),
           is_horizontal: m.format === 'horizontal' || (!m.format && !!m.is_horizontal),

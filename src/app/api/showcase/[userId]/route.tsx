@@ -120,7 +120,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ user
               {name}
             </div>
             <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.38)', display: 'flex', gap: 4, alignItems: 'center' }}>
-              <span style={{ display: 'inline-flex', background: accent, borderRadius: 4, padding: '2px 6px', fontSize: 10, fontWeight: 700, color: 'white' }}>
+              <span style={{ display: 'flex', background: accent, borderRadius: 4, padding: '2px 6px', fontSize: 10, fontWeight: 700, color: 'white' }}>
                 {countLabel}
               </span>
               <span style={{ display: 'flex' }}>memorabilius.fr</span>

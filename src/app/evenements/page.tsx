@@ -6,6 +6,7 @@ import { useEffect, useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { shrinkEventImage } from '@/lib/eventImage'
 import { useTheme } from '@/lib/ThemeContext'
 import { useLang } from '@/lib/LangContext'
 import { addToCalendar as addEventToCalendar } from '@/lib/addToCalendar'
@@ -65,15 +66,21 @@ export default function Evenements() {
 
     const uid = session.user?.id
 
-    const withStats = await Promise.all(evs.map(async (ev: any) => {
-      const { count } = await supabase.from('event_attendees').select('*', { count: 'exact', head: true }).eq('event_id', ev.id)
-      let going = false
-      if (uid) {
-        const { data: a } = await supabase.from('event_attendees').select('id').eq('event_id', ev.id).eq('user_id', uid).maybeSingle()
-        going = !!a
-      }
-      return { ...ev, attendees: count || 0, going }
-    }))
+    // les participations de tous les événements en UNE lecture (avant : deux demandes par événement)
+    const ids = evs.map((ev: any) => ev.id)
+    const rows: { event_id: number; user_id: string }[] = []
+    for (let from = 0; ids.length; from += 1000) {
+      const { data } = await supabase.from('event_attendees').select('event_id, user_id').in('event_id', ids).order('id').range(from, from + 999)
+      rows.push(...(data || []))
+      if (!data || data.length < 1000) break
+    }
+    const counts = new Map<number, number>()
+    const mine = new Set<number>()
+    for (const r of rows) {
+      counts.set(r.event_id, (counts.get(r.event_id) || 0) + 1)
+      if (uid && r.user_id === uid) mine.add(r.event_id)
+    }
+    const withStats = evs.map((ev: any) => ({ ...ev, attendees: counts.get(ev.id) || 0, going: mine.has(ev.id) }))
     setEvents(withStats)
     setLoading(false)
   }
@@ -93,8 +100,9 @@ export default function Evenements() {
 
   const uploadEventImage = async (file: File): Promise<string | null> => {
     setUploadingImg(true)
-    const path = `evenements/${Date.now()}_${file.name.replace(/[^a-z0-9.]/gi, '_')}`
-    const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true })
+    const img = await shrinkEventImage(file)
+    const path = `evenements/${Date.now()}_${img.name.replace(/[^a-z0-9.]/gi, '_')}`
+    const { error } = await supabase.storage.from('avatars').upload(path, img, { upsert: true, cacheControl: '31536000' })
     setUploadingImg(false)
     if (error) { toast.error('Erreur upload image : ' + error.message); return null }
     return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl

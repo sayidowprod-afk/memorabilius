@@ -2,7 +2,7 @@
 
 export type OfferStatus = 'pending' | 'countered' | 'accepted' | 'refused' | 'cancelled'
 
-export interface OfferCardSnapshot { id: string; nom: string; annee?: string | null; marque?: string | null; image?: string | null; prix?: number | null }
+export interface OfferCardSnapshot { id: string; nom: string; annee?: string | null; marque?: string | null; image?: string | null; thumb?: string | null; prix?: number | null; lot?: OfferCardSnapshot[] }
 
 export interface Offer {
   id: string
@@ -26,6 +26,7 @@ export const offerBubble = (id: string) => `${OFFER_PREFIX}${id}]]`
 
 export const OFFER_TTL_HOURS = 168
 export const MAX_OPEN_OFFERS = 3
+export const MAX_LOT = 30   // cartes maximum dans une offre groupée
 export const MAX_PRICE = 100000
 
 // Une offre en attente dont l'échéance est passée est considérée comme expirée (aucun traitement serveur nécessaire).

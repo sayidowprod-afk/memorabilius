@@ -27,6 +27,7 @@ type TFn = ReturnType<typeof useT>
 type Card = {
   id: string | number
   img: string
+  thumb?: string
   nom: string
   annee: string
   marque: string
@@ -230,9 +231,11 @@ export default function CommunityCardsSection({ playerName, initialCards, totalC
                 <div className="jp-card-hover" style={{ borderRadius: 12, overflow: 'hidden', background: 'var(--jp-surface)', border: `1.5px solid ${card.user_id === myId ? 'var(--jp-accent)' : 'var(--jp-border)'}`, height: '100%' }}>
                   <div className="holo-light" style={{ aspectRatio: '2.5/3.5', overflow: 'hidden', position: 'relative', background: '#111' }}>
                     <img
-                      src={card.img}
+                      src={card.thumb || card.img}
+                      onError={e => { const el = e.currentTarget; if (card.thumb && el.getAttribute('src') !== card.img) el.src = card.img }}
                       alt={card.nom}
                       loading="lazy"
+                      decoding="async"
                       style={card.is_horizontal ? {
                         position: 'absolute', width: '140%', height: '71.43%',
                         left: '-20%', top: '14.286%', transform: 'rotate(90deg)', objectFit: 'cover',

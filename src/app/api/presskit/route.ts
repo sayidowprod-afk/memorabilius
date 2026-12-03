@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 // Chiffres PUBLICS : memes sources que la page d'accueil (le compte de demonstration est exclu).
 async function publicStats() {
   const [{ count: collectors }, { data: cards }, { count: binders }, { count: trade }] = await Promise.all([
-    supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('is_demo', false),
+    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_demo', false),
     supabase.rpc('get_total_cards'),
     supabase.from('binders').select('*', { count: 'exact', head: true }).neq('is_public', false).gte('page_count', 1),
     countCardsForSale(supabase),

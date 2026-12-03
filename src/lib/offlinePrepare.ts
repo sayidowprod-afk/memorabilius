@@ -31,6 +31,9 @@ export interface PrepState {
   hd?: number         // images HD (viewer 3D) mises en cache
   hdTotal?: number
   hdDone?: boolean
+  full?: number       // photos en version normale (grand format léger) mises en cache
+  fullTotal?: number
+  fullDone?: boolean
 }
 export interface PrepProgress { phase: 'pages' | 'images' | 'hd'; done: number; total: number }
 
@@ -124,13 +127,14 @@ async function resolveGalleryUrl(userId: string): Promise<string> {
   return entry
 }
 
-interface UserImages { grid: string[]; hd: string[] }
+interface UserImages { grid: string[]; hd: string[]; full: string[] }
 
 // grid : recto (grille) + verso, chargés en <img> classique.
+// full : recto et verso en version normale, le choix léger pour voir les cartes en grand (le viewer s'y replie si la HD manque).
 // hd   : ce que charge le viewer 3D / l'export, en mode CORS -- la version HD
 //        si elle existe, sinon l'image normale (comme le viewer lui-même).
 async function listUserImages(userId: string): Promise<UserImages> {
-  const grid = new Set<string>(), hd = new Set<string>()
+  const grid = new Set<string>(), hd = new Set<string>(), full = new Set<string>()
   const ok = (u?: string | null) => (u && !u.includes('placehold.co') ? u : null)
   for (let from = 0; ; from += 1000) {
     // la miniature de la grille (colonne image_recto_thumb) est celle que la galerie affiche : c'est elle qu'il faut avoir hors ligne
@@ -152,10 +156,12 @@ async function listUserImages(userId: string): Promise<UserImages> {
       const rh = ok(row.image_recto_hd) || r, vh = ok(row.image_verso_hd) || v
       if (rh) hd.add(rh)
       if (vh) hd.add(vh)
+      if (r) full.add(r)
+      if (v) full.add(v)
     }
     if (data.length < 1000) break
   }
-  return { grid: [...grid], hd: [...hd] }
+  return { grid: [...grid], hd: [...hd], full: [...full] }
 }
 
 let running = false
@@ -243,8 +249,9 @@ async function averageSize(urls: string[], sample = 8): Promise<number | null> {
   return sizes.length ? sizes.reduce((a, b) => a + b, 0) / sizes.length : null
 }
 
-export async function planHd(userId: string): Promise<HdPlan> {
-  const { hd } = await listUserImages(userId)
+export async function planHd(userId: string, light = false): Promise<HdPlan> {
+  const lists = await listUserImages(userId)
+  const hd = light ? lists.full : lists.hd
   const cache = await caches.open(IMAGE_CACHE)
   const missing: string[] = []
   for (const u of hd) { if (!(await cache.match(u))) missing.push(u) }
@@ -259,7 +266,7 @@ export async function planHd(userId: string): Promise<HdPlan> {
 
 export async function prepareHd(
   userId: string,
-  opts: { onProgress?: (p: PrepProgress) => void },
+  opts: { light?: boolean; onProgress?: (p: PrepProgress) => void },
 ): Promise<void> {
   if (running || !navigator.onLine) return
   running = true
@@ -268,7 +275,8 @@ export async function prepareHd(
     // (accordé selon l'usage du site, notamment une fois installé en PWA).
     try { await navigator.storage?.persist?.() } catch { /* ignore */ }
 
-    const { hd } = await listUserImages(userId)
+    const lists = await listUserImages(userId)
+    const hd = opts.light ? lists.full : lists.hd
     const cache = await caches.open(IMAGE_CACHE)
     const todo: string[] = []
     for (const u of hd) { if (!(await cache.match(u))) todo.push(u) }
@@ -277,7 +285,8 @@ export async function prepareHd(
     let done = 0
     const report = (complete = false) => {
       opts.onProgress?.({ phase: 'hd', done: cachedAlready + done, total: hd.length })
-      patchState({ at: Date.now(), hd: cachedAlready + done, hdTotal: hd.length, hdDone: complete })
+      const n = cachedAlready + done
+      patchState(opts.light ? { at: Date.now(), full: n, fullTotal: hd.length, fullDone: complete } : { at: Date.now(), hd: n, hdTotal: hd.length, hdDone: complete })
     }
     report()
 
@@ -310,6 +319,7 @@ export interface VerifyReport {
   dataEntries: number
   images: { cached: number; total: number }
   hd: { cached: number; total: number }
+  full: { cached: number; total: number }
   usage: number | null     // octets utilisés par le site
 }
 
@@ -333,7 +343,7 @@ export async function verifyOffline(userId: string): Promise<VerifyReport> {
     if (res && (await res.clone().text()).includes('/api/player-jersey')) { viewer = true; break }
   }
 
-  const { grid, hd } = await listUserImages(userId)
+  const { grid, hd, full } = await listUserImages(userId)
   const imgCache = await caches.open(IMAGE_CACHE)
   const count = async (urls: string[]) => {
     let n = 0
@@ -343,5 +353,5 @@ export async function verifyOffline(userId: string): Promise<VerifyReport> {
   let usage: number | null = null
   try { usage = (await navigator.storage?.estimate?.())?.usage ?? null } catch { /* indisponible */ }
 
-  return { home, gallery, scripts: scripts.length, viewer, collectionData, dataEntries: mine.length, images: await count(grid), hd: await count(hd), usage }
+  return { home, gallery, scripts: scripts.length, viewer, collectionData, dataEntries: mine.length, images: await count(grid), hd: await count(hd), full: await count(full), usage }
 }

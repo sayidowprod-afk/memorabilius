@@ -8,8 +8,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // data-theme on <html> before React hydrates, so CSS is visually correct.
   // After mount we sync React state from the attribute — no hydration mismatch.
   const [dark, setDark] = useState(false)
+  const [ready, setReady] = useState(false)   // vrai une fois l'état aligné sur ce que le script du <head> a affiché
 
   useEffect(() => {
+    setReady(true)
     if (document.documentElement.getAttribute('data-theme') === 'dark') {
       setDark(true)
       return
@@ -43,9 +45,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // -- ecrasant alors "dark" par "light" de facon PERMANENTE, cassant la
   // preference a chaque relance suivante. Seul toggle() ci-dessous persiste
   // desormais, sur une action explicite de l'utilisateur uniquement.
+  // `ready` : sans lui, cet effet écrivait « light » au montage (état initial) avant le rendu suivant -- la page sombre passait en clair
+  // puis revenait, avec deux recalculs complets des styles (plusieurs secondes sur un téléphone lent).
   useEffect(() => {
+    if (!ready) return
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
-  }, [dark])
+  }, [dark, ready])
 
   const toggle = () => {
     setDark(d => {

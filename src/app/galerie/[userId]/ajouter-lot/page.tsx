@@ -614,6 +614,8 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
 
     const queue = entries.filter(e => !e.skip && !isOver(status[e.id]?.s) && (only === undefined || e.id === only))
     queue.forEach(e => set(e.id, { s: 'wait' }))
+    let added = 0
+    const counted: Promise<unknown>[] = []
     const processOne = async (e: Entry) => {
       const uploaded: string[] = []
       try {
@@ -628,7 +630,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
         }
         set(e.id, { s: 'upload' })
         const ts = `${Date.now()}_${e.id}`
-        const [rStd, rHd, rAi, rTh] = await resizeMany(rectoFile, [{ max: 1600, q: 0.88 }, { max: 3200, q: 0.92 }, { max: 1200, q: 0.9 }, { max: 520, q: 0.8 }])
+        const [rStd, rHd, rAi, rTh] = await resizeMany(rectoFile, [{ max: 840, q: 0.85 }, { max: 1920, q: 0.8 }, { max: 1200, q: 0.9 }, { max: 520, q: 0.8 }])
         const up = async (blob: Blob, name: string) => {
           const path = `cartes/${uid}/${ts}_${name}.jpg`
           const { error } = await supabase.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '31536000' })
@@ -644,7 +646,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
         const [imageRecto, imageRectoHd, imageRectoThumb] = rectoUps.map(r => (r as PromiseFulfilledResult<string>).value)
         let imageVerso: string | null = null, imageVersoHd: string | null = null, versoHorizontal: boolean | null = null, vAi: Blob | null = null
         if (versoFile) {
-          const [vStd, vHd, vA] = await resizeMany(versoFile, [{ max: 1600, q: 0.88 }, { max: 3200, q: 0.92 }, { max: 1200, q: 0.9 }])
+          const [vStd, vHd, vA] = await resizeMany(versoFile, [{ max: 840, q: 0.85 }, { max: 1920, q: 0.8 }, { max: 1200, q: 0.9 }])
           const versoUps = await Promise.allSettled([up(vStd.blob, 'verso'), up(vHd.blob, 'verso_hd')])
           const versoFail = versoUps.find(r => r.status === 'rejected') as PromiseRejectedResult | undefined
           if (versoFail) throw versoFail.reason
@@ -681,7 +683,9 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
         if (error && /\b(jeu|rarete|langue)\b/.test(error.message)) { const { jeu: _j, rarete: _r, langue: _l, ...rest } = row as typeof row & { jeu?: string; rarete?: string | null; langue?: string | null }; void _j; void _r; void _l; ({ error } = await supabase.from('cartes_manuelles').insert(rest)) }
         if (error) throw new Error(error.message)
         galleryMemClear(uid)
-        fetch('/api/card-added', { method: 'POST', headers: auth, body: JSON.stringify({ userId: uid, rc: row.rc, auto: row.auto, patch: row.patch, num: !!row.num }) }).catch(() => {})
+        // statistiques et badges recalculés une fois toutes les 10 cartes puis à la fin du lot (avant : après chaque carte)
+        const defer = ++added % 10 !== 0
+        counted.push(fetch('/api/card-added', { method: 'POST', headers: auth, body: JSON.stringify({ userId: uid, rc: row.rc, auto: row.auto, patch: row.patch, num: !!row.num, defer }) }).catch(() => {}))
         if (nom) fetch('/api/wishlist-notify', { method: 'PUT', headers: auth, body: JSON.stringify({ card: { nom, equipe: row.equipe, annee: row.annee, marque: row.marque, collection: row.collection, variation: row.variation, num: row.num, rc: row.rc, auto: row.auto, patch: row.patch }, cardUserId: userId }) }).catch(() => {})
         set(e.id, nom ? { s: 'done', nom } : { s: 'todo', msg: 'À compléter' })
       } catch (err: unknown) {
@@ -693,6 +697,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
     let qi = 0
     const worker = async () => { while (!cancelRef.current) { const e = queue[qi++]; if (!e) break; await processOne(e) } }
     await Promise.all(Array.from({ length: Math.min(PARALLEL, queue.length) }, worker))
+    if (added % 10 !== 0) Promise.allSettled(counted).then(() => fetch('/api/card-added', { method: 'POST', headers: auth, body: JSON.stringify({ userId: uid, finalize: true }) })).catch(() => {})
     // les cartes arrêtées avant leur tour repassent « en attente »
     { const n = { ...statusRef.current }; for (const e of queue) if (n[e.id]?.s === 'wait') delete n[e.id]; statusRef.current = n; setStatus(n) }
     setRunning(false)

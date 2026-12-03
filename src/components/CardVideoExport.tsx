@@ -16,7 +16,7 @@ import { SPORTS_TEAMS, teamLogoUrl, SPORT_LABELS, type Sport } from '@/lib/sport
 const CUSTOM_TEAM_COLOR = '#003DA6'
 
 interface Card {
-  f: string; b: string; n: string; t: string; y: string
+  f: string; b: string; fHd?: string; bHd?: string; n: string; t: string; y: string
   br: string; s: string; v: string; num: string
   auto: boolean; rc: boolean; patch: boolean; g: string
   is_horizontal?: boolean
@@ -257,7 +257,7 @@ export default function CardVideoExport({ card, accent: accentProp, onClose, own
     const cached = previewImgs.current
     if (cached.f && cached.b) { paint(cached.f, cached.b) }
     else {
-      Promise.all([loadImage(card.f), loadImage(card.b || card.f)]).then(([f, b]) => {
+      Promise.all([loadBest(card.fHd, card.f), loadBest(card.b ? card.bHd : card.fHd, card.b || card.f)]).then(([f, b]) => {
         previewImgs.current = { f, b }
         paint(f, b)
       })
@@ -281,6 +281,12 @@ export default function CardVideoExport({ card, accent: accentProp, onClose, own
       img.onerror = () => resolve(img)
       img.src = src.startsWith('/') ? src : `/api/proxy-image?url=${encodeURIComponent(src)}`
     })
+
+  // La photo HD quand elle existe, sinon (ou si elle ne charge pas) la version normale
+  const loadBest = async (hd: string | undefined, std: string) => {
+    if (hd) { const img = await loadImage(hd); if (img.naturalWidth) return img }
+    return loadImage(std)
+  }
 
   const drawFrame = (ctx: CanvasRenderingContext2D, frontImg: HTMLImageElement, backImg: HTMLImageElement, p: number, holdT = 0) => {
     const W = ctx.canvas.width
@@ -892,7 +898,7 @@ export default function CardVideoExport({ card, accent: accentProp, onClose, own
 
     setRecording(true); setProgress(0); setDone(false); setVideoUrl(null); setRecordError(null); setOutExt(null)
     const ctx = canvas.getContext('2d')!
-    const [frontImg, backImg] = await Promise.all([loadImage(card.f), loadImage(card.b || card.f)])
+    const [frontImg, backImg] = await Promise.all([loadBest(card.fHd, card.f), loadBest(card.b ? card.bHd : card.fHd, card.b || card.f)])
 
     ctx.imageSmoothingEnabled = true
     ctx.imageSmoothingQuality = 'high'

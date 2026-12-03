@@ -3,11 +3,13 @@
 //  - une visite sur cinq seulement (choix gardé pour la session),
 //  - les mesures sont regroupées et envoyées UNE fois, quand la page est quittée ou mise en arrière-plan,
 //  - elles partent directement vers la base (aucune fonction serveur du site n'est appelée),
-//  - aucune donnée personnelle : seulement la page (anonymisée : /galerie/[membre]), la mesure, l'appareil.
+//  - aucune donnée personnelle : seulement la page (anonymisée : /galerie/[membre]), la mesure, l'appareil ; pour les réactions lentes,
+//    le TYPE d'élément touché (balise et classes CSS, jamais son texte) et la mémoire / le nombre de cœurs annoncés.
 // Les résultats se lisent dans /admin/performance.
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { useReportWebVitals } from 'next/web-vitals'
+import { slowDetail } from '@/lib/vitalsDetail'
 
 const SAMPLE = 0.2
 const URL_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -37,7 +39,7 @@ export default function WebVitalsReporter() {
   const pathname = usePathname()
   const pathRef = useRef(pathname)
   const sampled = useRef<boolean | null>(null)
-  const buf = useRef<{ page: string; metric: string; value: number; device: string; nav_type: string | null }[]>([])
+  const buf = useRef<{ page: string; metric: string; value: number; device: string; nav_type: string | null; detail: Record<string, unknown> | null }[]>([])
 
   useEffect(() => { pathRef.current = pathname }, [pathname])
 
@@ -47,7 +49,7 @@ export default function WebVitalsReporter() {
     }
     if (!sampled.current) return
     if (!['LCP', 'INP', 'CLS', 'TTFB', 'FCP'].includes(m.name)) return
-    buf.current.push({ page: normalize(pathRef.current || '/'), metric: m.name, value: Math.round(m.value * 1000) / 1000, device: deviceKind(), nav_type: (m as { navigationType?: string }).navigationType ?? null })
+    buf.current.push({ page: normalize(pathRef.current || '/'), metric: m.name, value: Math.round(m.value * 1000) / 1000, device: deviceKind(), nav_type: (m as { navigationType?: string }).navigationType ?? null, detail: m.name === 'INP' && m.value > 200 ? slowDetail(m) : null })
   })
 
   useEffect(() => {
@@ -55,11 +57,13 @@ export default function WebVitalsReporter() {
       if (!buf.current.length || !URL_BASE || !ANON) return
       const rows = buf.current.splice(0, buf.current.length)
       try {
-        fetch(`${URL_BASE}/rest/v1/web_vitals`, {
+        const send = (body: unknown) => fetch(`${URL_BASE}/rest/v1/web_vitals`, {
           method: 'POST', keepalive: true,
           headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: `Bearer ${ANON}`, Prefer: 'return=minimal' },
-          body: JSON.stringify(rows),
-        }).catch(() => {})
+          body: JSON.stringify(body),
+        })
+        // colonne « detail » absente (migration 20261209 non lancée) : les mesures partent quand même, sans le détail
+        send(rows).then(r => { if (r.status === 400) return send(rows.map(({ detail: _d, ...row }) => row)) }).catch(() => {})
       } catch { /* perdues : sans conséquence */ }
     }
     const onHide = () => { if (document.visibilityState === 'hidden') flush() }

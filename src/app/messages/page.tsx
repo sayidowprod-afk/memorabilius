@@ -652,8 +652,9 @@ function MessagesContent() {
     return d.toLocaleDateString(localeFor(lang), { day: 'numeric', month: 'short' })
   }
 
+  // `key` : sans elle, React réutilise les blocs d'attente pour la messagerie, comptés (et vus) comme un saut de page
   if (loading) return (
-    <div style={{ maxWidth: 1000, margin: '20px auto', padding: '0 10px', display: 'flex', gap: 20, height: 'calc(100vh - 120px)' }}>
+    <div key="attente" style={{ maxWidth: 1000, margin: '20px auto', padding: '0 10px', display: 'flex', gap: 20, height: 'calc(100vh - 120px)' }}>
       <div style={{ width: 280, background: dark ? '#222' : 'white', borderRadius: 16, overflow: 'hidden' }}>
         {[1,2,3,4].map(i => (
           <div key={i} style={{ padding: '14px 16px', display: 'flex', gap: 12, borderBottom: `1px solid ${dark ? '#333' : '#f0f0f0'}` }}>
@@ -671,7 +672,7 @@ function MessagesContent() {
   )
 
   return (
-    <div className="msg-page" style={{ maxWidth: 1000, margin: '20px auto', fontFamily: 'Inter, sans-serif', height: 'calc(100vh - 120px)', display: 'flex', gap: 20, padding: '0 10px' }}>
+    <div key="page" className="msg-page" style={{ maxWidth: 1000, margin: '20px auto', fontFamily: 'Inter, sans-serif', height: 'calc(100vh - 120px)', display: 'flex', gap: 20, padding: '0 10px' }}>
       <style>{`
         .msg-back { display: none; }
         @media (max-width: 599px) {

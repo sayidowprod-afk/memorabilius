@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { playerRowsBySet } from '@/lib/playerRowsBySet'
 import { candidatesForCard, norm, normBrand, setCouldMatchCard, type MCard, type MEntry, type MSet } from '@/lib/setMatcher'
 
 // Dans la fiche d'une carte NON rangée (viewer, bloc « Setlist », propriétaire seulement) :
@@ -41,9 +42,10 @@ export default function PlacementHelp({ card, cardId, onPlaced, metaColor, borde
       const pool = sets.filter(s => !brand || !s.brand || normBrand(s.brand).includes(brand) || brand.includes(normBrand(s.brand)) || norm(s.name).includes(norm(card.br)))
       const entries: MEntry[] = []
       const setMap = new Map<number, MSet & { sport?: string }>()
+      const found = await playerRowsBySet(pool.slice(0, 25).map(s => s.id), name, 'id, player_name, card_number, variation, set_id')
       for (const st of pool.slice(0, 25)) {
-        const { data: es } = await supabase.from('card_set_entries').select('id, player_name, card_number, variation, set_id').eq('set_id', st.id).ilike('player_name', name).limit(400)
-        if (es?.length) { setMap.set(st.id, st); entries.push(...(es as MEntry[])) }
+        const es = found.get(st.id)
+        if (es?.length) { setMap.set(st.id, st); entries.push(...(es as unknown as MEntry[])) }
       }
       if (cancel || !entries.length) return
       setCtx({ sets: setMap, entries })

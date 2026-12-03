@@ -28,9 +28,6 @@ export default function PcBobbles({ pcs, ownerId, maxHeight = 150 }: { pcs?: Pc[
   const [avail, setAvail] = useState(0)
   const [loaded, setLoaded] = useState(false)   // la liste des figurines est arrivée (sert à réserver la place avant, sans décalage de la page)
   const ref = useRef<HTMLDivElement>(null)
-  const catalog = useKitCatalog()
-  const catalogMlb = useKitCatalog('mlb')   // les joueurs de baseball prennent leurs tenues dans le catalogue MLB
-  const catalogNfl = useKitCatalog('nfl')   // ceux de football américain dans le catalogue NFL
   const [livePcs, setLivePcs] = useState<Pc[] | null>(null)   // PC modifiés dans l'onglet Objectifs (tenue choisie) : mise à jour immédiate
   useEffect(() => {
     const h = (e: Event) => { const d = (e as CustomEvent).detail; if (d?.userId === ownerId && Array.isArray(d.pcs)) setLivePcs(d.pcs) }
@@ -39,6 +36,12 @@ export default function PcBobbles({ pcs, ownerId, maxHeight = 150 }: { pcs?: Pc[
   }, [ownerId])
   const kitOf = new Map((livePcs || pcs || []).map(p => [p.name as string, p.kit]))
   const key = (pcs || []).filter(p => p?.type === 'player' && p.name).map(p => p.name as string).slice(0, 8).join('|')
+  // Un catalogue de tenues (≈ 30 Ko par sport) ne sert que si une figurine porte la tenue d'une AUTRE équipe (code avec un tiret, ex. 'SEA-dom') :
+  // les trois étaient téléchargés à chaque ouverture de galerie.
+  const needs = (sport: 'nba' | 'mlb' | 'nfl') => figs.some(f => (f.fig.sport === 'mlb' || f.fig.sport === 'nfl' ? f.fig.sport : 'nba') === sport && !!kitOf.get(f.name)?.includes('-')) ? sport : null
+  const catalog = useKitCatalog(needs('nba'))
+  const catalogMlb = useKitCatalog(needs('mlb'))   // les joueurs de baseball prennent leurs tenues dans le catalogue MLB
+  const catalogNfl = useKitCatalog(needs('nfl'))   // ceux de football américain dans le catalogue NFL
 
   useEffect(() => {
     if (!key) { setFigs([]); setLoaded(true); return }

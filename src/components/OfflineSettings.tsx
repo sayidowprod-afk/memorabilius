@@ -10,6 +10,12 @@ import { currentLocale } from '@/lib/uiLocale'
 
 const useT = makeUseT({
   confirmHd: ['Télécharger {n} images HD ({size}) pour le viewer 3D hors ligne ? Fais-le de préférence en Wi-Fi.', 'Download {n} HD images ({size}) for the offline 3D viewer? Preferably on Wi-Fi.', '{n} HD-Bilder ({size}) für den Offline-3D-Viewer herunterladen? Am besten im WLAN.', '¿Descargar {n} imágenes HD ({size}) para el visor 3D sin conexión? Mejor con Wi-Fi.', 'Scaricare {n} immagini HD ({size}) per il visualizzatore 3D offline? Meglio in Wi-Fi.'],
+  confirmLeger: ['Télécharger {n} photos en grand, version légère ({size}), pour voir tes cartes hors ligne ? Fais-le de préférence en Wi-Fi.', 'Download {n} large photos, light version ({size}), to view your cards offline? Preferably on Wi-Fi.', '{n} große Fotos in der leichten Version ({size}) herunterladen, um deine Karten offline anzusehen? Am besten im WLAN.', '¿Descargar {n} fotos grandes en versión ligera ({size}) para ver tus cartas sin conexión? Mejor con Wi-Fi.', 'Scaricare {n} foto grandi in versione leggera ({size}) per vedere le tue carte offline? Meglio in Wi-Fi.'],
+  grandLeger: ['Grand format léger :', 'Light large photos:', 'Große Fotos (leicht):', 'Fotos grandes ligeras:', 'Foto grandi leggere:'],
+  ajouterLeger: ['Ajouter le grand format (léger)', 'Add large photos (light)', 'Große Fotos hinzufügen (leicht)', 'Añadir fotos grandes (ligeras)', 'Aggiungi foto grandi (leggere)'],
+  mettreAJourLeger: ['Mettre à jour le grand format', 'Update large photos', 'Große Fotos aktualisieren', 'Actualizar fotos grandes', 'Aggiorna foto grandi'],
+  telechargementGrand: ['Téléchargement des photos… {v0}/{v1}', 'Downloading photos… {v0}/{v1}', 'Fotos werden heruntergeladen… {v0}/{v1}', 'Descargando fotos… {v0}/{v1}', 'Download delle foto… {v0}/{v1}'],
+  toutEstLa: ['Ces photos sont déjà sur cet appareil.', 'These photos are already on this device.', 'Diese Fotos sind bereits auf diesem Gerät.', 'Estas fotos ya están en este dispositivo.', 'Queste foto sono già su questo dispositivo.'],
   telecharger: ['Télécharger', 'Download', 'Herunterladen', 'Descargar', 'Scarica'],
   aboutSize: ['environ {s}', 'about {s}', 'etwa {s}', 'unos {s}', 'circa {s}'],
   severalHundred: ['plusieurs centaines de Mo', 'several hundred MB', 'mehrere hundert MB', 'varios cientos de MB', 'diverse centinaia di MB'],
@@ -69,6 +75,7 @@ export default function OfflineSettings({ hideInAppUI = false }: { hideInAppUI?:
   const [state, setState] = useState<PrepState | null>(null)
   const [progress, setProgress] = useState<PrepProgress | null>(null)
   const [preparing, setPreparing] = useState(false)
+  const [lightRun, setLightRun] = useState(false)
   const [report, setReport] = useState<VerifyReport | null>(null)
   const [checking, setChecking] = useState(false)
 
@@ -120,18 +127,18 @@ export default function OfflineSettings({ hideInAppUI = false }: { hideInAppUI?:
 
   // HD : étape à part (plusieurs Go) -- on annonce la taille mesurée et l'espace
   // libre AVANT de télécharger, et on refuse s'il n'y a pas la place.
-  const prepareHdFlow = async () => {
-    setPreparing(true); setMsg('')
+  const prepareHdFlow = async (light: boolean) => {
+    setPreparing(true); setMsg(''); setLightRun(light)
     try {
-      const plan = await planHd(user.id)
-      if (plan.missing === 0) { setMsg(T('touteLaHdEst')); return }
+      const plan = await planHd(user.id, light)
+      if (plan.missing === 0) { setMsg(T(light ? 'toutEstLa' : 'touteLaHdEst')); return }
       if (plan.bytes !== null && plan.free !== null && plan.bytes * 1.1 > plan.free) {
         setMsg(T('pasAssezDEspace', { v0: fmtSize(plan.bytes), v1: fmtSize(plan.free) }))
         return
       }
       const size = plan.bytes !== null ? T('aboutSize', { s: fmtSize(plan.bytes) }) : T('severalHundred')
-      if (!(await askConfirm(T('confirmHd', { n: plan.missing, size }), { confirmLabel: T('telecharger') }))) return
-      await prepareHd(user.id, { onProgress: setProgress })
+      if (!(await askConfirm(T(light ? 'confirmLeger' : 'confirmHd', { n: plan.missing, size }), { confirmLabel: T('telecharger') }))) return
+      await prepareHd(user.id, { light, onProgress: setProgress })
     } catch {
       setMsg(T('leTelechargementHdA'))
     } finally {
@@ -149,7 +156,7 @@ export default function OfflineSettings({ hideInAppUI = false }: { hideInAppUI?:
     ? progress.phase === 'pages'
       ? T('preparationDesPages', { v0: progress.done, v1: progress.total })
       : progress.phase === 'hd'
-        ? T('telechargementHd', { v0: progress.done, v1: progress.total })
+        ? T(lightRun ? 'telechargementGrand' : 'telechargementHd', { v0: progress.done, v1: progress.total })
         : T('telechargementDesImages', { v0: progress.done, v1: progress.total })
     : null
 
@@ -200,15 +207,26 @@ export default function OfflineSettings({ hideInAppUI = false }: { hideInAppUI?:
           {state?.imagesDone && (
             <>
               <div style={{ marginTop: 12 }}>
-                {state.hdTotal ? <>{T('hd3d')} {state.hd ?? 0}/{state.hdTotal}{state.hdDone ? ' ✓' : ' ' + T('incomplete')}.</> : <>{T('hd3d')} {T('notDownloaded')}</>}
+                {state.fullTotal ? <>{T('grandLeger')} {state.full ?? 0}/{state.fullTotal}{state.fullDone ? ' ✓' : ' ' + T('incomplete')}.</> : <>{T('grandLeger')} {T('notDownloaded')}</>}
               </div>
-              <button type="button" onClick={prepareHdFlow} disabled={preparing}
+              <button type="button" onClick={() => prepareHdFlow(true)} disabled={preparing}
                 style={{
                   marginTop: 8, padding: '8px 14px', borderRadius: 8, border: '1px solid var(--border)',
                   background: 'var(--bg3)', color: 'var(--text)', fontWeight: 700, fontSize: 13,
                   cursor: preparing ? 'default' : 'pointer', opacity: preparing ? 0.6 : 1,
                 }}>
-                {preparing ? 'En cours…' : state.hdDone ? T('mettreAJourLa') : T('ajouterLaHdViewer')}
+                {preparing ? T('inProgress') : state.fullDone ? T('mettreAJourLeger') : T('ajouterLeger')}
+              </button>
+              <div style={{ marginTop: 12 }}>
+                {state.hdTotal ? <>{T('hd3d')} {state.hd ?? 0}/{state.hdTotal}{state.hdDone ? ' ✓' : ' ' + T('incomplete')}.</> : <>{T('hd3d')} {T('notDownloaded')}</>}
+              </div>
+              <button type="button" onClick={() => prepareHdFlow(false)} disabled={preparing}
+                style={{
+                  marginTop: 8, padding: '8px 14px', borderRadius: 8, border: '1px solid var(--border)',
+                  background: 'var(--bg3)', color: 'var(--text)', fontWeight: 700, fontSize: 13,
+                  cursor: preparing ? 'default' : 'pointer', opacity: preparing ? 0.6 : 1,
+                }}>
+                {preparing ? T('inProgress') : state.hdDone ? T('mettreAJourLa') : T('ajouterLaHdViewer')}
               </button>
             </>
           )}
@@ -224,7 +242,9 @@ export default function OfflineSettings({ hideInAppUI = false }: { hideInAppUI?:
                 [T('collData', { n: report.dataEntries }), report.collectionData],
                 [T('viewer3d', { n: report.scripts }), report.viewer],
                 [T('imagesLbl') + ' ' + report.images.cached + '/' + report.images.total, report.images.cached === report.images.total],
-                ['HD : ' + report.hd.cached + '/' + report.hd.total, report.hd.cached === report.hd.total],
+                // les deux formats « en grand » sont au choix : on ne signale que celui qui a été demandé
+                ...(state?.fullTotal ? [[T('grandLeger') + ' ' + report.full.cached + '/' + report.full.total, report.full.cached === report.full.total] as [string, boolean]] : []),
+                ...(state?.hdTotal || !state?.fullTotal ? [['HD : ' + report.hd.cached + '/' + report.hd.total, report.hd.cached === report.hd.total] as [string, boolean]] : []),
               ] as [string, boolean][]).map(([name, ok]) => (
                 <div key={name} style={{ color: ok ? '#27ae60' : '#e74c3c', fontWeight: 700 }}>{ok ? '✓' : '✗'} {name}</div>
               ))}

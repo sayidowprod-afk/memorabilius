@@ -7,6 +7,8 @@ import { fmtPrice } from '@/lib/marketplace'
 import { isOpen, parsePrice, type Offer } from '@/lib/offers'
 import { makeUseT } from '@/lib/i18nFeature'
 
+import LotCards, { useOfferName } from '@/components/LotCards'
+
 const useT = makeUseT({
   acceptee: ['Acceptée', 'Accepted', 'Angenommen', 'Aceptada', 'Accettata'],
   refusee: ['Refusée', 'Declined', 'Abgelehnt', 'Rechazada', 'Rifiutata'],
@@ -18,6 +20,9 @@ const useT = makeUseT({
   contreOffreAAccepter: ['Contre-offre à accepter', 'Counter-offer to accept', 'Gegenangebot zum Annehmen', 'Contraoferta por aceptar', 'Controfferta da accettare'],
   offreATraiter: ['Offre à traiter', 'Offer to handle', 'Angebot zu bearbeiten', 'Oferta por gestionar', 'Offerta da gestire'],
   offreEnvoyee: ['Offre envoyée', 'Offer sent', 'Angebot gesendet', 'Oferta enviada', 'Offerta inviata'],
+  aMisEnFavori: [' a mis en favori ', ' favorited ', ' hat favorisiert: ', ' ha marcado como favorita ', ' ha messo tra i preferiti '],
+  avec: ['avec {n}', 'with {n}', 'mit {n}', 'con {n}', 'con {n}'],
+  chez: ['chez {n}', 'from {n}', 'bei {n}', 'a {n}', 'da {n}'],
   indiqueUnPrixValide: ['Indique un prix valide.', 'Enter a valid price.', 'Gib einen gültigen Preis ein.', 'Indica un precio válido.', 'Indica un prezzo valido.'],
   tonPrixNePeut: ['Ton prix ne peut pas dépasser le prix affiché ({v0}).', 'Your price cannot exceed the listed price ({v0}).', 'Dein Preis darf den angezeigten Preis nicht überschreiten ({v0}).', 'Tu precio no puede superar el precio mostrado ({v0}).', 'Il tuo prezzo non può superare il prezzo indicato ({v0}).'],
   envoiImpossible: ['Envoi impossible.', 'Could not send.', 'Senden nicht möglich.', 'No se pudo enviar.', 'Invio non riuscito.'],
@@ -65,6 +70,7 @@ function statusOf(o: Offer, seller: boolean, T: TFn): { label: string; color: st
 
 export default function PriceOffersTab({ userId }: { userId: string }) {
   const T = useT()
+  const offerName = useOfferName()
   const [interested, setInterested] = useState<Interested[] | null>(null)
   const [rows, setRows] = useState<Row[] | null>(null)
   const [prices, setPrices] = useState<Record<string, string>>({})
@@ -114,7 +120,7 @@ export default function PriceOffersTab({ userId }: { userId: string }) {
                 <div key={key} style={{ ...card, flexWrap: 'wrap' }}>
                   {it.card.image /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={it.card.image} alt="" loading="lazy" decoding="async" style={{ width: 34, height: 48, objectFit: 'cover' }} /> : <div style={{ width: 34, height: 48, background: 'var(--bg3, #17214a)' }} />}
                   <div style={{ flex: '1 1 160px', minWidth: 0, fontSize: 13, lineHeight: 1.35 }}>
-                    <b>{it.buyerName}</b> a mis en favori <b>{it.card.nom}</b>
+                    <b>{it.buyerName}</b>{T('aMisEnFavori')}<b>{it.card.nom}</b>
                     <div style={sub}>{T('tonPrix', { v0: [it.card.annee, it.card.marque].filter(Boolean).join(' · '), v1: fmtPrice(it.card.prix) })}</div>
                   </div>
                   <input inputMode="decimal" value={prices[key] ?? ''} onChange={e => setPrices(v => ({ ...v, [key]: e.target.value }))} placeholder={T('tonPrix2')} aria-label={T('prixProposeA', { v0: it.buyerName })} style={{ width: 96, minHeight: 0, padding: '8px 10px' }} />
@@ -138,14 +144,15 @@ export default function PriceOffersTab({ userId }: { userId: string }) {
                 <div key={o.id} style={{ ...card, flexWrap: 'wrap' }}>
                   {o.card?.image /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={o.card.image} alt="" loading="lazy" decoding="async" style={{ width: 34, height: 48, objectFit: 'cover' }} /> : <div style={{ width: 34, height: 48, background: 'var(--bg3, #17214a)' }} />}
                   <div style={{ flex: '1 1 170px', minWidth: 0, fontSize: 13, lineHeight: 1.35 }}>
-                    <b>{o.card?.nom || T('carte')}</b>
-                    <div style={sub}>{o.mineAsSeller ? 'avec' : 'chez'} {o.otherName}{o.card?.prix != null ? T('prixAffiche', { v0: fmtPrice(Number(o.card.prix)) }) : ''}</div>
+                    <b>{offerName(o.card, T('carte'))}</b>
+                    <div style={sub}>{T(o.mineAsSeller ? 'avec' : 'chez', { n: o.otherName })}{o.card?.prix != null ? T('prixAffiche', { v0: fmtPrice(Number(o.card.prix)) }) : ''}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontWeight: 900, fontSize: 16 }}>{fmtPrice(Number(shown))}</div>
                     <div style={{ fontSize: 11, fontWeight: 800, color: st.color }}>{st.label}</div>
                   </div>
                   <Link href={`/messages?to=${o.otherId}`} className="da-confirm-btn" style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}>{T('repondreVoir')}</Link>
+                  {!!o.card?.lot && <div style={{ flexBasis: '100%' }}><LotCards cards={o.card.lot} /></div>}
                 </div>
               )
             })}

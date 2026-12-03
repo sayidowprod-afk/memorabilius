@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { supabase } from '@/lib/supabase'
 import { detectCornersYOLO, warmupYOLO, isYOLOReady, waitForYOLO } from '@/lib/cornerDetectorYolo'
 import { useLang } from '@/lib/LangContext'
+import { nextPaint } from '@/lib/nextPaint'
 import jpeg from 'jpeg-js'
 import { Buffer } from 'buffer'
 
@@ -861,10 +862,10 @@ async function warpCard(img: HTMLImageElement, corners: Pt[]): Promise<Blob> {
   const avgW = (Math.hypot(tr.x - tl.x, tr.y - tl.y) + Math.hypot(br.x - bl.x, br.y - bl.y)) / 2
   const avgH = (Math.hypot(bl.x - tl.x, bl.y - tl.y) + Math.hypot(br.x - tr.x, br.y - tr.y)) / 2
 
-  // Sortie 1200x1680 (avant : 600x840, trop petit : la carte ressortait floue, surtout en 3D)
+  // Sortie 1440x2016 : au moins FHD sur le grand côté (avant 1200x1680, et au tout début 600x840 où la carte ressortait floue, surtout en 3D)
   const isLandscape = avgW > avgH
-  const OUT_W = isLandscape ? 1680 : 1200
-  const OUT_H = isLandscape ? 1200 : 1680
+  const OUT_W = isLandscape ? 2016 : 1440
+  const OUT_H = isLandscape ? 1440 : 2016
 
   const dst: Pt[] = [{ x: 0, y: 0 }, { x: OUT_W, y: 0 }, { x: OUT_W, y: OUT_H }, { x: 0, y: OUT_H }]
 
@@ -934,7 +935,7 @@ async function warpCard(img: HTMLImageElement, corners: Pt[]): Promise<Blob> {
   // natif sur cet appareil, pas quelque chose que notre code peut corriger côté canvas.
   // jpeg-js n'appelle plus du tout cette API native -- performance prévisible au prix
   // d'un encodage un peu plus lent dans le meilleur des cas.
-  const encoded = jpeg.encode({ data: od, width: OUT_W, height: OUT_H }, 92)
+  const encoded = jpeg.encode({ data: od, width: OUT_W, height: OUT_H }, 89)
   return new Blob([new Uint8Array(encoded.data)], { type: 'image/jpeg' })
 }
 
@@ -1449,6 +1450,7 @@ export default function CardScanner({ src, onResult, onFallback, onClose, frameR
     const img = imgRef.current
     if (!img || corners.length < 4 || applying) return
     setApplying(true)
+    await nextPaint() // le sablier s'affiche avant le redressement, qui occupe le téléphone une bonne seconde
     const s = scaleRef.current
     const naturalCorners = corners.map(c => ({ x: c.x / s, y: c.y / s }))
     try {

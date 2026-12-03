@@ -85,6 +85,19 @@ export default function MobileBottomNav() {
     return () => { document.body.classList.remove('native-bottom-nav') }
   }, [isApp])
 
+  // La barre est plus haute que les 56px prévus (icône centrale, taille de police du téléphone) : on donne aux barres
+  // d'action des pages sa hauteur réelle, sinon leur bas passe dessous.
+  const navRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = navRef.current
+    if (!el) return
+    const measure = () => { if (el.offsetHeight) document.body.style.setProperty('--bottom-nav-h', el.offsetHeight + 'px') }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el, { box: 'border-box' })
+    return () => { observer.disconnect(); document.body.style.removeProperty('--bottom-nav-h') }
+  }, [isApp, keyboardOpen])
+
   // L'icone carte flottante (marginTop:-20, depasse au-dessus de la barre) se
   // retrouvait par-dessus le champ de saisie quand le clavier remonte le
   // contenu (ex: page messages) -- la barre entiere se cache tant que le
@@ -142,6 +155,7 @@ export default function MobileBottomNav() {
   return (
     <>
       <div
+        ref={navRef}
         className="mobile-bottom-nav-bar"
         role="navigation"
         aria-label={t('nav_communaute') + ' / ' + t('nav_galerie') + ' / ' + t('nav_outils')}

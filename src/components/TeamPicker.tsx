@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { SPORTS_TEAMS, SPORT_LABELS, FOOTBALL_LEAGUE_LABELS, teamLogoUrl, type Sport, type FootballLeague } from '@/lib/sportsTeams'
+import { SPORTS_TEAMS, SPORT_LABELS, FOOTBALL_LEAGUE_LABELS, teamLogoUrl, smallLogo, type Sport, type FootballLeague } from '@/lib/sportsTeams'
 import { useLang } from '@/lib/LangContext'
 
 interface Props {
@@ -45,7 +45,7 @@ export default function TeamPicker({ value, onChange, max = 5 }: Props) {
           if (!team) return null
           return (
             <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 6, background: team.color + '14', border: `1.5px solid ${team.color}44`, borderRadius: 20, padding: '4px 10px 4px 6px' }}>
-              <img src={teamLogoUrl(team)} alt={team.abbr} width={20} height={20} style={{ objectFit: 'contain' }} />
+              <img src={smallLogo(teamLogoUrl(team), 20)} alt={team.abbr} width={20} height={20} style={{ objectFit: 'contain' }} />
               <span style={{ fontSize: 12, fontWeight: 800, color: team.color }}>{team.abbr}</span>
               <button onClick={() => toggle(id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#bbb', fontSize: 12, padding: 0, lineHeight: 1 }}>✕</button>
             </div>
@@ -119,7 +119,7 @@ export default function TeamPicker({ value, onChange, max = 5 }: Props) {
                       cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.4 : 1,
                       transition: '0.15s',
                     }}>
-                      <img src={teamLogoUrl(team)} alt={team.abbr} width={36} height={36} style={{ objectFit: 'contain' }} />
+                      <img loading="lazy" src={smallLogo(teamLogoUrl(team), 36)} alt={team.abbr} width={36} height={36} style={{ objectFit: 'contain' }} />
                       <span style={{ fontSize: 9, fontWeight: 800, color: selected ? team.color : 'var(--text2, #666)', textAlign: 'center', lineHeight: 1.2 }}>{team.name.length > 12 ? team.abbr : team.name}</span>
                     </button>
                   )

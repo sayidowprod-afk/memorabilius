@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const userId = user.id
 
-  const [profile, cards, wishlist, badges, sentMessages, receivedMessages, binders] = await Promise.all([
+  const [profile, cards, wishlist, badges, sentMessages, receivedMessages, binders, privateNotes] = await Promise.all([
     supabaseAdmin.from('profiles').select('*').eq('id', userId).maybeSingle(),
     supabaseAdmin.from('cartes_manuelles').select('*').eq('user_id', userId),
     supabaseAdmin.from('wishlist').select('*').eq('user_id', userId),
@@ -22,13 +22,15 @@ export async function GET(req: NextRequest) {
     supabaseAdmin.from('messages').select('*').eq('from_user_id', userId),
     supabaseAdmin.from('messages').select('*').eq('to_user_id', userId),
     supabaseAdmin.from('binders').select('*').eq('user_id', userId),
+    supabaseAdmin.from('cartes_notes_privees').select('card_id, note').eq('user_id', userId),
   ])
+  const notes = new Map((privateNotes.data || []).map(n => [n.card_id, n.note]))
 
   const exportPayload = {
     export_date: new Date().toISOString(),
     account_email: user.email,
     profile: profile.data,
-    cartes: cards.data || [],
+    cartes: (cards.data || []).map(c => notes.has(c.id) ? { ...c, notes_perso: notes.get(c.id) } : c),
     wishlist: wishlist.data || [],
     badges: badges.data || [],
     messages_envoyes: sentMessages.data || [],

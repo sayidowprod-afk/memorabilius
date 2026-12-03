@@ -1,11 +1,13 @@
 'use client'
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { toast } from '@/lib/toast'
 import { fmtPrice } from '@/lib/marketplace'
-import { parsePrice, OFFER_TTL_HOURS } from '@/lib/offers'
+import { parsePrice, OFFER_TTL_HOURS, MAX_LOT } from '@/lib/offers'
+import { hasTeam, teamList } from '@/lib/cardTeams'
+import type { LotCard } from '@/lib/lotBasket'
 import ModalShell from '@/components/ModalShell'
 import TradeReputation from '@/components/TradeReputation'
 import PcBobbles from '@/components/PcBobbles'
@@ -41,10 +43,25 @@ const useT = makeUseT({
   envoi: ['Envoi…', 'Sending…', 'Wird gesendet…', 'Enviando…', 'Invio…'],
   envoyerLOffreCartes: ['Envoyer l’offre ({v0} cartes)', 'Send the offer ({v0} cards)', 'Angebot senden ({v0} Karten)', 'Enviar la oferta ({v0} cartas)', 'Invia l’offerta ({v0} carte)'],
   envoyerLOffre: ['Envoyer l’offre', 'Send the offer', 'Angebot senden', 'Enviar la oferta', 'Invia l’offerta'],
+  garder: ['Garder le lot et continuer', 'Keep the bundle and continue', 'Paket behalten und weitersehen', 'Guardar el lote y seguir', 'Tieni il lotto e continua'],
   annuler: ['Annuler', 'Cancel', 'Abbrechen', 'Cancelar', 'Annulla'],
   choisisUneOuPlusieurs: ['Choisis une ou plusieurs cartes et propose un prix pour le tout. {v0} a {v1} h pour accepter, refuser ou te répondre par un autre prix. Aucun paiement sur Memorabilius : la suite se règle entre vous.', 'Choose one or more cards and offer a price for all of them. {v0} has {v1} h to accept, decline or reply with another price. No payment on Memorabilius: the rest is settled between you.', 'Wähle eine oder mehrere Karten und schlage einen Preis für alle vor. {v0} hat {v1} Std., um anzunehmen, abzulehnen oder mit einem anderen Preis zu antworten. Keine Zahlung über Memorabilius: Der Rest regelt ihr untereinander.', 'Elige una o varias cartas y propón un precio por todas. {v0} tiene {v1} h para aceptar, rechazar o responderte con otro precio. Ningún pago en Memorabilius: el resto se resuelve entre vosotros.', 'Scegli una o più carte e proponi un prezzo per tutte. {v0} ha {v1} h per accettare, rifiutare o risponderti con un altro prezzo. Nessun pagamento su Memorabilius: il resto si regola tra voi.'],
   chargement: ['Chargement…', 'Loading…', 'Wird geladen…', 'Cargando…', 'Caricamento…'],
-  ceMembreNA: ['Ce membre n’a aucune carte à vendre avec un prix affiché.', 'This member has no card for sale with a displayed price.', 'Dieses Mitglied hat keine Karte zum Verkauf mit angezeigtem Preis.', 'Este miembro no tiene ninguna carta en venta con precio visible.', 'Questo membro non ha nessuna carta in vendita con un prezzo visibile.'],
+  ceMembreNA: ['Ce membre n’a aucune carte à vendre pour le moment.', 'This member has no card for sale at the moment.', 'Dieses Mitglied bietet derzeit keine Karte zum Verkauf an.', 'Este miembro no tiene ninguna carta en venta por ahora.', 'Questo membro non ha nessuna carta in vendita al momento.'],
+  rechercher: ['Chercher : joueur, équipe, collection, année…', 'Search: player, team, set, year…', 'Suchen: Spieler, Team, Set, Jahr…', 'Buscar: jugador, equipo, colección, año…', 'Cerca: giocatore, squadra, collezione, anno…'],
+  annee: ['Année', 'Year', 'Jahr', 'Año', 'Anno'],
+  marque: ['Marque', 'Brand', 'Marke', 'Marca', 'Marca'],
+  equipe: ['Équipe', 'Team', 'Team', 'Equipo', 'Squadra'],
+  avecPrix: ['Avec prix', 'With price', 'Mit Preis', 'Con precio', 'Con prezzo'],
+  effacer: ['Effacer', 'Clear', 'Zurücksetzen', 'Borrar', 'Cancella'],
+  aucunResultat: ['Aucune carte ne correspond.', 'No matching card.', 'Keine passende Karte.', 'Ninguna carta coincide.', 'Nessuna carta corrisponde.'],
+  voirPlus: ['Voir plus (+{n})', 'See more (+{n})', 'Mehr anzeigen (+{n})', 'Ver más (+{n})', 'Mostra altre (+{n})'],
+  resultats: ['{n} sur {t} cartes à vendre', '{n} of {t} cards for sale', '{n} von {t} Karten im Verkauf', '{n} de {t} cartas en venta', '{n} di {t} carte in vendita'],
+  retirer: ['Retirer {n}', 'Remove {n}', '{n} entfernen', 'Quitar {n}', 'Togli {n}'],
+  prixAffiches: ['Prix affichés · {n} carte(s) sans prix', 'Listed prices · {n} card(s) without price', 'Angezeigte Preise · {n} Karte(n) ohne Preis', 'Precios visibles · {n} carta(s) sin precio', 'Prezzi indicati · {n} carta/e senza prezzo'],
+  aucunPrix: ['Aucun prix affiché : propose le tien', 'No listed price: offer yours', 'Ohne Preisangabe: schlage deinen vor', 'Sin precio: propón el tuyo', 'Senza prezzo: proponi il tuo'],
+  plusDispo: ['Certaines cartes de ton lot ne sont plus disponibles : elles ont été retirées.', 'Some cards in your bundle are no longer available: they were removed.', 'Einige Karten in deinem Paket sind nicht mehr verfügbar und wurden entfernt.', 'Algunas cartas de tu lote ya no están disponibles: se han quitado.', 'Alcune carte del tuo lotto non sono più disponibili: sono state tolte.'],
+  chargementImpossible: ['Impossible de charger ses cartes. Réessaie.', 'Could not load their cards. Try again.', 'Die Karten konnten nicht geladen werden. Versuche es erneut.', 'No se pudieron cargar sus cartas. Inténtalo de nuevo.', 'Impossibile caricare le sue carte. Riprova.'],
   cartes: [' · {v0} cartes', ' · {v0} cards', ' · {v0} Karten', ' · {v0} cartas', ' · {v0} carte'],
   pourLeTout: [' pour le tout', ' for all of them', ' für alle zusammen', ' por todas', ' per tutte'],
   tonPrixMoinsDe: ['ton prix (moins de {v0})', 'your price (less than {v0})', 'dein Preis (weniger als {v0})', 'tu precio (menos de {v0})', 'il tuo prezzo (meno di {v0})'],
@@ -56,7 +73,12 @@ const useT = makeUseT({
 })
 type TFn = ReturnType<typeof useT>
 
-interface SellerCard { id: string; nom: string; annee: string | null; marque: string | null; image_recto: string | null; prix_vente: number | null }
+interface SellerCard {
+  id: string; nom: string; annee: string | null; marque: string | null; equipe: string | null; collection: string | null; variation: string | null; num: string | null
+  rc: boolean | null; auto: boolean | null; patch: boolean | null; image_recto: string | null; image_recto_thumb: string | null; prix_vente: number | null
+}
+const norm = (v: string) => v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const PAGE = 60
 interface SellerProfile {
   id: string; display_name: string | null; avatar_url: string | null; bio: string | null; slug: string | null
   pcs?: { type?: string; name?: string }[] | null
@@ -64,7 +86,6 @@ interface SellerProfile {
   stats_total?: number | null; stats_rc?: number | null; stats_auto?: number | null; stats_patch?: number | null; stats_num?: number | null
 }
 
-const MAX_LOT = 10
 const DISCOUNTS = [5, 10, 15] as const
 const round2 = (n: number) => Math.round(n * 100) / 100
 const asInput = (n: number) => String(round2(n)).replace('.', ',')
@@ -132,42 +153,105 @@ function SellerWindow({ sellerId, fallbackName }: { sellerId: string; fallbackNa
   )
 }
 
-// Offre de prix (acheteur) : on choisit UNE ou PLUSIEURS cartes à vendre chez ce membre et on propose un prix pour le tout (boutons -5 / -10 / -15 %, ou prix libre).
+// Offre de prix (acheteur) : on choisit UNE ou PLUSIEURS cartes à vendre chez ce membre (avec ou sans prix affiché) et on propose un prix pour le tout
+// (boutons -5 / -10 / -15 % quand toutes ont un prix, ou prix libre).
 // Aucun paiement : si le vendeur accepte, la suite (envoi, règlement) se passe entre membres.
-export default function OfferModal({ sellerId, sellerName, presetCardId, onClose, onCreated }: {
+export default function OfferModal({ sellerId, sellerName, presetCardId, presetCardIds, onSelection, onClose, onCreated }: {
   sellerId: string; sellerName: string; presetCardId?: string; dark?: boolean; onClose: () => void; onCreated: () => void
+  presetCardIds?: string[]                          // lot préparé avec les boutons « + Lot »
+  onSelection?: (cards: LotCard[]) => void          // les cases cochées ici sont reportées dans ce lot
 }) {
   const T = useT()
+  const [preset] = useState(() => (presetCardIds?.length ? presetCardIds : presetCardId ? [presetCardId] : []).slice(0, MAX_LOT))
   const [cards, setCards] = useState<SellerCard[] | null>(null)
-  const [picked, setPicked] = useState<string[]>(presetCardId ? [presetCardId] : [])
+  const [failed, setFailed] = useState(false)
+  const [picked, setPicked] = useState<string[]>(preset)
   const [price, setPrice] = useState('')
   const [discount, setDiscount] = useState<number | null>(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [q, setQ] = useState('')
+  const [year, setYear] = useState('')
+  const [brand, setBrand] = useState('')
+  const [team, setTeam] = useState('')
+  const [tags, setTags] = useState({ rc: false, auto: false, patch: false, num: false, priced: false })
+  const [limit, setLimit] = useState(PAGE)
 
+  // Toutes les cartes à vendre du membre (Supabase plafonne chaque réponse à 1000 lignes), sans les réservées ni les privées.
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const { data } = await supabase.from('cartes_manuelles')
-        .select('id, nom, annee, marque, image_recto, prix_vente')
-        .eq('user_id', sellerId).eq('disponible_vente', true).or('vendue.is.null,vendue.eq.false')
-        .order('created_at', { ascending: false }).limit(200)
-      if (!cancelled) setCards(((data as SellerCard[]) || []).filter(c => c.prix_vente != null))
+      const all: SellerCard[] = []
+      const priv = supabase.from('cartes_privees').select('card_key').eq('user_id', sellerId)
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from('cartes_manuelles')
+          .select('id, nom, annee, marque, equipe, collection, variation, num, rc, auto, patch, image_recto, image_recto_thumb, prix_vente')
+          .eq('user_id', sellerId).eq('disponible_vente', true).or('vendue.is.null,vendue.eq.false').not('reservee', 'is', true)
+          .order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, from + 999)
+        if (error) { if (!cancelled) { setFailed(true); setCards([]) } return }
+        all.push(...((data as SellerCard[]) || []))
+        if (!data || data.length < 1000) break
+      }
+      const { data: hidden } = await priv
+      const keys = new Set((hidden || []).map(h => h.card_key))
+      const list = all.filter(c => !c.image_recto || !keys.has(c.image_recto)).map(c => ({ ...c, id: String(c.id) }))
+      // les cartes déjà choisies en tête
+      list.sort((x, y) => Number(preset.includes(y.id)) - Number(preset.includes(x.id)))
+      if (cancelled) return
+      const ids = new Set(list.map(c => c.id))
+      if (preset.some(i => !ids.has(i))) { toast.error(T('plusDispo')); setPicked(p => p.filter(i => ids.has(i))) }
+      setCards(list)
     })()
     return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sellerId])
 
-  const chosen = useMemo(() => (cards || []).filter(c => picked.includes(c.id)), [cards, picked])
-  const total = useMemo(() => round2(chosen.reduce((s, c) => s + Number(c.prix_vente), 0)), [chosen])
+  const byId = useMemo(() => new Map((cards || []).map(c => [c.id, c])), [cards])
+  const chosen = useMemo(() => picked.map(i => byId.get(i)).filter((c): c is SellerCard => !!c), [picked, byId])
+  const priced = chosen.filter(c => c.prix_vente != null)
+  const missing = chosen.length - priced.length
+  const total = round2(priced.reduce((s, c) => s + Number(c.prix_vente), 0))
+  const asking = chosen.length && !missing ? total : null   // prix demandé du lot : seulement si TOUTES les cartes ont un prix
 
-  // une remise choisie suit la sélection (le prix est recalculé si on ajoute / retire une carte)
-  useEffect(() => { if (discount != null && total > 0) setPrice(asInput(total * (1 - discount / 100))) }, [total, discount])
+  const selectionRef = useRef(onSelection)
+  selectionRef.current = onSelection
+  useEffect(() => {
+    if (!cards || failed) return
+    selectionRef.current?.(chosen.map(c => ({ id: c.id, nom: c.nom, image: c.image_recto_thumb || c.image_recto, prix: c.prix_vente != null ? Number(c.prix_vente) : null })))
+  }, [chosen, cards, failed])
 
-  const toggle = (id: string) => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : p.length >= MAX_LOT ? (toast.error(T('cartesMaximumParOffre', { v0: MAX_LOT })), p) : [...p, id])
+  // une remise choisie suit la sélection (le prix est recalculé si on ajoute / retire une carte) ; sans prix demandé complet, plus de remise
+  useEffect(() => {
+    if (discount == null) return
+    if (asking) setPrice(asInput(asking * (1 - discount / 100)))
+    else { setDiscount(null); setPrice('') }
+  }, [asking, discount])
+
+  const years = useMemo(() => [...new Set((cards || []).map(c => c.annee || '').filter(Boolean))].sort().reverse(), [cards])
+  const brands = useMemo(() => [...new Set((cards || []).map(c => c.marque || '').filter(Boolean))].sort(), [cards])
+  const teams = useMemo(() => teamList((cards || []).map(c => c.equipe)), [cards])
+  const haystack = useMemo(() => new Map((cards || []).map(c => [c.id, norm([c.nom, c.equipe, c.marque, c.collection, c.variation, c.annee, c.num].filter(Boolean).join(' '))])), [cards])
+  const dq = useDeferredValue(q)
+  const filtered = useMemo(() => {
+    const words = norm(dq).split(/\s+/).filter(Boolean)
+    return (cards || []).filter(c =>
+      (!year || c.annee === year) && (!brand || c.marque === brand) && (!team || hasTeam(c.equipe || '', team))
+      && (!tags.rc || c.rc) && (!tags.auto || c.auto) && (!tags.patch || c.patch) && (!tags.num || !!c.num) && (!tags.priced || c.prix_vente != null)
+      && words.every(w => haystack.get(c.id)!.includes(w)))
+  }, [cards, dq, year, brand, team, tags, haystack])
+  useEffect(() => { setLimit(PAGE) }, [dq, year, brand, team, tags])
+  const filtering = !!(q || year || brand || team || Object.values(tags).some(Boolean))
+  const resetFilters = () => { setQ(''); setYear(''); setBrand(''); setTeam(''); setTags({ rc: false, auto: false, patch: false, num: false, priced: false }) }
+
+  const toggle = (id: string) => {
+    if (!picked.includes(id) && picked.length >= MAX_LOT) { toast.error(T('cartesMaximumParOffre', { v0: MAX_LOT })); return }
+    setPicked(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id])
+  }
   const applyDiscount = (d: number) => {
-    if (!total) { toast.error(T('choisisDAbordUne')); return }
-    if (discount === d) { setDiscount(null); setPrice(asInput(total)); return }   // re-clic : la remise s'enlève, le prix complet revient
-    setDiscount(d); setPrice(asInput(total * (1 - d / 100)))
+    if (!chosen.length) { toast.error(T('choisisDAbordUne')); return }
+    if (!asking) return
+    if (discount === d) { setDiscount(null); setPrice(asInput(asking)); return }   // re-clic : la remise s'enlève, le prix complet revient
+    setDiscount(d); setPrice(asInput(asking * (1 - d / 100)))
   }
 
   const sub: React.CSSProperties = { color: 'var(--text2, #9aa6bb)' }
@@ -177,7 +261,7 @@ export default function OfferModal({ sellerId, sellerName, presetCardId, onClose
   const submit = async () => {
     if (!chosen.length) { toast.error(T('choisisAuMoinsUne')); return }
     if (p == null) { toast.error(T('indiqueUnPrixValide')); return }
-    if (p >= total) { toast.error(T('tonOffreDoitEtre', { v0: fmtPrice(total) })); return }
+    if (asking && p >= asking) { toast.error(T('tonOffreDoitEtre', { v0: fmtPrice(asking) })); return }
     setBusy(true)
     try {
       const { data: { session } } = await supabase.auth.getSession()
@@ -193,7 +277,7 @@ export default function OfferModal({ sellerId, sellerName, presetCardId, onClose
     <ModalShell title={T('offreA', { v0: sellerName })} onClose={onClose} maxWidth={620} side={<SellerWindow sellerId={sellerId} fallbackName={sellerName} />}
       footer={<>
         <button type="button" onClick={submit} disabled={busy || !chosen.length} className="btn-main btn-primary">{busy ? T('envoi') : chosen.length > 1 ? T('envoyerLOffreCartes', { v0: chosen.length }) : T('envoyerLOffre')}</button>
-        <button type="button" onClick={onClose} disabled={busy} className="da-confirm-btn">{T('annuler')}</button>
+        <button type="button" onClick={onClose} disabled={busy} className="da-confirm-btn">{T(onSelection && chosen.length ? 'garder' : 'annuler')}</button>
       </>}>
       <div className="om-main">
         <div>
@@ -201,38 +285,65 @@ export default function OfferModal({ sellerId, sellerName, presetCardId, onClose
 
           <div style={head}>{T('step1')}{chosen.length > 0 && <span style={{ color: '#2f6bff' }}>{T(chosen.length > 1 ? 'chosenN' : 'chosen1', { n: chosen.length })}</span>}</div>
           {cards === null ? <div style={{ fontSize: 'var(--fs-sm)', ...sub }}>{T('chargement')}</div> : cards.length === 0 ? (
-            <div style={{ fontSize: 'var(--fs-sm)', ...sub }}>{T('ceMembreNA')}</div>
-          ) : (
-            <div className="om-cards">
-              {cards.map(c => {
-                const on = picked.includes(c.id)
-                return (
-                  <button key={c.id} type="button" className={`om-tile${on ? ' on' : ''}`} onClick={() => toggle(c.id)} aria-pressed={on} title={c.nom}>
-                    {c.image_recto ? <img src={c.image_recto} alt="" /> : <div className="om-ph" />}
-                    <span className="om-ck">✓</span>
-                    <span className="om-pr">{fmtPrice(Number(c.prix_vente))}</span>
-                    <span className="om-nm">{c.nom}</span>
-                  </button>
-                )
-              })}
+            <div style={{ fontSize: 'var(--fs-sm)', ...sub }}>{T(failed ? 'chargementImpossible' : 'ceMembreNA')}</div>
+          ) : (<>
+            <input className="om-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={T('rechercher')} aria-label={T('rechercher')} />
+            <div className="om-filters">
+              {years.length > 1 && <select value={year} onChange={e => setYear(e.target.value)} aria-label={T('annee')} className={year ? 'on' : ''}><option value="">{T('annee')}</option>{years.map(v => <option key={v} value={v}>{v}</option>)}</select>}
+              {brands.length > 1 && <select value={brand} onChange={e => setBrand(e.target.value)} aria-label={T('marque')} className={brand ? 'on' : ''}><option value="">{T('marque')}</option>{brands.map(v => <option key={v} value={v}>{v}</option>)}</select>}
+              {teams.length > 1 && <select value={team} onChange={e => setTeam(e.target.value)} aria-label={T('equipe')} className={team ? 'on' : ''}><option value="">{T('equipe')}</option>{teams.map(v => <option key={v} value={v}>{v}</option>)}</select>}
+              {([['rc', 'RC'], ['auto', 'Auto'], ['patch', 'Patch'], ['num', '# Num'], ['priced', T('avecPrix')]] as const).map(([k, label]) => (
+                <button key={k} type="button" aria-pressed={tags[k]} className={tags[k] ? 'on' : ''} onClick={() => setTags(t => ({ ...t, [k]: !t[k] }))}>{label}</button>
+              ))}
+              {filtering && <button type="button" className="om-reset" onClick={resetFilters}>✕ {T('effacer')}</button>}
             </div>
-          )}
-          {chosen.length > 0 && (
-            <div className="om-total"><span>{T('askingPrice')}{chosen.length > 1 ? T('cartes', { v0: chosen.length }) : ''}</span><b>{fmtPrice(total)}</b></div>
-          )}
+            {filtering && <div style={{ fontSize: 'var(--fs-xs)', marginBottom: 6, ...sub }}>{T('resultats', { n: filtered.length, t: cards.length })}</div>}
+            {filtered.length === 0 ? <div style={{ fontSize: 'var(--fs-sm)', ...sub }}>{T('aucunResultat')}</div> : (
+              <div className="om-cards">
+                {filtered.slice(0, limit).map(c => {
+                  const on = picked.includes(c.id)
+                  const img = c.image_recto_thumb || c.image_recto
+                  return (
+                    <button key={c.id} type="button" className={`om-tile${on ? ' on' : ''}`} onClick={() => toggle(c.id)} aria-pressed={on} title={[c.nom, c.annee, c.marque, c.collection].filter(Boolean).join(' · ')}>
+                      {img ? <img src={img} alt="" loading="lazy" decoding="async" /> : <div className="om-ph" />}
+                      <span className="om-ck">✓</span>
+                      {c.prix_vente != null && <span className="om-pr">{fmtPrice(Number(c.prix_vente))}</span>}
+                      <span className="om-nm">{c.nom}</span>
+                    </button>
+                  )
+                })}
+                {filtered.length > limit && <button type="button" className="om-more" onClick={() => setLimit(l => l + PAGE)}>{T('voirPlus', { n: filtered.length - limit })}</button>}
+              </div>
+            )}
+          </>)}
+          {chosen.length > 0 && (<>
+            <div className="om-picked">
+              {chosen.map(c => (
+                <button key={c.id} type="button" onClick={() => toggle(c.id)} aria-label={T('retirer', { n: c.nom })} title={c.nom}>
+                  {c.image_recto_thumb || c.image_recto ? <img src={c.image_recto_thumb || c.image_recto || ''} alt="" loading="lazy" /> : <i />}<span aria-hidden>✕</span>
+                </button>
+              ))}
+            </div>
+            <div className="om-total">
+              <span>{!priced.length ? T('aucunPrix') : missing ? T('prixAffiches', { n: missing }) : <>{T('askingPrice')}{chosen.length > 1 ? T('cartes', { v0: chosen.length }) : ''}</>}</span>
+              {priced.length > 0 && <b>{fmtPrice(total)}</b>}
+            </div>
+          </>)}
 
           <div style={{ ...head, marginTop: 'var(--sp-4)' }}>{T('step2')}{chosen.length > 1 ? T('pourLeTout') : ''}</div>
-          <div className="om-disc" role="group" aria-label={T('quickDiscount')}>
-            {DISCOUNTS.map(d => (
-              <button key={d} type="button" className={discount === d ? 'on' : ''} onClick={() => applyDiscount(d)}>−{d} %</button>
-            ))}
-          </div>
+          {(!chosen.length || asking != null) && (
+            <div className="om-disc" role="group" aria-label={T('quickDiscount')}>
+              {DISCOUNTS.map(d => (
+                <button key={d} type="button" className={discount === d ? 'on' : ''} onClick={() => applyDiscount(d)}>−{d} %</button>
+              ))}
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 'var(--sp-2)', alignItems: 'center' }}>
-            <input inputMode="decimal" value={price} onChange={e => { setPrice(e.target.value); setDiscount(null) }} placeholder={total ? T('tonPrixMoinsDe', { v0: fmtPrice(total) }) : T('prixEn')} aria-label={T('prixProposeEnEuros')} style={{ flex: 1 }} />
+            <input inputMode="decimal" value={price} onChange={e => { setPrice(e.target.value); setDiscount(null) }} placeholder={asking ? T('tonPrixMoinsDe', { v0: fmtPrice(asking) }) : T('prixEn')} aria-label={T('prixProposeEnEuros')} style={{ flex: 1 }} />
             <span style={{ fontWeight: 800 }}>€</span>
           </div>
-          {p != null && total > 0 && p < total && (
-            <div style={{ fontSize: 'var(--fs-xs)', marginTop: 6, ...sub }}>{T('soitDeMoinsQue', { v0: Math.round((1 - p / total) * 100) })}</div>
+          {p != null && asking != null && p < asking && (
+            <div style={{ fontSize: 'var(--fs-xs)', marginTop: 6, ...sub }}>{T('soitDeMoinsQue', { v0: Math.round((1 - p / asking) * 100) })}</div>
           )}
           <input value={message} onChange={e => setMessage(e.target.value.slice(0, 300))} placeholder={T('unPetitMotFacultatif')} aria-label={T('messageAuVendeur')} style={{ marginTop: 'var(--sp-2)' }} />
         </div>

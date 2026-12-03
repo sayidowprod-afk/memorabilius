@@ -31,6 +31,16 @@ const NHL_ASSET_CODES: Record<string, string> = {
   'nhl:TB': 'TBL',  // Tampa Bay Lightning
 }
 
+// ESPN sert ses logos en 500 px (parfois 4096 px) : jusqu'à 130 Ko pour un blason affiché en 20 px. Son service de redimensionnement
+// rend la même image à la taille utile (3x pour les écrans fins). `shown` = taille affichée en px CSS. Autres adresses : inchangées.
+// Pour l'affichage seulement : les exports d'images (canvas) gardent l'original.
+export function smallLogo(url: string, shown: number): string {
+  const m = /^https:\/\/a\.espncdn\.com(\/i\/[^?]+\.png)$/.exec(url)
+  if (!m || shown > 106) return url
+  const px = shown <= 26 ? 80 : shown <= 53 ? 160 : 320
+  return `https://a.espncdn.com/combiner/i?img=${m[1]}&w=${px}&h=${px}&transparent=true`
+}
+
 export function teamLogoUrl(teamOrSport: SportsTeam | Sport, dark?: boolean): string {
   if (typeof teamOrSport !== 'object') return ''
   const team = teamOrSport

@@ -20,6 +20,7 @@ import Tr from '@/components/Tr'
 import ScrollTopButton from '@/components/ScrollTopButton'
 import Breadcrumb from '@/components/Breadcrumb'
 import { createServerClient } from '@/lib/supabaseServer'
+import { withThumbs } from '@/lib/cardThumbs'
 
 // La fiche ESPN (findAthleteId -> bio/stats/awards -> noms d'equipes -> numeros
 // de maillot par equipe) enchaine plusieurs allers-retours reseau et peut
@@ -848,6 +849,7 @@ async function BioCareer({ playerName, sportHint }: { playerName: string; sportH
 export default async function JoueurPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const { playerName, sets, communityCards, rcYear, headshot, uniqueCollectors, topVariations, primarySport } = await fetchPlayer(slug)
+  const firstCards = await withThumbs(supabase, communityCards.slice(0, 48)) // la grille affiche les miniatures, pas les photos complètes
   const fig = bobbleFor(playerName)           // figurine validée (tête OK + corps d'équipe + numéro), sinon null
   const bobbleId = fig ? fig.id : null
   const newHero = true                        // nouveau style de bandeau pour tous les joueurs ; photo à la place de la figurine tant qu'il n'y en a pas
@@ -1126,7 +1128,7 @@ export default async function JoueurPage({ params }: { params: Promise<{ slug: s
           {communityCards.length > 0 && (
             <CommunityCardsSection
               playerName={playerName}
-              initialCards={communityCards.slice(0, 48) as any}
+              initialCards={firstCards as any}
               totalCount={communityCards.length}
               totalCollectors={uniqueCollectors}
               hasAuto={communityCards.some((c: any) => c.auto)}

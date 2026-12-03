@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/lib/AuthContext'
 import { supabase } from '@/lib/supabase'
+import SlowTaps from '@/components/SlowTaps'
 
 type Row = { page: string; device: string; metric: string; n: number; p50: number; p75: number }
 // seuils de référence (Google) : bon / à améliorer
@@ -87,6 +88,7 @@ export default function AdminPerformancePage() {
           </table>
         </div>
       )}
+      <SlowTaps days={days} device={device} />
     </div>
   )
 }

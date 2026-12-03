@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
-import { SPORTS_TEAMS, teamLogoUrl } from '@/lib/sportsTeams'
+import { SPORTS_TEAMS, teamLogoUrl, smallLogo } from '@/lib/sportsTeams'
 import { teamSlug as toTeamSlug } from '@/lib/playerSlug'
 import { useLang } from '@/lib/LangContext'
 import CardTagBadges from '@/components/CardTagBadges'
@@ -89,7 +89,7 @@ function MemoLinkPreview({ url }: { url: string }) {
         if (!cancelled) setData({ kind: 'chip', title: slugToLabel(parsed.slug), subtitle: 'Joueur', icon: '🏀' })
       } else if (parsed.type === 'equipe') {
         const team = SPORTS_TEAMS.find(tm => toTeamSlug(tm.name) === parsed.slug)
-        if (!cancelled) setData(team ? { kind: 'chip', title: team.name, subtitle: team.sport.toUpperCase(), img: teamLogoUrl(team), icon: '🏟️' } : null)
+        if (!cancelled) setData(team ? { kind: 'chip', title: team.name, subtitle: team.sport.toUpperCase(), img: smallLogo(teamLogoUrl(team), 53), icon: '🏟️' } : null)
       }
     })()
     return () => { cancelled = true }

@@ -1,4 +1,5 @@
 'use client'
+import { shared } from '@/lib/shared'
 import { useEffect, useState } from 'react'
 import { useLang } from '@/lib/LangContext'
 
@@ -11,8 +12,7 @@ export default function TradeReputation({ userId }: { userId: string }) {
 
   useEffect(() => {
     let cancelled = false
-    fetch(`/api/trades/reputation?userId=${encodeURIComponent(userId)}`)
-      .then(r => r.ok ? r.json() : null)
+    shared(`rep:${userId}`, () => fetch(`/api/trades/reputation?userId=${encodeURIComponent(userId)}`).then(r => r.ok ? r.json() : null))
       .then(j => { if (!cancelled && j) setRep(j) })
       .catch(() => {})
     return () => { cancelled = true }

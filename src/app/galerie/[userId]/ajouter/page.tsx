@@ -13,6 +13,7 @@ import { checkUser } from '@/lib/currentUser'
 import { resolveRouteUserId, useRouteUserId } from '@/lib/routeUserId'
 import { galleryMemClear } from '@/lib/galleryMem'
 import { makeThumb } from '@/lib/thumbnail'
+import { nextPaint } from '@/lib/nextPaint'
 import TcgFields, { TcgKindPicker } from '@/components/TcgFields'
 import { isTcg, getTcgGame } from '@/lib/tcgGames'
 import { useLang } from '@/lib/LangContext'
@@ -58,11 +59,11 @@ const BinderLibrary = dynamic(() => import('@/components/BinderLibrary'), { ssr:
 const CARD_RATIO = 2.5 / 3.5
 const ACCENT = '#003DA6'
 
-// Réduit une photo importée à ~1600px max avant de la manipuler. Une photo de
+// Réduit une photo importée à ~2400px max avant de la manipuler. Une photo de
 // téléphone (12 Mpx) décodée en plusieurs bitmaps pleine résolution (scanner +
 // OpenCV + Gemini) saturait la mémoire et faisait crasher le navigateur mobile
-// vers la 3e photo. 1600px suffit largement pour la détection et le recadrage.
-async function downscaleToDataURL(file: File, maxDim = 1600): Promise<string> {
+// vers la 3e photo. 2400px garde la carte recadrée au moins en FHD.
+async function downscaleToDataURL(file: File, maxDim = 2400): Promise<string> {
   // Les photos tres haute resolution (12000x9000+ px, capteurs recents) echouaient
   // parfois au decodage via <img> sur la WebView Android ("Image illisible,
   // reessayez") -- createImageBitmap emprunte un chemin de decodage different,
@@ -828,8 +829,13 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
 
   const handleTouchEnd = () => { isDragging.current = false }
 
+  const [cropBusy, setCropBusy] = useState(false)
+  useEffect(() => { setCropBusy(false) }, [cropModal])
   const applyCropAndUpload = async () => {
-    if (!cropModal || !containerRef.current || !imgRef.current) return
+    if (cropBusy || !cropModal || !containerRef.current || !imgRef.current) return
+    setCropBusy(true)
+    await nextPaint()
+    if (!containerRef.current || !imgRef.current) return
     const side = cropModal.side
     const cropRatio = cropRatioRef.current
     const container = containerRef.current
@@ -888,18 +894,18 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
     setCropModal(null)
 
     // HD (pour le Viewer3D uniquement) seulement pour recto/verso -- inutile pour les
-    // pages intérieures de reliure (il/ir), jamais affichées en 3D. Plafonné à 1400px (qualité 82, coût de stockage et de bande passante : voir le test du 30/11)
+    // pages intérieures de reliure (il/ir), jamais affichées en 3D. Plafonné à 1920px (FHD, qualité 80 : très bonne qualité demandée par le propriétaire, sans fichiers trop lourds)
     // (largement au-dessus du 600x840 d'avant) pour éviter des fichiers énormes/lents
     // sur les photos très haute résolution, tout en gardant une qualité proche de l'original.
     const wantsHd = side === 'recto' || side === 'verso'
     let hdBlob: Blob | null = null
     if (wantsHd) {
-      const hdScale = Math.min(1, 1400 / Math.max(outCanvas.width, outCanvas.height))
+      const hdScale = Math.min(1, 1920 / Math.max(outCanvas.width, outCanvas.height)) // FHD minimum sur le grand côté
       const hdCanvas = document.createElement('canvas')
       hdCanvas.width = Math.round(outCanvas.width * hdScale)
       hdCanvas.height = Math.round(outCanvas.height * hdScale)
       hdCanvas.getContext('2d')!.drawImage(outCanvas, 0, 0, hdCanvas.width, hdCanvas.height)
-      hdBlob = await new Promise(res => hdCanvas.toBlob(b => res(b), 'image/jpeg', 0.82))
+      hdBlob = await new Promise(res => hdCanvas.toBlob(b => res(b), 'image/jpeg', 0.8))
     }
 
     // Image envoyée à Gemini pour l'identification : 1200px max (mesuré : le coût Gemini
@@ -1792,10 +1798,10 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
               </button>
               <button
                 type="button"
-                onClick={applyCropAndUpload}
+                onClick={applyCropAndUpload} disabled={cropBusy}
                 style={{ flex: 2, padding: 14, background: 'white', color: '#111', border: 'none', borderRadius: 12, fontWeight: 800, cursor: 'pointer', fontSize: 15 }}
               >
-                {t('addcard_use_image')}
+                {cropBusy ? '⏳' : t('addcard_use_image')}
               </button>
             </div>
           </div>

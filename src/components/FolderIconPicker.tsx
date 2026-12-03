@@ -1,7 +1,7 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { SPORTS_TEAMS, teamLogoUrl, type Sport } from '@/lib/sportsTeams'
+import { SPORTS_TEAMS, teamLogoUrl, smallLogo, type Sport } from '@/lib/sportsTeams'
 import { useLang } from '@/lib/LangContext'
 
 // Génère la liste d'emojis à partir des principaux blocs Unicode → « tous les emojis ».
@@ -63,7 +63,7 @@ export default function FolderIconPicker({ onPick, onClose }: { onPick: (icon: s
               {teams.map(t => (
                 <button key={t.id} onClick={() => onPick(`team:${t.id}`)} title={t.name}
                   style={{ background: 'var(--bg3, #f8f8f8)', border: '1px solid var(--border, #eee)', borderRadius: 8, cursor: 'pointer', padding: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', height: 52 }}>
-                  <img src={teamLogoUrl(t)} alt={t.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                  <img loading="lazy" src={smallLogo(teamLogoUrl(t), 53)} alt={t.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
                 </button>
               ))}
             </div>

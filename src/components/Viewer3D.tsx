@@ -1226,7 +1226,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
               🔍
             </button>
           )}
-          {loupeOpen && createPortal(<LoupeOverlay front={popup.fHd || popup.f} back={popup.b !== popup.f ? (popup.bHd || popup.b) : undefined} onClose={() => setLoupeOpen(false)} />, document.body)}
+          {loupeOpen && createPortal(<LoupeOverlay front={popup.fHd || popup.f} back={popup.b !== popup.f ? (popup.bHd || popup.b) : undefined} frontFallback={popup.f} backFallback={popup.b} onClose={() => setLoupeOpen(false)} />, document.body)}
           {!popup.booklet && (
             <button onClick={(e) => { e.stopPropagation(); toggleFlip90() }} title={t('viewer_rotate_title')} style={{
               position: 'absolute', bottom: 12, right: 12, zIndex: 10,

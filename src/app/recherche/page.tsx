@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useLang } from '@/lib/LangContext'
 import { useTheme } from '@/lib/ThemeContext'
 import { playerSlug, teamSlug } from '@/lib/playerSlug'
-import { SPORTS_TEAMS, teamLogoUrl } from '@/lib/sportsTeams'
+import { SPORTS_TEAMS, teamLogoUrl, smallLogo } from '@/lib/sportsTeams'
 import { supabase } from '@/lib/supabase'
 import { parseNaturalQuery } from '@/lib/parseNaturalQuery'
 import SkeletonBlock from '@/components/SkeletonBlock'
@@ -412,7 +412,7 @@ export default function Recherche() {
                     background: surface, border: `2px solid ${team.color}`,
                     borderRadius: 50, padding: '5px 16px 5px 5px', cursor: 'pointer',
                   }}>
-                    <img loading="lazy" src={teamLogoUrl(team)} style={{ width: 28, height: 28, objectFit: 'contain' }} alt={team.name}
+                    <img loading="lazy" src={smallLogo(teamLogoUrl(team), 28)} style={{ width: 28, height: 28, objectFit: 'contain' }} alt={team.name}
                       onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />
                     <span style={{ fontWeight: 800, fontSize: 13, color: text }}>{team.name}</span>
                   </div>

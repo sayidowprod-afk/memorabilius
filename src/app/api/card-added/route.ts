@@ -10,6 +10,9 @@ const cardAddedPostSchema = z.object({
   auto: z.boolean().optional(),
   patch: z.boolean().optional(),
   num: z.boolean().optional(),
+  // ajout en lot : `defer` compte la carte (mois + XP) sans recalcul ; `finalize` fait le recalcul et les badges sans compter de carte
+  defer: z.boolean().optional(),
+  finalize: z.boolean().optional(),
 })
 const cardAddedDeleteSchema = z.object({
   userId: z.string().uuid(),
@@ -34,7 +37,7 @@ export async function POST(req: NextRequest) {
   try {
     const parsed = cardAddedPostSchema.safeParse(await req.json())
     if (!parsed.success) return NextResponse.json({ error: 'Missing userId' }, { status: 400 })
-    const { userId, rc = false, auto = false, patch = false, num = false } = parsed.data
+    const { userId, rc = false, auto = false, patch = false, num = false, defer = false, finalize = false } = parsed.data
     if (!(await verifyOwner(req, userId))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const month = new Date().toISOString().slice(0, 7)
@@ -43,7 +46,13 @@ export async function POST(req: NextRequest) {
     // deux ajouts rapproches pour le meme utilisateur pouvaient sinon lire la
     // meme valeur et en perdre un silencieusement (meme classe de bug que
     // increment_stats, deja corrige de la meme facon).
-    await supabase.rpc('increment_monthly_additions', { p_user_id: userId, p_month: month, p_delta: 1 })
+    if (!finalize) {
+      await supabase.rpc('increment_monthly_additions', { p_user_id: userId, p_month: month, p_delta: 1 })
+      if (defer) {
+        await awardXP(supabase, userId, 'card_added', xpForCard({ rc, auto, patch, num }))
+        return NextResponse.json({ ok: true })
+      }
+    }
 
     // Recompte complet plutot qu'un increment delta -- un delta qui echoue
     // silencieusement (timeout, erreur reseau cote client sur ce fetch fire-
@@ -55,7 +64,7 @@ export async function POST(req: NextRequest) {
     const recalc = await recalcAndSaveUserStats(supabase, userId, profile?.lien_csv, { csvTimeoutMs: 8000 })
     if ('error' in recalc) console.error('[card-added POST] recalc failed:', recalc.error)
 
-    await awardXP(supabase, userId, 'card_added', xpForCard({ rc, auto, patch, num }))
+    if (!finalize) await awardXP(supabase, userId, 'card_added', xpForCard({ rc, auto, patch, num }))
     await checkAndAwardBadgeXP(supabase, userId)
 
     // total renvoye pour permettre au client de detecter un jalon rond
