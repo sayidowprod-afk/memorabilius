@@ -27,11 +27,11 @@ async function readStored(day: string): Promise<any | null> {
     if (error || !data?.payload?.card) return null
     const card = data.payload.card
     const [{ data: row }, { data: priv }] = await Promise.all([
-      supabase.from('cartes_manuelles').select('id').eq('id', data.card_id).eq('user_id', card.owner?.id).eq('image_recto', card.image).maybeSingle(),
+      supabase.from('cartes_manuelles').select('id, image_recto_thumb').eq('id', data.card_id).eq('user_id', card.owner?.id).eq('image_recto', card.image).maybeSingle(),
       supabase.from('cartes_privees').select('card_key').eq('user_id', card.owner?.id).eq('card_key', card.image).limit(1),
     ])
     if (!row || (priv && priv.length > 0)) return null
-    return data.payload
+    return { ...data.payload, card: { ...card, thumb: (row as { image_recto_thumb?: string | null }).image_recto_thumb || undefined } }
   } catch { return null }
 }
 
@@ -138,6 +138,9 @@ export async function GET() {
       owner: { id: pick.user_id, slug: prof?.slug || null, name: prof?.display_name || null, avatar: prof?.avatar_url || null, total: prof?.stats_total || 0 },
     },
   }
+  // miniature pour les petits affichages de l'accueil (la photo entière reste la clé de la carte et sert au grattage en grand)
+  const { data: mini } = await supabase.from('cartes_manuelles').select('image_recto_thumb').eq('id', pick.id).maybeSingle()
+  if (mini?.image_recto_thumb) (payload.card as { thumb?: string }).thumb = mini.image_recto_thumb
   // on range le resultat du jour : les prochains appels (autres regions du CDN, cache expire) ne refont pas le calcul. Sans importance si ca echoue.
   try { await supabase.from('carte_du_jour').upsert({ day, card_id: pick.id, payload }) } catch { /* table absente : on recalculera */ }
   return NextResponse.json(payload, { headers })

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { cache, Suspense } from 'react'
-import { redirect } from 'next/navigation'
 import GalerieClient from './GalerieClient'
+import AdresseLisible from './AdresseLisible'
 import { resolveProfileBySlugParam, canonicalProfileSlug } from '@/lib/resolveProfileSlug'
 import { createServerClient } from '@/lib/supabaseServer'
 import { PROFILE_COLUMNS } from '@/lib/profileColumns'
@@ -39,6 +39,15 @@ const resolveUserId = cache(async (rawUserId: string): Promise<string> => {
   return profile?.id || rawUserId
 })
 
+// Visite par l'UUID brut ou le slug complet avec suffixe (annuaire, e-mail, notification, favori...) : forme la plus lisible
+// de l'adresse, le pseudo seul ("tched69") quand il ne désigne qu'un profil, sinon le slug complet ("tched69-75b2").
+const adresseLisible = cache(async (rawUserId: string): Promise<string | null> => {
+  if (!UUID_RE.test(rawUserId) && !/-[0-9a-f]{4}$/i.test(rawUserId)) return null
+  const { data: profile } = await supabase.from('profiles').select('slug').eq('id', await resolveUserId(rawUserId)).single()
+  const canonical = profile?.slug ? await canonicalProfileSlug(supabase, profile.slug) : null
+  return canonical && canonical !== rawUserId ? canonical : null
+})
+
 export async function generateMetadata({
   params,
   searchParams,
@@ -51,11 +60,11 @@ export async function generateMetadata({
   const cardUrl = card ? decodeURIComponent(card) : null
   const userId = await resolveUserId(rawUserId)
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('display_name, avatar_url')
-    .eq('id', userId)
-    .single()
+  const [{ data: profile }, slug] = await Promise.all([
+    supabase.from('profiles').select('display_name, avatar_url').eq('id', userId).single(),
+    adresseLisible(rawUserId),
+  ])
+  const alternates = slug ? { canonical: `/galerie/${slug}` } : undefined
   const name = profile?.display_name || 'Collectionneur'
 
   if (cardUrl) {
@@ -73,6 +82,7 @@ export async function generateMetadata({
       : `Collection de ${name} sur Memorabilius`
 
     return {
+      alternates,
       title: `${cardName} | Memorabilius`,
       description: cardDesc,
       openGraph: {
@@ -90,6 +100,7 @@ export async function generateMetadata({
   }
 
   return {
+    alternates,
     title: `Galerie de ${name} | Memorabilius`,
     description: `Découvrez la collection de cartes de sport de ${name} sur Memorabilius.`,
     openGraph: {
@@ -176,40 +187,16 @@ async function fetchInitialPreview(userId: string): Promise<{ cards: PreviewCard
   }
 }
 
-export default async function GaleriePage({
-  params, searchParams,
-}: {
-  params: Promise<{ userId: string }>
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
+export default async function GaleriePage({ params }: { params: Promise<{ userId: string }> }) {
   const { userId: rawUserId } = await params
   const userId = await resolveUserId(rawUserId)
-
-  // Toute visite via l'UUID brut OU le slug complet avec suffixe (ancien lien,
-  // notification, favori, partage...) bascule automatiquement vers l'URL la plus
-  // lisible possible : le pseudo seul ("tched69") quand il ne désigne qu'un profil,
-  // sinon le slug complet ("tched69-75b2") pour désambiguïser. Plutôt que de
-  // traquer chaque endroit du code qui construit encore un lien en UUID/slug long,
-  // on corrige la barre d'adresse une bonne fois pour toutes ici.
-  if (UUID_RE.test(rawUserId) || /-[0-9a-f]{4}$/i.test(rawUserId)) {
-    const { data: profile } = await supabase.from('profiles').select('slug').eq('id', userId).single()
-    const canonical = profile?.slug ? await canonicalProfileSlug(supabase, profile.slug) : null
-    if (canonical && canonical !== rawUserId) {
-      const sp = await searchParams
-      const qs = new URLSearchParams()
-      for (const [k, v] of Object.entries(sp)) {
-        if (v == null) continue
-        if (Array.isArray(v)) v.forEach(x => qs.append(k, x))
-        else qs.set(k, v)
-      }
-      const suffix = qs.toString()
-      redirect(`/galerie/${canonical}${suffix ? `?${suffix}` : ''}`)
-    }
-  }
-
-  const { cards: initialCards, grail: initialGrailCards, profile: initialProfile } = await fetchInitialPreview(userId)
+  const [slug, { cards: initialCards, grail: initialGrailCards, profile: initialProfile }] = await Promise.all([
+    adresseLisible(rawUserId),
+    fetchInitialPreview(userId),
+  ])
   return (
     <Suspense fallback={<div style={{ padding: '80px 20px', textAlign: 'center', color: '#999', fontSize: 14 }}>Chargement de la galerie…</div>}>
+      {slug && <AdresseLisible slug={slug} />}
       <GalerieClient userId={userId} initialCards={initialCards} initialGrailCards={initialGrailCards} initialProfile={initialProfile} initialNoel={new Date().getMonth() === 11} />
     </Suspense>
   )

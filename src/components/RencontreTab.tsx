@@ -85,7 +85,7 @@ export default function RencontreTab({ userId, matches, partnerId, onPartner, on
         <button key={c.id} type="button" onClick={() => c.image_recto && onViewCard(c, owner)} title={[c.nom, c.annee, c.marque, c.collection].filter(Boolean).join(' · ')}
           style={{ width: 72, background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: c.image_recto ? 'pointer' : 'default', color: 'inherit' }}>
           <div style={{ aspectRatio: '2.5/3.5', overflow: 'hidden', background: 'var(--bg3, #f4f4f4)' }}>
-            {c.image_recto && <img loading="lazy" src={c.image_recto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+            {c.image_recto && <img loading="lazy" src={c.image_recto_thumb || c.image_recto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
           </div>
           <div style={{ fontSize: 10, fontWeight: 700, marginTop: 3, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nom}</div>
         </button>

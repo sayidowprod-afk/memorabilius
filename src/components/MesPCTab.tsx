@@ -347,9 +347,9 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
   return (
     <div style={{ padding: '16px 0' }}>
       {frOpen && frTeam && frList && (
-        <div onClick={() => setFrOpen(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 3000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '4vh 12px', overflowY: 'auto' }}>
+        <div onClick={() => setFrOpen(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 3000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '4vh 12px', overflowY: 'auto', overscrollBehavior: 'contain' }}>
           <div onClick={e => e.stopPropagation()} style={{ position: 'relative', width: '100%', maxWidth: 980, background: dark ? '#10162b' : '#ffffff', border: `3px solid ${dark ? '#ffffff55' : '#111'}`, padding: '22px 20px 26px' }}>
-            <button onClick={() => setFrOpen(null)} aria-label={T('fermer')} style={{ position: 'absolute', top: 8, right: 10, background: 'none', border: 'none', fontSize: 26, cursor: 'pointer', color: muted, lineHeight: 1 }}>×</button>
+            <button onClick={() => setFrOpen(null)} aria-label={T('fermer')} style={{ position: 'absolute', top: 8, right: 10, zIndex: 2, background: 'none', border: 'none', fontSize: 26, cursor: 'pointer', color: muted, lineHeight: 1 }}>×</button>
             <FranchiseChecklist team={frTeam.name} players={frList} color={frTeam.color} ownedNames={ownedNames} ownedFlags={ownedFlags} sport={frTeam.sport}
               overrides={frOpen.manualChecks || {}}
               onToggle={isOwner ? (key, value) => {
@@ -364,9 +364,9 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
         </div>
       )}
       {playerPopupOpen && (
-        <div onClick={() => setPlayerPopupOpen(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 3000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '4vh 12px', overflowY: 'auto' }}>
+        <div onClick={() => setPlayerPopupOpen(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 3000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '4vh 12px', overflowY: 'auto', overscrollBehavior: 'contain' }}>
           <div onClick={e => e.stopPropagation()} style={{ position: 'relative', width: '100%', maxWidth: 980, background: dark ? '#10162b' : '#ffffff', border: `3px solid ${dark ? '#ffffff55' : '#111'}`, padding: '22px 20px 26px' }}>
-            <button onClick={() => setPlayerPopupOpen(null)} aria-label={T('fermer')} style={{ position: 'absolute', top: 8, right: 10, background: 'none', border: 'none', fontSize: 26, cursor: 'pointer', color: muted, lineHeight: 1 }}>×</button>
+            <button onClick={() => setPlayerPopupOpen(null)} aria-label={T('fermer')} style={{ position: 'absolute', top: 8, right: 10, zIndex: 2, background: 'none', border: 'none', fontSize: 26, cursor: 'pointer', color: muted, lineHeight: 1 }}>×</button>
             <PlayerCardPopup playerName={playerPopupOpen.name} userId={userId} color={TYPE_COLOR.player} />
           </div>
         </div>

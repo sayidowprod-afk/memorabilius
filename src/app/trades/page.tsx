@@ -139,7 +139,7 @@ function CardThumb({ card }: { card: any }) {
   return (
     <div title={`${card.nom || ''} ${card.annee || ''}`} style={{ width: 48, height: 67, background: '#0d1a30', borderRadius: 5, overflow: 'hidden', flex: '0 0 auto' }}>
       {(card.card_image || card.image_recto)
-        ? <img loading="lazy" src={card.card_image || card.image_recto} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+        ? <img loading="lazy" src={card.image_recto_thumb || card.card_image || card.image_recto} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
         : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', fontSize: 18 }}>🃏</div>
       }
     </div>
@@ -708,7 +708,7 @@ export default function Trades() {
                               const inner = (
                                 <>
                                   <div style={{ position: 'relative', aspectRatio: '2.5/3.5', overflow: 'hidden', background: 'var(--bg3, #f4f4f4)' }}>
-                                    {c.image_recto && <img loading="lazy" src={c.image_recto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                                    {c.image_recto && <img loading="lazy" src={c.image_recto_thumb || c.image_recto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
                                     {c.disponible_vente && <span title={T('aVendreEchanger')} style={{ position: 'absolute', right: 2, bottom: 2, background: '#1e9e57', color: '#fff', fontSize: 8, fontWeight: 900, width: 14, height: 14, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 1.5px #fff' }}>€</span>}
                                   </div>
                                   <div style={{ fontSize: 10, fontWeight: 700, marginTop: 3, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nom}</div>
@@ -770,7 +770,7 @@ export default function Trades() {
                       {col.cards.slice(0, 6).map((c: any) => (
                         <button key={c.id} type="button" onClick={() => c.image_recto && setViewerCard({ card: c, owner: null })} title={[c.nom, c.annee, c.marque].filter(Boolean).join(' · ')} style={{ width: 64, background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: c.image_recto ? 'pointer' : 'default', color: 'inherit', font: 'inherit' }}>
                           <div style={{ aspectRatio: '2.5/3.5', overflow: 'hidden', background: 'var(--bg3, #f4f4f4)' }}>
-                            {c.image_recto && <img loading="lazy" src={c.image_recto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                            {c.image_recto && <img loading="lazy" src={c.image_recto_thumb || c.image_recto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
                           </div>
                           <div style={{ fontSize: 10, fontWeight: 700, marginTop: 3, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nom}</div>
                         </button>
@@ -938,7 +938,7 @@ export default function Trades() {
                         </button>
                         {canOffer && <LotButton opens className="lot-on-img" sellerId={(trade as any).user_id} sellerName={trade.profiles?.display_name || T('ceMembre')} card={{ id: String(trade.id), nom: trade.joueur || trade.titre, image: (trade as any).image_recto_thumb || trade.image_url, prix: price }} />}
                         {trade.image_url
-                          ? <img loading="lazy" src={trade.image_url} alt={trade.titre}
+                          ? <img loading="lazy" decoding="async" src={(trade as any).image_recto_thumb || trade.image_url} alt={trade.titre}
                               ref={el => { if (el && el.complete && el.naturalWidth > el.naturalHeight) el.parentElement?.setAttribute('data-land', '1') }}
                               onLoad={e => { const i = e.currentTarget; if (i.naturalWidth > i.naturalHeight) i.parentElement?.setAttribute('data-land', '1') }} />
                           : <div className="card-placeholder" style={{ height: 80, fontSize: 32 }}>🃏</div>}

@@ -618,14 +618,7 @@ export default function TeamPage({ params }: { params: Promise<{ teamId: string 
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;
-          animation: holo-text 10s linear infinite;
-        }
-        @keyframes holo-text {
-          0%   { background-position: 0% 50%; }
-          100% { background-position: 300% 50%; }
-        }
-        @media (max-width: 600px) {
-          .holo-name { animation: none; background-position: 30% 50%; }
+          background-position: 30% 50%; /* fixe : le défilement redessinait le texte en continu */
         }
         /* Sur mobile, la description (longueur variable, jusqu'a plusieurs lignes)
            et le bloc stats se chevauchaient quand ils se retrouvaient cote a cote

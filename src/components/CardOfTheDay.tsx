@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useLang, localeFor } from '@/lib/LangContext'
 import { pullDaily, pushDaily } from '@/lib/dailyState'
 
-type Pick = { day: { y: number; m: number; d: number }; card: { image: string; nom: string; annee?: string; marque?: string; collection?: string; variation?: string; num?: string; rc: boolean; auto: boolean; patch: boolean; owner: { id: string; slug: string | null; name: string | null; avatar: string | null; total: number } } }
+type Pick = { day: { y: number; m: number; d: number }; card: { image: string; thumb?: string; nom: string; annee?: string; marque?: string; collection?: string; variation?: string; num?: string; rc: boolean; auto: boolean; patch: boolean; owner: { id: string; slug: string | null; name: string | null; avatar: string | null; total: number } } }
 
 const TXT: Record<string, { eyebrow: string; by: string; cta: string; gal: string; cards: string; scratch: string; hint: string; skip: string; week: string; close: string }> = {
   fr: { eyebrow: 'Carte du jour', by: 'Dans la collection de', cta: 'Voir la carte', gal: 'Sa galerie', cards: 'cartes', scratch: 'GRATTE', hint: 'Touche la carte pour la gratter', skip: 'Révéler', week: 'Cartes de la semaine', close: 'Fermer' },
@@ -135,7 +135,7 @@ export default function CardOfTheDay() {
         setRevealed(was)
         if (was && !localStorage.getItem(`cdj-card-${k}`)) {
           const o = d.card.owner
-          localStorage.setItem(`cdj-card-${k}`, JSON.stringify({ image: d.card.image, nom: d.card.nom, href: `/galerie/${o.slug || o.id}?card=${encodeURIComponent(d.card.image)}` }))
+          localStorage.setItem(`cdj-card-${k}`, JSON.stringify({ image: d.card.image, thumb: d.card.thumb, nom: d.card.nom, href: `/galerie/${o.slug || o.id}?card=${encodeURIComponent(d.card.image)}` }))
         }
       } catch { /* stockage indisponible : on garde le grattage */ }
       // membre connecté : les cartes grattées sur un autre appareil (ordinateur → téléphone) sont reprises, pour aujourd'hui et pour la frise de la semaine
@@ -184,7 +184,7 @@ export default function CardOfTheDay() {
   const saveDay = () => {
     try {
       localStorage.setItem(`cdj-revealed-${day.y}-${day.m}-${day.d}`, '1')
-      localStorage.setItem(`cdj-card-${day.y}-${day.m}-${day.d}`, JSON.stringify({ image: card.image, nom: card.nom, href }))
+      localStorage.setItem(`cdj-card-${day.y}-${day.m}-${day.d}`, JSON.stringify({ image: card.image, thumb: card.thumb, nom: card.nom, href }))
     } catch { /* tant pis */ }
     void pushDaily('cdj', `${day.y}-${day.m}-${day.d}`, { image: card.image, nom: card.nom, href })
   }
@@ -192,7 +192,7 @@ export default function CardOfTheDay() {
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(Date.UTC(day.y, day.m - 1, day.d - (6 - i)))
     const key = `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`
-    let saved: { image: string; nom: string; href: string } | null = null
+    let saved: { image: string; thumb?: string; nom: string; href: string } | null = null
     try { const raw = localStorage.getItem(`cdj-card-${key}`); if (raw) saved = JSON.parse(raw) } catch { /* ignore */ }
     const label = new Intl.DateTimeFormat(localeFor(lang), { weekday: 'short', timeZone: 'UTC' }).format(d).replace('.', '')
     return { key, saved, label, today: i === 6 }
@@ -210,14 +210,14 @@ export default function CardOfTheDay() {
       {revealed ? (
         <Link href={href} className="cdj-img" aria-label={card.nom}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img {...land} src={card.image} alt={[card.annee, card.marque, card.collection, card.variation, card.nom].filter(Boolean).join(' ')} loading="lazy" />
+          <img {...land} src={card.thumb || card.image} alt={[card.annee, card.marque, card.collection, card.variation, card.nom].filter(Boolean).join(' ')} loading="lazy" />
           <span className="cdj-sheen" aria-hidden />
           <Sparks />
         </Link>
       ) : (
         <button type="button" className="cdj-img cdj-scratch" onClick={() => { setProg(0); setOpen(true) }} aria-label={T.hint}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img {...land} src={card.image} alt="" loading="lazy" />
+          <img {...land} src={card.thumb || card.image} alt="" loading="lazy" />
           <ScratchFoil label={T.scratch} still />
           <span className="cdj-sheen" aria-hidden />
           <Sparks />
@@ -258,10 +258,10 @@ export default function CardOfTheDay() {
       )}
       <div className="cdj-week" aria-label={T.week}>
         {week.map(w => {
-          const shown = w.today ? (revealed ? { image: card.image, nom: card.nom, href } : null) : w.saved
+          const shown = w.today ? (revealed ? { image: card.image, thumb: card.thumb, nom: card.nom, href } : null) : w.saved
           const inner = shown
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img {...land} src={shown.image} alt={shown.nom} loading="lazy" />
+            ? <img {...land} src={shown.thumb || shown.image} alt={shown.nom} loading="lazy" />
             : <b className="da-display">?</b>
           return (
             <div key={w.key} className={`cdj-wd${shown ? '' : ' miss'}${w.today ? ' today' : ''}`}>

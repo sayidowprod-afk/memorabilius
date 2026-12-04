@@ -17,6 +17,7 @@ interface ActivityItem {
   equipe: string | null
   annee: string | null
   image_recto: string | null
+  thumb?: string | null
   created_at: string
 }
 
@@ -30,10 +31,16 @@ export default function ActivitePage() {
   useEffect(() => {
     if (!user) { setItems([]); return }
     let cancelled = false
-    supabase.rpc('get_following_activity', { p_user_id: user.id, p_limit: 40 }).then(({ data, error: err }) => {
+    supabase.rpc('get_following_activity', { p_user_id: user.id, p_limit: 40 }).then(async ({ data, error: err }) => {
       if (cancelled) return
       if (err) { setError(true); setItems([]); return }
-      setItems(data || [])
+      // les cases font 54 px : on affiche la miniature (la photo entière reste la clé du lien et le repli)
+      const rows: ActivityItem[] = data || []
+      const ids = rows.map(r => r.id_manuelle).filter(Boolean)
+      const { data: th } = ids.length ? await supabase.from('cartes_manuelles').select('id, image_recto_thumb').in('id', ids) : { data: null }
+      if (cancelled) return
+      const byId = new Map((th || []).map((r: { id: string; image_recto_thumb: string | null }) => [r.id, r.image_recto_thumb]))
+      setItems(rows.map(r => ({ ...r, thumb: byId.get(r.id_manuelle) })))
     })
     return () => { cancelled = true }
   }, [user?.id])
@@ -112,7 +119,7 @@ export default function ActivitePage() {
                   <div className="tl-th">
                     {ev.items.slice(0, 6).map(it => it.image_recto && (
                       <Link key={it.id_manuelle} href={`${gal}?card=${encodeURIComponent(it.image_recto)}`} aria-label={it.nom || ''}>
-                        <img src={it.image_recto} loading="lazy" alt="" />
+                        <img src={it.thumb || it.image_recto} loading="lazy" decoding="async" alt="" />
                       </Link>
                     ))}
                     {n > 6 && <span className="tl-more">+{n - 6}</span>}

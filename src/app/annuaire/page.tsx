@@ -331,7 +331,8 @@ function AnnuaireContent() {
           cursor: default;
           line-height: 1;
           transition: transform 0.15s;
-          animation: holo-glow 3s linear infinite;
+          isolation: isolate;
+          text-shadow: 0 0 1px white;
         }
         .sticker-holo:hover { transform: scale(1.2); }
         .sticker-holo::after {
@@ -354,14 +355,21 @@ function AnnuaireContent() {
           font-family: inherit;
         }
         .sticker-holo:hover::after { opacity: 1; }
+        /* halo multicolore : animé par la carte graphique (avant : text-shadow redessiné à chaque image, ~700 ms de calcul par seconde sur mobile) */
+        .sticker-holo::before {
+          content: '';
+          position: absolute;
+          inset: -4px -4px;
+          border-radius: 50%;
+          z-index: -1;
+          pointer-events: none;
+          background: radial-gradient(closest-side, rgba(255,107,107,.95) 20%, rgba(255,107,107,.55) 55%, rgba(255,107,107,0) 100%);
+          will-change: filter;
+          animation: holo-glow 3s linear infinite;
+        }
         @keyframes holo-glow {
-          0%   { text-shadow: 0 0 1px white, 0 0 2px #ff6b6b, 0 0 4px #ff6b6b; }
-          16%  { text-shadow: 0 0 1px white, 0 0 2px #ffd93d, 0 0 4px #ffd93d; }
-          33%  { text-shadow: 0 0 1px white, 0 0 2px #6bcb77, 0 0 4px #6bcb77; }
-          50%  { text-shadow: 0 0 1px white, 0 0 2px #4d96ff, 0 0 4px #4d96ff; }
-          66%  { text-shadow: 0 0 1px white, 0 0 2px #c77dff, 0 0 4px #c77dff; }
-          83%  { text-shadow: 0 0 1px white, 0 0 2px #ff6b9d, 0 0 4px #ff6b9d; }
-          100% { text-shadow: 0 0 1px white, 0 0 2px #ff6b6b, 0 0 4px #ff6b6b; }
+          from { filter: hue-rotate(0deg); }
+          to   { filter: hue-rotate(360deg); }
         }
         .holo-name {
           background: linear-gradient(90deg,#ff0080,#ff8c00,#ffee00,#00e676,#00b0ff,#e040fb,#ff0080);
@@ -369,16 +377,9 @@ function AnnuaireContent() {
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;
-          animation: holo-text 10s linear infinite;
+          background-position: 30% 50%; /* fixe : le défilement redessinait le texte en continu */
         }
-        @keyframes holo-text {
-          0%   { background-position: 0% 50%; }
-          100% { background-position: 300% 50%; }
-        }
-        @media (max-width: 600px) {
-          .holo-name { animation: none; background-position: 30% 50%; }
-        }
-        .annuaire-row { transition: background 0.15s; position: relative; }
+        .annuaire-row { position: relative; } /* pas de fondu au survol : il redessinait tout le tableau pendant le défilement à la souris */
         .annuaire-donor td:first-child { background: linear-gradient(90deg, rgba(255,213,74,0.16), transparent 90%); box-shadow: inset 6px 0 0 #ffd54a; }
         @media (hover: hover) and (pointer: fine) {
           .annuaire-row:hover td { background-color: rgba(120,140,200,0.10); }

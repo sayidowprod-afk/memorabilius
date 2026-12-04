@@ -679,7 +679,7 @@ function renderCardImage(card: { f: string; n: string; thumb?: string; format?: 
             et faisait planter la galerie en local ; rendu identique (unoptimized). */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={src} alt={card.n} data-full={fullFallback}
+          src={src} alt={card.n} data-full={fullFallback} loading="lazy" decoding="async"
           onError={onImgError} onLoad={onImgLoaded} ref={imgRefCb}
           style={horiz
             ? { position: 'absolute', width: '140%', height: '71.43%', left: '-20%', top: '14.286%', transform: 'rotate(90deg)', objectFit: 'cover' }
@@ -1795,11 +1795,14 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
     // Copie hors ligne : le navigateur plafonne le stockage local à ~5 Mo. Avec des milliers de cartes la copie dépasse ce plafond et
     // l'écriture échouait en silence, après avoir sérialisé toute la galerie pour rien (plusieurs centaines de ms). On estime donc la taille
     // sur un échantillon et on n'essaie que si ça peut tenir (la copie précédente, plus petite, reste alors en place).
-    try {
-      const sample = cards.slice(0, 40)
-      const per = JSON.stringify(sample).length / Math.max(1, sample.length)
-      if (per * cards.length <= 4_500_000) localStorage.setItem(`gallery-cache-${userId}`, JSON.stringify(cards))
-    } catch {}
+    // écrite quelques secondes plus tard, une fois la liste complète : en plein chargement elle bloquait l'écran
+    const copie = setTimeout(() => {
+      try {
+        const sample = cards.slice(0, 40)
+        const per = JSON.stringify(sample).length / Math.max(1, sample.length)
+        if (per * cards.length <= 4_500_000) localStorage.setItem(`gallery-cache-${userId}`, JSON.stringify(cards))
+      } catch {}
+    }, 3000)
     if (lastAddedCard) {
       updateGalleryWidget({
         imageUrl: lastAddedCard.f,
@@ -1813,6 +1816,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         patch: !!lastAddedCard.patch,
       })
     }
+    return () => clearTimeout(copie)
   }, [isOwner, loaded, lastAddedKey, userId])
 
   // Les chiffres de l'accueil, de l'annuaire et du classement sont enregistrés dans le profil ; la galerie, elle, connaît le vrai nombre (cartes manuelles + CSV).
@@ -2550,6 +2554,26 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
     const container = gridRef.current
     if (!container || activeDragId) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // au-delà de deux pages (ou au doigt, où les cartes hors écran ne sont pas mises en page), mesurer toutes les cartes à chaque
+    // chargement de la suite figeait le défilement : pas de glissement
+    if (displayed.length > 48 || window.matchMedia('(pointer: coarse)').matches) {
+      prevCardRectsRef.current = new Map()
+      // hauteur de contenu moyenne des premières cartes (contain-intrinsic-size ne compte ni la marge intérieure ni le cadre). Une seule fois par
+      // largeur de grille, et après l'affichage : mesurer tout de suite obligeait à mettre toute la page en page une fois de plus.
+      if (!window.matchMedia('(pointer: coarse)').matches) return
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const mesurer = () => {
+        const largeur = String(container.clientWidth)
+        if (container.dataset.cardHw === largeur) return
+        const sample = Array.from(container.querySelectorAll<HTMLElement>('[data-card-id]')).slice(0, 6)
+        sample.forEach(el => { el.style.contentVisibility = 'visible' })
+        const heights = sample.map(el => { const s = getComputedStyle(el); return el.offsetHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) - parseFloat(s.borderTopWidth) - parseFloat(s.borderBottomWidth) }).filter(h => h > 40)
+        sample.forEach(el => { el.style.contentVisibility = '' })
+        if (heights.length) { container.style.setProperty('--card-h', `${Math.round(heights.reduce((a, b) => a + b, 0) / heights.length)}px`); container.dataset.cardHw = largeur }
+      }
+      const image = requestAnimationFrame(() => { timer = setTimeout(mesurer, 0) })   // juste après le premier affichage
+      return () => { cancelAnimationFrame(image); clearTimeout(timer) }
+    }
     const els = Array.from(container.querySelectorAll<HTMLElement>('[data-card-id]'))
     const newRects = new Map<string, DOMRect>()
     els.forEach(el => { const id = el.dataset.cardId; if (id) newRects.set(id, el.getBoundingClientRect()) })
@@ -3984,10 +4008,10 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         {!loaded && (
           initialCards && initialCards.length > 0 ? (
             <div className="card-grid">
-              {initialCards.map(c => (
+              {initialCards.map((c, i) => (
                 <div key={c.id} className="card-item" style={{ borderRadius: 8, overflow: 'hidden', background: dark ? '#2a2a2a' : '#f0f0f0' }}>
                   <div style={{ width: '100%', aspectRatio: '2.5/3.5', overflow: 'hidden' }}>
-                    <img src={c.thumb || c.image_recto} alt="" loading="eager" style={c.is_horizontal
+                    <img src={c.thumb || c.image_recto} alt="" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" style={c.is_horizontal
                       ? { width: '140%', height: '71.43%', marginLeft: '-20%', marginTop: '14.286%', transform: 'rotate(90deg)', objectFit: 'cover' }
                       : { width: '100%', height: '100%', objectFit: 'cover' }} />
                   </div>
@@ -4096,7 +4120,8 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
             cursor: default;
             line-height: 1;
             transition: transform 0.15s;
-            animation: holo-glow 3s linear infinite;
+            isolation: isolate;
+            text-shadow: 0 0 1px white;
           }
           .sticker-holo:hover { transform: scale(1.15); }
           .sticker-holo::after {
@@ -4119,14 +4144,21 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
             font-family: inherit;
           }
           .sticker-holo:hover::after { opacity: 1; }
+          /* halo multicolore : animé par la carte graphique (avant : text-shadow redessiné à chaque image) */
+          .sticker-holo::before {
+            content: '';
+            position: absolute;
+            inset: -6px;
+            border-radius: 50%;
+            z-index: -1;
+            pointer-events: none;
+            background: radial-gradient(closest-side, rgba(255,107,107,.95) 20%, rgba(255,107,107,.55) 55%, rgba(255,107,107,0) 100%);
+            will-change: filter;
+            animation: holo-glow 3s linear infinite;
+          }
           @keyframes holo-glow {
-            0%   { text-shadow: 0 0 1px white, 0 0 3px #ff6b6b, 0 0 6px #ff6b6b; }
-            16%  { text-shadow: 0 0 1px white, 0 0 3px #ffd93d, 0 0 6px #ffd93d; }
-            33%  { text-shadow: 0 0 1px white, 0 0 3px #6bcb77, 0 0 6px #6bcb77; }
-            50%  { text-shadow: 0 0 1px white, 0 0 3px #4d96ff, 0 0 6px #4d96ff; }
-            66%  { text-shadow: 0 0 1px white, 0 0 3px #c77dff, 0 0 6px #c77dff; }
-            83%  { text-shadow: 0 0 1px white, 0 0 3px #ff6b9d, 0 0 6px #ff6b9d; }
-            100% { text-shadow: 0 0 1px white, 0 0 3px #ff6b6b, 0 0 6px #ff6b6b; }
+            from { filter: hue-rotate(0deg); }
+            to   { filter: hue-rotate(360deg); }
           }
           .holo-name {
             background: linear-gradient(90deg,#ff0080,#ff8c00,#ffee00,#00e676,#00b0ff,#e040fb,#ff0080);
@@ -4134,14 +4166,7 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
-            animation: holo-text 10s linear infinite;
-          }
-          @keyframes holo-text {
-            0%   { background-position: 0% 50%; }
-            100% { background-position: 300% 50%; }
-          }
-          @media (max-width: 600px) {
-            .holo-name { animation: none; background-position: 30% 50%; }
+            background-position: 30% 50%; /* fixe : le défilement redessinait le texte en continu */
           }
         `}</style>
         

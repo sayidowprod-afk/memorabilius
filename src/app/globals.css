@@ -438,10 +438,8 @@ footer nav {
 }
 
 /* ===== PERFORMANCE MOBILE ===== */
-/* Éviter les repaints inutiles */
-img {
-  content-visibility: auto;
-}
+/* (plus de « content-visibility » sur chaque image : des centaines de bascules pendant le défilement, sans rien économiser ;
+   les cartes de galerie hors écran sont sautées en entier, voir .card-grid dans da.css) */
 
 /* Améliorer le rendu des polices */
 body {
@@ -463,11 +461,6 @@ body {
   .confetti-piece {
     animation-duration: 1.1s !important;
   }
-}
-
-/* Lazy loading natif */
-img[loading="lazy"] {
-  content-visibility: auto;
 }
 
 /* Éviter le layout shift */

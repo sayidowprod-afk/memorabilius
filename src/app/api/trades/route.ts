@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
   const manualIds = (tradeCards || []).filter(tc => tc.is_manuelle).map(tc => tc.card_id)
   const { data: manualCards } = manualIds.length
     ? await supabaseAdmin.from('cartes_manuelles')
-        .select('id, nom, annee, marque, image_recto, rc, auto, patch, valeur')
+        .select('id, nom, annee, marque, image_recto, image_recto_thumb, rc, auto, patch, valeur')
         .in('id', manualIds)
     : { data: [] }
 

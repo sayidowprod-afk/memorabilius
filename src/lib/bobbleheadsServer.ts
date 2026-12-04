@@ -4,7 +4,16 @@ import liveJson from '../../public/bobbleheads/live.json'
 import numbersJson from '../../public/bobbleheads/numbers.json'
 import mlbLiveJson from '../../public/bobbleheads/mlb/live.json'   // baseball : mêmes données que le basket (scripts/bobble-live.mjs), images dans public/bobbleheads/mlb
 import nflLiveJson from '../../public/bobbleheads/nfl/live.json'   // football américain : mêmes données (têtes nues, sans casque), images dans public/bobbleheads/nfl
+import miniJson from '../../public/bobbleheads/mini/index.json'   // copies réduites des têtes (scripts/bobble-mini.mjs)
+import mlbMiniJson from '../../public/bobbleheads/mlb/mini/index.json'
+import nflMiniJson from '../../public/bobbleheads/nfl/mini/index.json'
 import { BOBBLEHEADS, normName, type NumCfg } from '@/lib/bobbleheads'
+
+// Copie réduite d'une tête, proposée seulement si elle a été faite à partir de la version actuelle de l'image (sinon : original).
+function teteReduite(index: unknown, dir: string, id: string, v: number): BobbleFig['headSet'] {
+  const m = (index as Record<string, number[]>)[id]
+  return m && m[0] === v ? `${dir}/mini/${id}-head.webp?v=${v} ${m[1]}w, ${dir}/${id}-head.webp?v=${v} ${m[2]}w` : undefined
+}
 
 // Numéro porté le plus longtemps par chaque joueur dans chaque équipe (scripts/bobble-numbers.mjs) : {idJoueur: {ABR: numéro}}
 const NUMBERS = numbersJson as unknown as Record<string, Record<string, string>>
@@ -14,6 +23,7 @@ export type BobbleFig = {
   sport?: 'mlb' | 'nfl'   // absent = basket
   head: { w: number; h: number; ear: number; skin?: number[] }
   headSrc: string
+  headSet?: string   // copie réduite + original : le navigateur prend la plus petite qui suffit à la taille affichée
   body: { w: number; h: number; span: number; src: string; team?: string; num?: string; numFill?: string; numStroke?: string; numCfg?: NumCfg }
   nums?: Record<string, string>   // numéro porté le plus longtemps dans chaque équipe où le joueur est passé
   extra?: Record<string, { w: number; h: number; span: number; src: string; num: NumCfg }>   // tenues des anciennes équipes (BOB, SEA), proposées à tous
@@ -69,19 +79,19 @@ export function bobbleFor(playerName: string): BobbleFig | null {
   const id = c?.byName.get(n)
   if (c && id) {
     const p = c.live.players[id], t = c.live.teams[p.team]
-    if (t) return { id, head: p.head, headSrc: `/bobbleheads/${id}-head.webp?v=${p.v}`, body: { w: t.w, h: t.h, span: t.span, src: `/bobbleheads/team-${p.team}.webp?v=${(t as any).v || 1}`, team: p.team, num: p.num, numFill: t.num.fill, numStroke: t.num.stroke, numCfg: t.num as NumCfg }, kits: t.kits || ['dom'], ...(t.kitMeta ? { kitMeta: t.kitMeta } : {}), ...(NUMBERS[id] ? { nums: NUMBERS[id] } : {}) }
+    if (t) return { id, head: p.head, headSrc: `/bobbleheads/${id}-head.webp?v=${p.v}`, headSet: teteReduite(miniJson, '/bobbleheads', id, p.v), body: { w: t.w, h: t.h, span: t.span, src: `/bobbleheads/team-${p.team}.webp?v=${(t as any).v || 1}`, team: p.team, num: p.num, numFill: t.num.fill, numStroke: t.num.stroke, numCfg: t.num as NumCfg }, kits: t.kits || ['dom'], ...(t.kitMeta ? { kitMeta: t.kitMeta } : {}), ...(NUMBERS[id] ? { nums: NUMBERS[id] } : {}) }
   }
   // 1 bis) baseball : même chose avec les images du dossier mlb
   const mid = mlbByName.get(n)
   if (mid) {
     const p = mlb.players[mid], t = mlb.teams[p.team]
-    if (t) return { id: mid, sport: 'mlb', head: p.head, headSrc: `/bobbleheads/mlb/${mid}-head.webp?v=${p.v}`, body: { w: t.w, h: t.h, span: t.span, src: `/bobbleheads/mlb/team-${p.team}.webp?v=${(t as any).v || 1}`, team: p.team, num: p.num, numFill: t.num.fill, numStroke: t.num.stroke, numCfg: t.num as NumCfg }, kits: t.kits || ['dom'], ...(t.kitMeta ? { kitMeta: t.kitMeta } : {}) }
+    if (t) return { id: mid, sport: 'mlb', head: p.head, headSrc: `/bobbleheads/mlb/${mid}-head.webp?v=${p.v}`, headSet: teteReduite(mlbMiniJson, '/bobbleheads/mlb', mid, p.v), body: { w: t.w, h: t.h, span: t.span, src: `/bobbleheads/mlb/team-${p.team}.webp?v=${(t as any).v || 1}`, team: p.team, num: p.num, numFill: t.num.fill, numStroke: t.num.stroke, numCfg: t.num as NumCfg }, kits: t.kits || ['dom'], ...(t.kitMeta ? { kitMeta: t.kitMeta } : {}) }
   }
   // 1 ter) football américain
   const fid = nflByName.get(n)
   if (fid) {
     const p = nfl.players[fid], t = nfl.teams[p.team]
-    if (t) return { id: fid, sport: 'nfl', head: p.head, headSrc: `/bobbleheads/nfl/${fid}-head.webp?v=${p.v}`, body: { w: t.w, h: t.h, span: t.span, src: `/bobbleheads/nfl/team-${p.team}.webp?v=${(t as any).v || 1}`, team: p.team, num: p.num, numFill: t.num.fill, numStroke: t.num.stroke, numCfg: t.num as NumCfg }, kits: t.kits || ['dom'], ...(t.kitMeta ? { kitMeta: t.kitMeta } : {}) }
+    if (t) return { id: fid, sport: 'nfl', head: p.head, headSrc: `/bobbleheads/nfl/${fid}-head.webp?v=${p.v}`, headSet: teteReduite(nflMiniJson, '/bobbleheads/nfl', fid, p.v), body: { w: t.w, h: t.h, span: t.span, src: `/bobbleheads/nfl/team-${p.team}.webp?v=${(t as any).v || 1}`, team: p.team, num: p.num, numFill: t.num.fill, numStroke: t.num.stroke, numCfg: t.num as NumCfg }, kits: t.kits || ['dom'], ...(t.kitMeta ? { kitMeta: t.kitMeta } : {}) }
   }
   // 2) secours : figurines complètes d'origine (corps propre au joueur), si le joueur n'est pas dans la liste validée
   for (const [bid, m] of Object.entries(BOBBLEHEADS)) {

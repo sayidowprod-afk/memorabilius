@@ -18,6 +18,7 @@ interface CardInfo {
   marque: string
   equipe: string
   image_recto: string | null
+  image_recto_thumb?: string | null
   rc: boolean
   auto: boolean
   patch: boolean
@@ -128,7 +129,7 @@ function CardGrid({
             }}
           >
             {c.image_recto
-              ? <img src={c.image_recto} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+              ? <img src={c.image_recto_thumb || c.image_recto} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
               : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🃏</div>
             }
             {isSel && (
@@ -259,7 +260,7 @@ export default function TradeModal({ targetCard, initialTargetSelected, initialM
     const all: any[] = []
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase.from('cartes_manuelles')
-        .select('id, nom, annee, marque, equipe, image_recto, rc, auto, patch, valeur, disponible_vente')
+        .select('id, nom, annee, marque, equipe, image_recto, image_recto_thumb, rc, auto, patch, valeur, disponible_vente')
         .eq('user_id', userId)
         .order('created_at', { ascending: false }).order('id', { ascending: true })
         .range(from, from + 999)

@@ -1,15 +1,19 @@
 'use client'
-import { ViewTransition } from 'react'
+import { ViewTransition, useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 
 // Changement de page : transition de vue du navigateur (fondu court, voir da.css « 248 »), via <ViewTransition> de React.
 // Repli : navigateurs sans cette API gardent le fondu CSS ci-dessous ; l'API est désactivée par da.css (@supports) là où elle existe.
 export default function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  // Pas de transition au PREMIER affichage : photographier toute la page pour un fondu depuis l'écran de chargement doublait presque
+  // le temps de blocage à l'ouverture. Elle s'active ensuite, pour les changements de page.
+  const [pret, setPret] = useState(false)
+  useEffect(() => { const id = setTimeout(() => setPret(true), 1500); return () => clearTimeout(id) }, [])
 
   return (
     <>
-      <ViewTransition>
+      <ViewTransition default={pret ? 'auto' : 'none'}>
         <div key={pathname} className="page-transition">
           {children}
         </div>
