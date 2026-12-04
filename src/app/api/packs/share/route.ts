@@ -20,9 +20,9 @@ export async function POST(req: NextRequest) {
 
   const [{ data: mine }, { data: card }] = await Promise.all([
     admin.from('user_pack_cards').select('entry_id').eq('user_id', user.id).eq('entry_id', entryId).maybeSingle(),
-    admin.from('pack_pool').select('rarity').eq('entry_id', entryId).maybeSingle(),
+    admin.from('pack_pool').select('*').eq('entry_id', entryId).maybeSingle(),
   ])
-  if (!mine || !card) return NextResponse.json({ error: 'Tu n’as pas tiré cette carte.' }, { status: 403 })
+  if (!mine || !card || card.hidden) return NextResponse.json({ error: 'Tu n’as pas tiré cette carte.' }, { status: 403 })
   if ((card.rarity as number) < 4) return NextResponse.json({ error: 'Seules les cartes épiques et légendaires se partagent.' }, { status: 400 })
 
   let { data: share } = await admin.from('pack_shares').select('id').eq('user_id', user.id).eq('entry_id', entryId).maybeSingle()

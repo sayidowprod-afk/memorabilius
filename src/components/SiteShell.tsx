@@ -52,7 +52,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
         <PageTransition>{children}</PageTransition>
       </main>
       <WebOnly><Footer /></WebOnly>
-      <AppOnly><div style={{ paddingBottom: 40 }}><FederationBand marginTop={24} compact /></div></AppOnly>
+      <AppOnly><div className="app-fin-rouge"><FederationBand marginTop={24} compact /></div></AppOnly>
       <ChatBubble />
       <Toaster />
       <OnboardingTooltip />

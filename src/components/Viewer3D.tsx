@@ -1,5 +1,6 @@
 'use client'
 import LikeFace from '@/components/LikeFace'
+import { setPlayerEntries } from '@/lib/setPlayerEntries'
 import { useRef, useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
@@ -480,9 +481,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
       .eq('set_id', s.id).eq('player_name', popup.n).order('card_number').limit(50)
     matches = exactRes.data || []
     if (!matches.length) {
-      const { data: fuzzy } = await supabase.from('card_set_entries')
-        .select('id, card_number, player_name, variation, is_rc, image_url')
-        .eq('set_id', s.id).ilike('player_name', `%${popup.n}%`).order('card_number').limit(30)
+      const { data: fuzzy } = await setPlayerEntries<SetEntryRow>(supabase, s.id, `%${popup.n}%`, 'id, card_number, player_name, variation, is_rc, image_url', 30, 'card_number')
       matches = fuzzy || []
     }
 

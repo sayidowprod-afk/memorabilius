@@ -2238,6 +2238,14 @@ html[data-member="1"] .home-member-ph { display: block; min-height: 100svh; }
   .fk-menu button { padding: 11px 10px; font-size: 14px; }
 }
 
+/* le menu s'ouvre au-dessus de la page (en bas sur téléphone, au centre sinon) : jamais coupé, il défile si l'écran est petit */
+.fk-back { position: fixed; inset: 0; z-index: 10000; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: calc(12px + var(--safe-top, 0px)) 12px calc(12px + var(--safe-bottom, 0px)); }
+.fk-back .fk-menu { position: static; width: min(300px, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+.fk-menu > * { flex-shrink: 0; }
+.fk-menu .fk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #111; font: 800 14px sans-serif; }
+.fk-menu .fk-head button { padding: 4px 10px; }
+@media (max-width: 640px) { .fk-back { align-items: flex-end; } .fk-back .fk-menu { width: 100%; } }
+
 /* plastique transparent devant la figurine (et derrière les textes / pastilles) : reflets en diagonale, voile clair en haut, liseré et halo sur les bords */
 .fk-plastic { position: absolute; inset: 0; z-index: 8; pointer-events: none;
   background:

@@ -1,8 +1,10 @@
 'use client'
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { makeUseT } from '@/lib/i18nFeature'
 import BobbleHero from '@/components/BobbleHero'
-import { withKit, KIT_LABEL } from '@/lib/bobbleheads'
+import { withKit } from '@/lib/bobbleheads'
 import { useKitCatalog } from '@/lib/useKitCatalog'
 import type { BobbleFig } from '@/lib/bobbleheadsServer'
 
@@ -38,17 +40,34 @@ export type FunkoProps = {
 }
 type ReactNodeLike = React.ReactNode
 
+const useT = makeUseT({
+  equipe: ['Équipe', 'Team', 'Team', 'Equipo', 'Squadra'],
+  actuelle: ['Équipe actuelle', 'Current team', 'Aktuelles Team', 'Equipo actual', 'Squadra attuale'],
+  passees: ['Équipes passées', 'Past teams', 'Frühere Teams', 'Equipos anteriores', 'Squadre precedenti'],
+  toutes: ['Toutes les équipes', 'All teams', 'Alle Teams', 'Todos los equipos', 'Tutte le squadre'],
+  tenue: ['Tenue', 'Uniform', 'Trikot', 'Uniforme', 'Divisa'],
+  dom: ['Domicile', 'Home', 'Heim', 'Local', 'Casa'],
+  ext: ['Extérieur', 'Away', 'Auswärts', 'Visitante', 'Trasferta'],
+  alt: ['Alternative', 'Alternate', 'Alternativ', 'Alternativo', 'Alternativa'],
+  leg: ['Légendaire', 'Legendary', 'Legendär', 'Legendario', 'Leggendaria'],
+  bientot: ['Bientôt disponible', 'Coming soon', 'Bald verfügbar', 'Disponible pronto', 'Presto disponibile'],
+  retirer: ['Retirer ce PC', 'Remove this PC', 'Diese PC entfernen', 'Quitar este PC', 'Rimuovi questo PC'],
+  retirerCourt: ['Retirer', 'Remove', 'Entfernen', 'Quitar', 'Rimuovi'],
+  options: ['Tenue et options', 'Uniform and options', 'Trikot und Optionen', 'Uniforme y opciones', 'Divisa e opzioni'],
+  fermer: ['Fermer', 'Close', 'Schließen', 'Cerrar', 'Chiudi'],
+})
+
 // équipes par lesquelles est passé chaque joueur (chargées à la première ouverture du menu)
 const pastCache = new Map<string, string[]>()
 
 export default function FunkoBox(p: FunkoProps) {
+  const T = useT()
   const [menu, setMenu] = useState(false)
   useEffect(() => {
     if (!menu) return
-    const close = () => setMenu(false)
-    window.addEventListener('click', close)
-    window.addEventListener('scroll', close, true)
-    return () => { window.removeEventListener('click', close); window.removeEventListener('scroll', close, true) }
+    const echap = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false) }
+    window.addEventListener('keydown', echap)
+    return () => window.removeEventListener('keydown', echap)
   }, [menu])
   const mlb = !!p.fig?.sport   // joueur de baseball ou de football américain : seulement les équipes et tenues de sa ligue
   const catalog = useKitCatalog(p.fig?.sport ?? 'nba')
@@ -94,11 +113,11 @@ export default function FunkoBox(p: FunkoProps) {
         <button type="button" className="fk-stats fk-right" style={{ ['--pct' as string]: Math.max(0, Math.min(100, p.sidePct || 0)) }} title={p.sideTitle} onClick={e => { e.stopPropagation(); p.onSide?.() }}>{p.side}</button>
       )}
       {p.isOwner && !(p.kind === 'player' && p.fig) && (
-        <button type="button" className="fk-x" title="Retirer ce PC" onClick={e => { e.stopPropagation(); p.onRemove?.() }} aria-label="Retirer ce PC">✕ Retirer</button>
+        <button type="button" className="fk-x" title={T('retirer')} onClick={e => { e.stopPropagation(); p.onRemove?.() }} aria-label={T('retirer')}>✕ {T('retirerCourt')}</button>
       )}
       {p.kind === 'player' && !!p.fig && p.isOwner && (
         <>
-          <button type="button" className="fk-jersey" title="Tenue / options" onClick={e => { e.stopPropagation(); openMenu() }} aria-label="Tenue et options">
+          <button type="button" className="fk-jersey" title={T('options')} onClick={e => { e.stopPropagation(); openMenu() }} aria-label={T('options')}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden><path d="M8.5 3 3 5.5l1.7 4.2 2.3-.9V21h10V8.8l2.3.9L21 5.5 15.5 3c-.4 1.3-1.8 2.2-3.5 2.2S8.9 4.3 8.5 3z" fill="currentColor" /></svg>
           </button>
         </>
@@ -109,12 +128,13 @@ export default function FunkoBox(p: FunkoProps) {
         <span className="fk-last" data-t={p.last} style={{ fontSize: Math.max(24, Math.min(58, Math.floor(168 / (Math.max(p.last.length, 1) * 0.56)))) }}>{p.last}</span>
       </div></div>
       </div>
-  {menu && (
-    <>
-      <div className="fk-menu" onClick={e => e.stopPropagation()}>
+  {menu && createPortal(
+    <div className="fk-back" onClick={e => { e.stopPropagation(); setMenu(false) }}>
+      <div className="fk-menu" role="dialog" aria-modal="true" aria-label={fullName} onClick={e => e.stopPropagation()}>
+        <div className="fk-head"><strong>{fullName}</strong><button type="button" aria-label={T('fermer')} onClick={() => setMenu(false)}>✕</button></div>
         {p.fig && (
           <>
-            <b>Équipe</b>
+            <b>{T('equipe')}</b>
             <select className="fk-sel" value={team} onChange={e => setTeam(e.target.value)}>
               {(() => {
                 const all = catalog?.teams || [{ abbr: ownAb, name: ownAb }]
@@ -123,27 +143,28 @@ export default function FunkoBox(p: FunkoProps) {
                 const rest = all.filter(t => t.abbr !== ownAb && !past.includes(t.abbr))
                 return (
                   <>
-                    {own.length > 0 && <optgroup label="Équipe actuelle">{own.map(t => <option key={t.abbr} value={t.abbr}>{t.name}</option>)}</optgroup>}
-                    {pastT.length > 0 && <optgroup label="Équipes passées">{pastT.map(t => <option key={t.abbr} value={t.abbr}>{t.name}</option>)}</optgroup>}
-                    {rest.length > 0 && <optgroup label="Toutes les équipes">{rest.map(t => <option key={t.abbr} value={t.abbr}>{t.name}</option>)}</optgroup>}
+                    {own.length > 0 && <optgroup label={T('actuelle')}>{own.map(t => <option key={t.abbr} value={t.abbr}>{t.name}</option>)}</optgroup>}
+                    {pastT.length > 0 && <optgroup label={T('passees')}>{pastT.map(t => <option key={t.abbr} value={t.abbr}>{t.name}</option>)}</optgroup>}
+                    {rest.length > 0 && <optgroup label={T('toutes')}>{rest.map(t => <option key={t.abbr} value={t.abbr}>{t.name}</option>)}</optgroup>}
                   </>
                 )
               })()}
             </select>
-            <b>Tenue</b>
+            <b>{T('tenue')}</b>
             <div className="fk-kits">
               {(['dom', 'ext', 'alt', 'leg'] as const).map(k => {
                 const id = team === ownAb ? k : `${team}-${k}`
                 const ok = k === 'dom' && team === ownAb ? true : !!catalog?.kits[`${team}-${k}`]
-                return <button key={k} type="button" disabled={!ok} className={id === cur ? 'on' : ''} title={ok ? KIT_LABEL[k] : 'Bientôt disponible'}
-                  onClick={() => { p.onKit?.(id); setMenu(false) }}>{KIT_LABEL[k]}</button>
+                return <button key={k} type="button" disabled={!ok} className={id === cur ? 'on' : ''} title={ok ? T(k) : T('bientot')}
+                  onClick={() => { p.onKit?.(id); setMenu(false) }}>{T(k)}</button>
               })}
             </div>
           </>
         )}
-        <button type="button" className="danger" onClick={() => { setMenu(false); p.onRemove?.() }}>Retirer ce PC</button>
+        <button type="button" className="danger" onClick={() => { setMenu(false); p.onRemove?.() }}>{T('retirer')}</button>
       </div>
-    </>
+    </div>,
+    document.body
   )}
     </div>
   )

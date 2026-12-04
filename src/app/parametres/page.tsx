@@ -14,6 +14,7 @@ import SeasonRow from '@/components/SeasonRow'
 import GalleryThemeRow from '@/components/GalleryThemeRow'
 import CollectionFocusRow from '@/components/CollectionFocusRow'
 import { supabase } from '@/lib/supabase'
+import PacksRefusRow from '@/components/PacksRefusRow'
 
 const LANGS = [
   { code: 'fr' as const, flag: '🇫🇷', label: 'Français' },
@@ -149,6 +150,8 @@ export default function Parametres() {
           </p>
         )}
       </div>
+
+      {userId && <PacksRefusRow userId={userId} row={row} rowLabel={rowLabel} rowSub={rowSub} Toggle={Toggle} />}
 
       {userId && notifPrefs && (
         <div className="da-panel da-panel-pad da-panel-gap">

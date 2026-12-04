@@ -165,7 +165,7 @@ export default function PackHistory({ onClose }: { onClose: () => void }) {
               <small>{sel.qty > 1 ? T('hDrawnN', { n: sel.qty }) : T('hDrawnOnce')}{T('hLast', { d: new Date(sel.last).toLocaleDateString(localeFor(lang)) })}</small>
               <div className="pk-acts">
                 <button type="button" className={wished.has(sel.id) ? 'on' : ''} onClick={() => void toWishlist(sel)}>{wished.has(sel.id) ? T('inWish') : T('wish')}</button>
-                <Link href={`/setlist/${sel.setId}`} onClick={onClose}>{T('seeSet')}</Link>
+                {sel.setId > 0 && <Link href={`/setlist/${sel.setId}`} onClick={onClose}>{T('seeSet')}</Link>}
                 {sel.rarity >= 4 && <ShareToDiscord entryId={sel.id} />}
               </div>
               {sel.credit && <small className="cr">{T('photoCredit', { c: sel.credit })}</small>}

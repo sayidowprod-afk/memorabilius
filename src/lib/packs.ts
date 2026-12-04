@@ -12,7 +12,13 @@ export const RARITY_RULE: Record<Rarity, string> = {
 export const RARITY_COLOR: Record<Rarity, string> = { 1: '#8aa0c8', 2: '#3ddc84', 3: '#3b8bff', 4: '#b44cff', 5: '#ffc928' }
 
 // Chance qu'une carte soit de cette rareté (avant garanties) — somme = 100
-export const BASE_ODDS: Record<Rarity, number> = { 1: 60, 2: 25, 3: 10, 4: 4, 5: 1 }
+export const BASE_ODDS: Record<Rarity, number> = { 1: 60, 2: 25, 3: 10, 4: 4.4, 5: 0.6 }
+// La carte « rare ou mieux » garantie, et celle de la garantie « pity » (épique ou mieux) : peu de légendaires, sinon elles tombaient 1 pack sur 9
+export const GUARANTEE_ODDS: Record<number, number> = { 3: 83, 4: 15.5, 5: 1.5 }
+export const PITY_ODDS: Record<number, number> = { 4: 95, 5: 5 }
+// Dans une rareté, un même joueur ne pèse pas plus que max(PLAYER_CAP_MIN cartes, PLAYER_CAP_SHARE du pot de cette rareté)
+export const PLAYER_CAP_MIN = 3
+export const PLAYER_CAP_SHARE = 0.02
 // Un pack gagné toutes les heures, 10 en réserve au maximum
 export const PACK_MAX = 10
 export const PACK_EVERY_MIN = 60

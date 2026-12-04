@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { setPlayerEntries } from '@/lib/setPlayerEntries'
 import { createServerServiceClient } from '@/lib/supabaseServer'
 import { rateLimited } from '@/lib/publicRateLimit'
 import { matchesEntryExact, norm, setCouldMatchCard, type MCard, type MEntry, type MSet } from '@/lib/setMatcher'
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
     const { data: sets } = await qb
     const cand = ((sets || []) as MSet[]).filter(s => setCouldMatchCard(c0, s))
     for (const set of cand.slice(0, 3)) {
-      const { data: es } = await admin.from('card_set_entries').select('id, card_number, variation, player_name').eq('set_id', set.id).ilike('player_name', String(c0.nom).trim()).limit(600)
+      const { data: es } = await setPlayerEntries<{ id: number; card_number: string | null; variation: string | null; player_name: string }>(admin, set.id, String(c0.nom).trim(), 'id, card_number, variation, player_name', 600)
       if (!es?.length) continue
       const byNum = new Map<string, MEntry[]>()
       for (const e of es) { const k = e.card_number || '—'; byNum.set(k, [...(byNum.get(k) || []), { id: e.id, player_name: e.player_name, card_number: e.card_number, variation: e.variation, set_id: set.id }]) }

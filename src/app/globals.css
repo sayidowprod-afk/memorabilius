@@ -107,6 +107,11 @@ a { color: inherit; text-decoration: none; }
 body.native-app { --safe-top: max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 28px); --safe-bottom: max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)), 48px); }
 body.native-bottom-nav { --bottom-nav-h: calc(56px + max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)), var(--nav-min-bottom, 56px))); }
 body.native-bottom-nav { padding-bottom: calc(56px + max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)), var(--nav-min-bottom, 48px))); }
+/* Appli : le bandeau rouge de fin de page descend jusqu'à notre barre du bas. La barre réelle (--bottom-nav-h, mesurée) est plus
+   haute que la marge réservée au corps : la différence est remplie en rouge, sans espace vide ni bas du bandeau caché. */
+body.native-bottom-nav .app-fin-rouge { background: #c8102e; padding-bottom: max(0px, calc(var(--bottom-nav-h, 0px) - 56px - max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)), var(--nav-min-bottom, 48px)))); }
+.app-fin-rouge { margin-top: 24px; }
+.app-fin-rouge > div { margin-top: 0 !important; }
 
 /* Le classeur/la camera en plein ecran sont censes etre des vues immersives
    -- la nav globale (zIndex 99999) restait visible par-dessus, dessinee

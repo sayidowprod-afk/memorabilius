@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
-import { BASE_ODDS, PACK_CARDS, PACK_COMMONS, PACK_MAX_COMMONS, PACK_MAX, PITY_LIMIT, RARITY_COLOR, type PackCard, type Rarity } from '@/lib/packs'
+import { BASE_ODDS, GUARANTEE_ODDS, PACK_CARDS, PACK_COMMONS, PACK_MAX_COMMONS, PACK_MAX, PITY_LIMIT, RARITY_COLOR, type PackCard, type Rarity } from '@/lib/packs'
 import { usePacksT, rarityKey, ruleKey, sportKey, apiError } from '@/lib/packsI18n'
 import { useLang, localeFor } from '@/lib/LangContext'
 import { PackArt } from '@/components/PackArt'
@@ -405,7 +405,7 @@ export default function PacksClient({ demoCards, overlay, onClose }: { demoCards
               <Pills c={current} />
               {<div className="pk-acts">
                 <button type="button" className={wished.has(current.id) ? 'on' : ''} onClick={() => void toWishlist(current)}>{wished.has(current.id) ? T('inWish') : T('wish')}</button>
-                <Link href={`/setlist/${current.setId}`}>{T('seeSet')}</Link>
+                {current.setId > 0 && <Link href={`/setlist/${current.setId}`}>{T('seeSet')}</Link>}
                 {current.rarity >= 4 && <ShareToDiscord entryId={current.id} />}
               </div>}
               {current.credit && <small className="cr">{T('photoCredit', { c: current.credit })}</small>}
@@ -447,7 +447,7 @@ export default function PacksClient({ demoCards, overlay, onClose }: { demoCards
                 <Pills c={shown} />
                 <div className="pk-acts">
                   <button type="button" className={wished.has(shown.id) ? 'on' : ''} onClick={() => void toWishlist(shown)}>{wished.has(shown.id) ? T('inWish') : T('wish')}</button>
-                  <Link href={`/setlist/${shown.setId}`}>{T('seeSet')}</Link>
+                  {shown.setId > 0 && <Link href={`/setlist/${shown.setId}`}>{T('seeSet')}</Link>}
                   {shown.rarity >= 4 && <ShareToDiscord entryId={shown.id} />}
                 </div>
                 {shown.credit && <small className="cr">{T('photoCredit', { c: shown.credit })}</small>}
@@ -476,13 +476,14 @@ export default function PacksClient({ demoCards, overlay, onClose }: { demoCards
           <div className="pk-table">
             {([1, 2, 3, 4, 5] as Rarity[]).map(r => (
               <div key={r} style={{ ['--rc' as string]: RARITY_COLOR[r] }}>
-                <i /><b>{T(rarityKey(r))}<em>{T(ruleKey(r))}</em></b><span>{BASE_ODDS[r]} %</span><small>{T('oddsCards', { n: pct(r) })}</small>
+                <i /><b>{T(rarityKey(r))}<em>{T(ruleKey(r))}</em></b><span>{BASE_ODDS[r].toLocaleString(localeFor(lang))} %</span><small>{T('oddsCards', { n: pct(r) })}</small>
               </div>
             ))}
           </div>
           <ul>
             <li>{T('odds1', { a: PACK_COMMONS, b: PACK_MAX_COMMONS })}</li>
             <li>{T('odds2', { n: PITY_LIMIT })}</li>
+            <li>{T('odds5', { g: GUARANTEE_ODDS[5].toLocaleString(localeFor(lang)) })}</li>
             <li>{T('odds3')}</li>
             <li>{T('odds4')}</li>
           </ul>

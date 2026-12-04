@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
+import { setPlayerEntries } from '@/lib/setPlayerEntries'
 import { supabase } from '@/lib/supabase'
 import { playerRowsBySet } from '@/lib/playerRowsBySet'
 import { toViewerCard, type CardRow } from '@/lib/viewerCard'
@@ -118,7 +119,7 @@ export default function ParallelsPanel({ card, currentUserId, metaColor, textCol
     ;(async () => {
       const name = (card.n || '').trim()
       const [{ data: es }, { data: ms }] = await Promise.all([
-        supabase.from('card_set_entries').select('id, card_number, variation, image_url, is_rc').eq('set_id', setId).ilike('player_name', name).limit(600),
+        setPlayerEntries<{ id: number; card_number: string | null; variation: string | null; image_url: string | null; is_rc: boolean | null }>(supabase, setId, name, 'id, card_number, variation, image_url, is_rc', 600),
         currentUserId
           ? supabase.from('cartes_manuelles').select('*').eq('user_id', currentUserId).ilike('nom', name).limit(300)
           : Promise.resolve({ data: [] as Mine[] }),

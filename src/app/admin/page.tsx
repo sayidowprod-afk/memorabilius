@@ -16,6 +16,7 @@ const GROUPS: { title: string; links: AdminLink[] }[] = [
       { href: '/admin/performance', icon: '⚡', title: 'Vitesse du site', desc: 'Temps d\'affichage et réactivité mesurés chez les membres, par page' },
       { href: '/admin/reports', icon: '🚩', title: 'Signalements', desc: 'Contenus signalés par la communauté' },
       { href: '/admin/audience', icon: '📈', title: 'Audience', desc: 'Heures d’affluence réelles par pays, pages les plus vues, d’où viennent les visites et les inscrits' },
+      { href: '/admin/packs', icon: '🎁', title: 'Jeu des packs', desc: 'Cartes dans le jeu, dernière mise à jour, bouton pour la relancer' },
       { href: '/admin/sets', icon: '🧹', title: 'Santé des sets', desc: 'Sets incomplets (avec la commande de relance) et sets en double à fusionner' },
       { href: '/admin/setlist-demandes', icon: '📚', title: 'Demandes de setlist', desc: 'Les plus attendues d’abord ; passer à « Ajoutée » prévient les membres' },
       { href: '/admin/demo', icon: '🎪', title: 'Mode démo', desc: 'Configuration du mode salon / tablette' },

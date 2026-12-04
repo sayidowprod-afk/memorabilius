@@ -15,10 +15,10 @@ export async function loadSharedPull(id: string): Promise<SharedPull | null> {
   const { data: sh } = await admin.from('pack_shares').select('user_id, entry_id').eq('id', id).maybeSingle()
   if (!sh) return null
   const [{ data: c }, { data: p }] = await Promise.all([
-    admin.from('pack_pool').select('player_name, team, card_number, variation, is_rc, is_auto, is_patch, print_run, image_url, set_name, set_year, rarity').eq('entry_id', sh.entry_id).maybeSingle(),
+    admin.from('pack_pool').select('*').eq('entry_id', sh.entry_id).maybeSingle(),
     admin.from('profiles').select('display_name').eq('id', sh.user_id).maybeSingle(),
   ])
-  if (!c) return null
+  if (!c || c.hidden) return null   // carte retirée par son propriétaire
   const rarity = (c.rarity as Rarity) || 4
   return {
     pseudo: (p?.display_name as string | null) || 'Un collectionneur', rarity, rarityName: RARITY_NAME[rarity], color: RARITY_COLOR[rarity],

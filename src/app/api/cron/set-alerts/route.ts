@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { setPlayerEntries } from '@/lib/setPlayerEntries'
 import { cronAuthorized } from '@/lib/cronAuth'
 import { isChannelAllowed, sendPushToUser } from '@/lib/pushNotify'
 import { createServerServiceClient } from '@/lib/supabaseServer'
@@ -41,7 +42,7 @@ export async function GET(req: NextRequest) {
     if (w) qb = qb.ilike('name', '%' + w + '%')
     const { data: sets } = await qb
     for (const set of ((sets || []) as MSet[]).filter(s => setCouldMatchCard(l, s)).slice(0, 2)) {
-      const { data: es } = await supabase.from('card_set_entries').select('id, player_name, card_number, variation').eq('set_id', set.id).ilike('player_name', String(l.nom).trim()).limit(400)
+      const { data: es } = await setPlayerEntries<{ id: number; player_name: string; card_number: string | null; variation: string | null }>(supabase, set.id, String(l.nom).trim(), 'id, player_name, card_number, variation', 400)
       for (const e of es || []) {
         const entry: MEntry = { id: e.id, player_name: e.player_name, card_number: e.card_number, variation: e.variation, set_id: set.id }
         if (norm(e.player_name) === norm(l.nom) && matchesEntryExact(l, entry, set)) { found.push({ listing: l, set, entry }); return }

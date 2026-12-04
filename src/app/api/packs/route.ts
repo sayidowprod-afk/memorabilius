@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomInt } from 'crypto'
 import { createServerServiceClient } from '@/lib/supabaseServer'
 import { rateLimited } from '@/lib/publicRateLimit'
-import { TRADE_SPORTS, isWeekendBonus, PACK_EVERY_MIN_WEEKEND, PACK_EVERY_MIN, DUPES_PER_PACK, MIN_SPORT_POOL, BASE_ODDS, PACK_CARDS, PACK_COMMONS, PACK_GUARANTEE, PACK_MAX_COMMONS, PACK_MAX, PITY_LIMIT, type PackCard, type Rarity } from '@/lib/packs'
+import { TRADE_SPORTS, isWeekendBonus, PACK_EVERY_MIN_WEEKEND, PACK_EVERY_MIN, DUPES_PER_PACK, MIN_SPORT_POOL, PACK_MAX, PITY_LIMIT, type PackCard, type Rarity } from '@/lib/packs'
+import { drawPack } from '@/lib/packDraw'
 
 export const maxDuration = 30
 const admin = createServerServiceClient()
@@ -26,6 +27,24 @@ async function poolInfo(): Promise<Info> {
   if (error || !data) throw new Error(error?.message || 'pot indisponible')
   infoCache = { at: Date.now(), v: data as Info }
   return infoCache.v
+}
+
+// Nombre de cartes d'un joueur dans une rareté (pour limiter son poids au tirage), gardé 10 min
+const joueurs = new Map<string, { at: number; n: number }>()
+async function playerCount(rarity: number, player: string, sport: string): Promise<number> {
+  const k = `${rarity}|${sport}|${player}`, c = joueurs.get(k)
+  if (c && Date.now() - c.at < 600_000) return c.n
+  const build = (positions: boolean) => {
+    let q = admin.from('pack_pool').select('entry_id', { count: 'exact', head: true }).eq('rarity', rarity).eq('player_name', player)
+    q = positions ? q.not('pos', 'is', null) : q.is('dup_of', null)
+    return sport ? q.eq('sport', sport) : q
+  }
+  let res = await build(true)
+  if (res.error) res = await build(false)   // migration 20261218 pas encore lancée
+  const { count } = res
+  if (joueurs.size >= 5000) joueurs.clear()
+  joueurs.set(k, { at: Date.now(), n: count ?? 1 })
+  return count ?? 1
 }
 
 // En développement local, on peut rouvrir des packs à volonté pour tester (jamais en production)
@@ -90,20 +109,6 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// Probabilité de chaque rareté pour un emplacement qui exige au moins `min`, limitée aux raretés qui existent dans le pot
-function pickRarity(min: Rarity, have: (r: Rarity) => boolean, max: Rarity = 5): Rarity | null {
-  const ok = ([1, 2, 3, 4, 5] as Rarity[]).filter(r => r >= min && r <= max && have(r))
-  if (!ok.length) {
-    for (let r = Math.min(min, max) - 1; r >= 1; r--) if (have(r as Rarity)) return r as Rarity   // plus rien d'aussi rare : la meilleure rareté en dessous
-    for (let r = Math.max(min, max) + 1; r <= 5; r++) if (have(r as Rarity)) return r as Rarity   // sinon la plus proche au-dessus
-    return null
-  }
-  const total = ok.reduce((s, r) => s + BASE_ODDS[r], 0)
-  let x = randomInt(0, total * 1000) / 1000
-  for (const r of ok) { x -= BASE_ODDS[r]; if (x < 0) return r }
-  return ok[ok.length - 1]
-}
-
 export async function POST(req: NextRequest) {
   const user = await auth(req)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -141,17 +146,7 @@ export async function POST(req: NextRequest) {
   const rcount: Record<string, number> = sportFilter ? (info.bySport?.[sportFilter] || {}) : info.rarity
 
   try {
-    // 2) emplacements : 1 carte rare garantie ; +1 épique à coup sûr si la garantie « pity » est atteinte
-    // emplacements : 1 carte rare garantie, au moins PACK_COMMONS communes (exactement la rareté 1), le reste suit les probabilités normales
-    const slots: { min: Rarity; max: Rarity }[] = [{ min: pity >= PITY_LIMIT - 1 ? 4 : PACK_GUARANTEE, max: 5 }]
-    for (let i = 0; i < PACK_COMMONS; i++) slots.push({ min: 1, max: 1 })
-    while (slots.length < PACK_CARDS) slots.push({ min: 1, max: 5 })
-
-    // 3) tirage : position aléatoire exacte dans la rareté choisie (pas de biais)
-    const taken = new Set<number>()
-    const players = new Set<string>()   // jamais deux fois le même joueur dans un pack
-    const rows: PoolRow[] = []
-    let commons = 0
+    // 2) tirage (règles dans lib/packDraw.ts) : position aléatoire exacte dans la rareté choisie
     // cartes déjà possédées : on les évite le plus souvent (il peut y en avoir, mais moins)
     const ownedSet = new Set<number>()
     for (let from = 0; from < 20000; from += 1000) {   // pages de 1000 (plafond Supabase)
@@ -159,24 +154,22 @@ export async function POST(req: NextRequest) {
       for (const o of own || []) ownedSet.add(o.entry_id as number)
       if ((own?.length || 0) < 1000) break
     }
-    const usedHigh = new Set<number>()   // au plus 1 rare, 1 épique et 1 légendaire par pack
-    for (const m of slots) {
-      // au plus PACK_MAX_COMMONS communes : au-delà, les emplacements libres sont tirés parmi les raretés supérieures
-      const minR: Rarity = commons >= PACK_MAX_COMMONS && m.max > 1 ? (Math.max(m.min, 2) as Rarity) : m.min
-      for (let attempt = 0; attempt < 14; attempt++) {
-        const r = pickRarity(minR, x => (rcount[String(x)] || 0) > 0 && !(x >= 3 && usedHigh.has(x)), m.max)
-        if (r == null) break
-        const k = randomInt(0, rcount[String(r)] || 1)
-        const build = (withDup: boolean) => { let q = admin.from('pack_pool').select(COLS).eq('rarity', r); if (withDup) q = q.is('dup_of', null); if (sportFilter) q = q.eq('sport', sportFilter); return q.order('rid', { ascending: true }).range(k, k) }
-        let res = await build(true)
-        if (res.error) res = await build(false)   // migration pas encore lancée (colonne dup_of absente)
-        const data = res.data
-        const row = (data?.[0] || null) as PoolRow | null
-        const pk = row ? row.player_name.toLowerCase().replace(/[^a-z0-9]/g, '') : ''
-        if (row && ownedSet.has(row.entry_id) && attempt < 9 && randomInt(0, 100) < 80) continue   // déjà possédée : on retire, 4 fois sur 5
-        if (row && !taken.has(row.entry_id) && !players.has(pk)) { taken.add(row.entry_id); players.add(pk); rows.push(row); if (row.rarity === 1) commons++; if (row.rarity >= 3) usedHigh.add(row.rarity); break }
-      }
-    }
+    const rows = await drawPack<PoolRow>({
+      rcount, owned: ownedSet, rand: max => randomInt(0, Math.max(1, max)),
+      card: async (r, k) => {
+        // le pot compte des dizaines de milliers de cartes : on vise directement la position (calculée à chaque mise à jour)
+        let q = admin.from('pack_pool').select(COLS).eq('rarity', r).eq(sportFilter ? 'pos_sport' : 'pos', k + 1)
+        if (sportFilter) q = q.eq('sport', sportFilter)
+        let res = await q.limit(1)
+        if (res.error) {   // migration 20261218 pas encore lancée
+          let old = admin.from('pack_pool').select(COLS).eq('rarity', r).is('dup_of', null)
+          if (sportFilter) old = old.eq('sport', sportFilter)
+          res = await old.order('rid', { ascending: true }).range(k, k)
+        }
+        return (res.data?.[0] || null) as PoolRow | null
+      },
+      playerCount: (r, player) => playerCount(r, player, sportFilter),
+    }, pity)
     if (rows.length < 3) throw new Error('pas assez de cartes dans le pot')
     rows.sort((a, b) => a.rarity - b.rarity)   // la meilleure carte sort en dernier
 

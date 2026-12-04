@@ -24,7 +24,7 @@ export default function FederationBand({ marginTop = 40, compact = false }: { ma
   const social: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: compact ? 32 : 38, height: compact ? 32 : 38, borderRadius: '50%', background: 'rgba(255,255,255,0.15)', color: 'white' }
   return (
     <div style={{ marginTop, background: RED, color: 'white' }}>
-      <div style={{ maxWidth: 1400, margin: '0 auto', padding: compact ? '14px 16px' : '24px 20px', display: 'flex', flexWrap: compact ? 'nowrap' : 'wrap', gap: compact ? 12 : 24, alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ maxWidth: 1400, margin: '0 auto', padding: compact ? '14px 16px 20px' : '24px 20px', display: 'flex', flexWrap: compact ? 'nowrap' : 'wrap', gap: compact ? 12 : 24, alignItems: 'center', justifyContent: 'space-between' }}>
         <FederationLogo variant="footer" height={compact ? 50 : 96} />
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: compact ? 'flex-end' : 'center', gap: compact ? 6 : 10, flexShrink: 0 }}>
           <span style={{ fontWeight: 900, fontSize: compact ? 13 : 16, fontStyle: 'italic', whiteSpace: 'nowrap' }}>{JOIN[lang] || JOIN.fr}</span>
