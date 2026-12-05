@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { loadSharedPull } from '@/lib/packShare'
+import MemberCard from '@/components/MemberCard'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,8 +23,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <main style={{ minHeight: '70vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22, padding: '40px 16px', color: '#fff', textAlign: 'center' }}>
       <div style={{ font: '800 12px system-ui, sans-serif', letterSpacing: '.18em', textTransform: 'uppercase', color: c.color }}>{c.pseudo} a tiré une carte {c.rarityName}</div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={c.img} alt={c.player} style={{ width: 'min(320px, 80vw)', aspectRatio: '2.5 / 3.5', objectFit: 'contain', background: '#060f2c', border: `4px solid ${c.color}`, boxShadow: `0 0 40px -6px ${c.color}` }} />
+      {c.member ? (
+        <div style={{ position: 'relative', width: 'min(320px, 80vw)', aspectRatio: '2.5 / 3.5', boxShadow: `0 0 40px -6px ${c.color}` }}><MemberCard name={c.player} img={c.img} info={c.member} /></div>
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={c.img} alt={c.player} style={{ width: 'min(320px, 80vw)', aspectRatio: '2.5 / 3.5', objectFit: 'contain', background: '#060f2c', border: `4px solid ${c.color}`, boxShadow: `0 0 40px -6px ${c.color}` }} />
+      )}
       <div>
         <h1 style={{ margin: 0, font: "400 clamp(36px, 7vw, 64px) 'Surfquest', Impact, sans-serif", textTransform: 'uppercase', lineHeight: .95 }}>{c.player}</h1>
         <p style={{ margin: '8px 0 0', opacity: .75 }}>{[c.team, c.number ? `#${c.number}` : '', [c.year, c.set].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</p>

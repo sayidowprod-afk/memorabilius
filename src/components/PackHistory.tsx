@@ -4,18 +4,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
-import { RARITY_COLOR, type Rarity } from '@/lib/packs'
+import { RARITY_COLOR, type MemberInfo, type Rarity } from '@/lib/packs'
+import MemberCard from '@/components/MemberCard'
 import { usePacksT, rarityKey, type PacksKey } from '@/lib/packsI18n'
 import { useLang, localeFor } from '@/lib/LangContext'
-import { CardImg, Pills, hasPatch } from '@/app/packs/PacksClient'
+import { CardImg, Pills, hasPatch, setLabel } from '@/app/packs/PacksClient'
 import ShareToDiscord from '@/components/ShareToDiscord'
 import dynamic from 'next/dynamic'
 const PackTrade = dynamic(() => import('@/components/PackTrade'), { ssr: false })
 import '@/app/packs/packs.css'
+import '@/app/packs/packs-v2.css'
 
 type Pulled = {
   id: number; setId: number; qty: number; first: string; last: string; rarity: Rarity; player: string; team: string | null; number: string | null
-  variation: string | null; rc: boolean; auto: boolean; patch?: boolean; run?: number | null; img: string; set: string | null; year: number | null; brand: string | null; sport: string | null; credit: string | null
+  variation: string | null; rc: boolean; auto: boolean; patch?: boolean; run?: number | null; img: string; set: string | null; year: number | null; brand: string | null; sport: string | null; credit: string | null; member?: MemberInfo | null
 }
 type Sort = 'recent' | 'rarity' | 'az' | 'team' | 'year' | 'qty'
 const SORTS: { id: Sort; key: PacksKey }[] = [
@@ -117,19 +119,17 @@ export default function PackHistory({ onClose }: { onClose: () => void }) {
       {cards && cards.length > 0 && (
         <div className="ph-bar">
           <input className="ph-search" value={q} onChange={e => setQ(e.target.value)} placeholder={T('hSearch')} />
-          <select className="ph-sort" value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label={T('hSort')}>
-            {SORTS.map(s => <option key={s.id} value={s.id}>{T('hSortPrefix', { x: T(s.key) })}</option>)}
-          </select>
-          <div className="ph-chips">
-            <button type="button" className={!rar ? 'on' : ''} onClick={() => setRar(0)}>{T('fAllRar')}</button>
-            {([5, 4, 3, 2, 1] as Rarity[]).map(r => (
-              <button key={r} type="button" className={rar === r ? 'on' : ''} style={{ ['--rc' as string]: RARITY_COLOR[r] }} onClick={() => setRar(rar === r ? 0 : r)}>{T(rarityKey(r))} <em>{counts[r]}</em></button>
-            ))}
-          </div>
-          <div className="ph-chips">
-            {([['', T('fAll')], ['rc', 'RC'], ['auto', T('fSigned')], ['patch', T('fPatch')], ['dup', T('fDup')]] as const).map(([id, label]) => (
-              <button key={id} type="button" className={kind === id ? 'on' : ''} onClick={() => setKind(id)}>{label}</button>
-            ))}
+          <div className="ph-filtres">
+            <select className="ph-sort" value={rar} onChange={e => setRar(Number(e.target.value) as Rarity | 0)} aria-label={T('selRar')}>
+              <option value={0}>{T('selRar')}</option>
+              {([5, 4, 3, 2, 1] as Rarity[]).map(r => <option key={r} value={r}>{T(rarityKey(r))} ({counts[r]})</option>)}
+            </select>
+            <select className="ph-sort" value={kind} onChange={e => setKind(e.target.value as typeof kind)} aria-label={T('selType')}>
+              {([['', T('selType')], ['rc', 'RC'], ['auto', T('fSigned')], ['patch', T('fPatch')], ['dup', T('fDup')]] as const).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+            <select className="ph-sort" value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label={T('hSort')}>
+              {SORTS.map(s => <option key={s.id} value={s.id}>{T(s.key)}</option>)}
+            </select>
           </div>
         </div>
       )}
@@ -140,12 +140,11 @@ export default function PackHistory({ onClose }: { onClose: () => void }) {
         {cards && cards.length > 0 && list.length === 0 && <p className="ph-empty">{T('hNoMatch')}</p>}
         <div className="ph-grid">
           {list.map(c => (
-            <button key={c.id} type="button" className="ph-card" style={{ ['--rc' as string]: RARITY_COLOR[c.rarity] }} onClick={() => setSel(c)} title={`${c.player} · ${T(rarityKey(c.rarity))}`}>
-              <span className="ph-art"><CardImg src={c.img} /></span>
-              <span className="ph-tag">{T(rarityKey(c.rarity))}</span>
+            <button key={c.id} type="button" className={'ph-card' + (c.member ? ' membre' : '')} style={{ ['--rc' as string]: RARITY_COLOR[c.rarity] }} onClick={() => setSel(c)} title={`${c.player} · ${T(rarityKey(c.rarity))}`}>
+              <span className="ph-art">{c.member ? <MemberCard name={c.player} img={c.img} info={c.member} /> : <CardImg src={c.img} />}</span>
               {c.qty > 1 && <span className="ph-qty">×{c.qty}</span>}
-              <span className="ph-corner">{c.rc && <i className="rc">RC</i>}{c.auto && <i className="au">AUTO</i>}{hasPatch(c) && <i className="pa">PATCH</i>}</span>
               <span className="ph-name">{c.player}</span>
+              <span className="ph-rar">{T(rarityKey(c.rarity))}</span>
             </button>
           ))}
         </div>
@@ -156,19 +155,22 @@ export default function PackHistory({ onClose }: { onClose: () => void }) {
         <div className="ph-detail" onClick={e => { if (e.target === e.currentTarget) setSel(null) }}>
           <div className="ph-detail-card" style={{ ['--rc' as string]: RARITY_COLOR[sel.rarity] }}>
             <button type="button" className="ph-x" onClick={() => setSel(null)} aria-label={T('close')}>✕</button>
-            <div className="ph-big"><span className="ph-art"><CardImg src={sel.img} /></span><span className="ph-tag">{T(rarityKey(sel.rarity))}</span></div>
+            <div className={'ph-big' + (sel.member ? ' membre' : '')}><span className="ph-art">{sel.member ? <MemberCard name={sel.player} img={sel.img} info={sel.member} /> : <CardImg src={sel.img} />}</span></div>
             <div className="ph-info">
+              <span className="pk-rar">{T(rarityKey(sel.rarity))}</span>
               <b className="da-display">{sel.player}</b>
               <small>{[sel.team, sel.number ? `#${sel.number}` : ''].filter(Boolean).join(' · ')}</small>
-              <small>{[sel.year, sel.set].filter(Boolean).join(' ')}</small>
-              <Pills c={{ ...sel, setId: sel.setId } as never} />
+              <small>{setLabel(sel.year, sel.set)}</small>
+              {!sel.member && <Pills c={{ ...sel, setId: sel.setId } as never} />}
               <small>{sel.qty > 1 ? T('hDrawnN', { n: sel.qty }) : T('hDrawnOnce')}{T('hLast', { d: new Date(sel.last).toLocaleDateString(localeFor(lang)) })}</small>
               <div className="pk-acts">
-                <button type="button" className={wished.has(sel.id) ? 'on' : ''} onClick={() => void toWishlist(sel)}>{wished.has(sel.id) ? T('inWish') : T('wish')}</button>
+                {sel.member
+                  ? <Link href={`/galerie/${sel.member.id}`} onClick={onClose}>{T('mGallery')}</Link>
+                  : <button type="button" className={wished.has(sel.id) ? 'on' : ''} onClick={() => void toWishlist(sel)}>{wished.has(sel.id) ? T('inWish') : T('wish')}</button>}
                 {sel.setId > 0 && <Link href={`/setlist/${sel.setId}`} onClick={onClose}>{T('seeSet')}</Link>}
                 {sel.rarity >= 4 && <ShareToDiscord entryId={sel.id} />}
               </div>
-              {sel.credit && <small className="cr">{T('photoCredit', { c: sel.credit })}</small>}
+              {sel.credit && !sel.member && <small className="cr">{T('photoCredit', { c: sel.credit })}</small>}
             </div>
           </div>
         </div>

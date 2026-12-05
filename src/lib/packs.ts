@@ -32,7 +32,14 @@ export const PACK_MAX_COMMONS = 4
 // Après autant de packs sans carte épique ou mieux, le suivant en contient une à coup sûr
 export const PITY_LIMIT = 10
 
+// Part des cartes épiques qui sont une carte « Collectionneur » (un membre) : environ 1 pack sur 20
+// Chances d'avoir au moins une carte de cette rareté dans un pack (en %), mesurées par simulation du tirage : à refaire si les probabilités changent
+export const PACK_CHANCE: Record<Rarity, number> = { 1: 100, 2: 86, 3: 89, 4: 31, 5: 4 }
+export const MEMBER_SHARE = 16
+export type MemberInfo = { id: string; cards: number; rc: number; auto: number; num: number; since: number | null; team: string | null }
+
 export type PackCard = {
+  member?: MemberInfo | null
   id: number; setId: number; rarity: Rarity; player: string; team: string | null; number: string | null; variation: string | null
   rc: boolean; auto: boolean; patch?: boolean; isNew?: boolean; owned?: number; run?: number | null; img: string; set: string | null; year: number | null; brand: string | null; sport: string | null; credit?: string | null
 }

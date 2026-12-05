@@ -24,7 +24,16 @@ export async function makePoster(cards: PackCard[], pseudo: string, lang: Lang =
     const cx = left + (i % cols) * (cw + gap), cy = 230 + Math.floor(i / cols) * (ch + 90)
     x.fillStyle = '#060f2c'; x.fillRect(cx, cy, cw, ch)
     const b = imgs[i]
-    if (b) {
+    if (k.member) {
+      // carte « Collectionneur » : fond violet, photo en médaillon (initiales sans photo)
+      const f = x.createLinearGradient(0, cy, 0, cy + ch); f.addColorStop(0, '#2a0f55'); f.addColorStop(1, '#120825'); x.fillStyle = f; x.fillRect(cx, cy, cw, ch)
+      const ox = cx + cw / 2, oy = cy + ch / 2 - 10, rr = 100
+      x.save(); x.beginPath(); x.arc(ox, oy, rr, 0, Math.PI * 2); x.clip(); x.fillStyle = '#6d2fb5'; x.fillRect(ox - rr, oy - rr, rr * 2, rr * 2)
+      if (b) { const e = Math.max((rr * 2) / b.width, (rr * 2) / b.height); x.drawImage(b, ox - (b.width * e) / 2, oy - (b.height * e) / 2, b.width * e, b.height * e) }
+      else { x.fillStyle = '#e9d2ff'; x.font = `400 90px ${DISPLAY}`; x.fillText(k.player.slice(0, 2).toUpperCase(), ox, oy + 32) }
+      x.restore(); x.beginPath(); x.arc(ox, oy, rr, 0, Math.PI * 2); x.lineWidth = 8; x.strokeStyle = '#e7b8ff'; x.stroke()
+      x.fillStyle = '#f2e2ff'; x.font = `400 40px ${DISPLAY}`; x.fillText(packsText(lang, 'collector').toUpperCase(), ox, cy + 60, cw - 20)
+    } else if (b) {
       x.save(); x.beginPath(); x.rect(cx, cy, cw, ch); x.clip()
       if (b.width > b.height * 1.05) { x.translate(cx + cw / 2, cy + ch / 2); x.rotate(Math.PI / 2); const f = Math.min(ch / b.width, cw / b.height); x.drawImage(b, -b.width * f / 2, -b.height * f / 2, b.width * f, b.height * f) }
       else { const f = Math.min(cw / b.width, ch / b.height); x.drawImage(b, cx + (cw - b.width * f) / 2, cy + (ch - b.height * f) / 2, b.width * f, b.height * f) }

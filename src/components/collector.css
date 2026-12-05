@@ -1,0 +1,24 @@
+/* Carte « Collectionneur » (packs). Unités en cqw : 1 = 1 % de la largeur de la carte. */
+.mc { position: absolute; inset: 0; display: block; container-type: size; text-align: center; color: #fff; }
+.mc-in { position: absolute; inset: 0; display: block; overflow: hidden; background: linear-gradient(180deg, #2a0f55, #120825 75%); box-shadow: inset 0 0 0 .7cqw #e7b8ff, inset 0 0 0 2.2cqw #b44cff, inset 0 0 0 3cqw #4a1581; }
+.mc span { display: block; }
+.mc-rays { position: absolute; left: -60%; right: -60%; top: -22%; height: 110%; opacity: .32; background: repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, var(--t) 55%, #b44cff) 0 7deg, transparent 7deg 18deg); -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent); }
+.mc .mc-top { position: absolute; top: 5cqw; left: 5cqw; right: 5cqw; display: flex; align-items: center; justify-content: space-between; z-index: 2; }
+.mc .mc-top img { width: auto; height: 6.4cqw; object-fit: contain; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .8)); }
+.mc-top em { font: 800 3.6cqw/1 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; background: #b44cff; padding: 1.7cqw 2.8cqw; }
+.mc .mc-title { position: absolute; top: 14cqw; left: 3cqw; right: 3cqw; z-index: 2; font: 400 10cqw/1 'Surfquest', Impact, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: #f2e2ff; text-shadow: 0 .8cqw 0 #5a1c99; white-space: nowrap; }
+.mc .mc-med { position: absolute; top: 28cqw; left: 23.5cqw; width: 53cqw; height: 53cqw; border-radius: 50%; padding: 1.9cqw; box-sizing: border-box; z-index: 2; background: conic-gradient(#f0d4ff, #b44cff, #5a1c99, #e7b8ff, #b44cff, #f0d4ff); box-shadow: 0 0 9cqw rgba(180, 76, 255, .75); }
+.mc .mc-med img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-sizing: border-box; border: 1.1cqw solid #150a2e; background: #150a2e !important; }
+.mc-med b { display: flex; width: 100%; height: 100%; border-radius: 50%; box-sizing: border-box; border: 1.1cqw solid #150a2e; align-items: center; justify-content: center; font: 400 23cqw/1 'Surfquest', Impact, sans-serif; color: #e9d2ff; background: linear-gradient(135deg, #6d2fb5, #1b0b38); }
+.mc .mc-ribbon { position: absolute; top: 84cqw; left: 0; right: 0; height: 15cqw; line-height: 15cqw; padding: 0 5cqw; box-sizing: border-box; z-index: 3; font-family: 'Surfquest', Impact, sans-serif; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(90deg, #4a1581, #9b3cf0, #4a1581); border-top: .8cqw solid #e7b8ff; border-bottom: .8cqw solid #e7b8ff; }
+.mc .mc-bottom { position: absolute; left: 5cqw; right: 5cqw; bottom: 4.5cqw; z-index: 2; }
+.mc .mc-stats { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid rgba(255, 255, 255, .28); background: rgba(10, 4, 26, .62); margin-bottom: 1.6cqw; }
+.mc-stats > span { padding: 1.8cqw 0 1.4cqw; }
+.mc-stats > span + span { border-left: 1px solid rgba(255, 255, 255, .2); }
+.mc-stats b { display: block; font: 400 7.8cqw/1.1 'Surfquest', Impact, sans-serif; }
+.mc-stats i { display: block; font: 800 2.9cqw/1.3 system-ui, sans-serif; font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: #d9bdf7; }
+.mc .mc-foot { font: 700 3.3cqw/1.55 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #cbb6ea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc .mc-shine { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .18) 43%, rgba(120, 220, 255, .1) 49%, transparent 62%); }
+/* dans les packs, les pastilles « nouvelle » et « ×2 » se placent sous l'en-tête de la carte ; le bandeau de rareté est déjà sur la carte */
+.pk-face.front.membre .pk-tag, .ph-card.membre .ph-tag, .ph-big.membre .ph-tag { display: none; }
+.pk-face.front.membre .pk-corner, .ph-card.membre .ph-corner { top: 20%; }

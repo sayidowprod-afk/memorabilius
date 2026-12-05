@@ -2,14 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomInt } from 'crypto'
 import { createServerServiceClient } from '@/lib/supabaseServer'
 import { rateLimited } from '@/lib/publicRateLimit'
-import { TRADE_SPORTS, isWeekendBonus, PACK_EVERY_MIN_WEEKEND, PACK_EVERY_MIN, DUPES_PER_PACK, MIN_SPORT_POOL, PACK_MAX, PITY_LIMIT, type PackCard, type Rarity } from '@/lib/packs'
+import { TRADE_SPORTS, isWeekendBonus, PACK_EVERY_MIN_WEEKEND, PACK_EVERY_MIN, DUPES_PER_PACK, MIN_SPORT_POOL, PACK_MAX, PITY_LIMIT, type MemberInfo, type PackCard, type Rarity } from '@/lib/packs'
 import { drawPack } from '@/lib/packDraw'
 
 export const maxDuration = 30
 const admin = createServerServiceClient()
 
-const COLS = 'entry_id, set_id, player_name, team, card_number, variation, is_rc, is_auto, image_url, set_name, set_year, set_brand, sport, credit_user, rarity, is_patch, print_run'
-type PoolRow = { entry_id: number; set_id: number; player_name: string; team: string | null; card_number: string | null; variation: string | null; is_rc: boolean; is_auto: boolean; image_url: string; set_name: string | null; set_year: number | null; set_brand: string | null; sport: string | null; credit_user: string | null; rarity: number; is_patch?: boolean; print_run?: number | null }
+type PoolRow = { entry_id: number; set_id: number; player_name: string; team: string | null; card_number: string | null; variation: string | null; is_rc: boolean; is_auto: boolean; image_url: string; set_name: string | null; set_year: number | null; set_brand: string | null; sport: string | null; credit_user: string | null; rarity: number; is_patch?: boolean; print_run?: number | null; meta?: Omit<MemberInfo, 'id'> | null }
 type Info = { total: number; rarity: Record<string, number>; bySport?: Record<string, Record<string, number>> }
 // tant que la migration à jour n'est pas lancée, pack_stock n'accepte pas la cadence : on retombe sur l'ancienne signature
 async function stockRpc(user: string, use: boolean) {
@@ -69,6 +68,7 @@ async function creditNames(ids: (string | null)[]): Promise<Record<string, strin
 const toCard = (r: PoolRow, credits: Record<string, string>): PackCard => ({
   id: r.entry_id, setId: r.set_id, rarity: r.rarity as Rarity, player: r.player_name, team: r.team, number: r.card_number, variation: r.variation, rc: r.is_rc, auto: r.is_auto, patch: !!r.is_patch, run: r.print_run ?? null,
   img: r.image_url, set: r.set_name, year: r.set_year, brand: r.set_brand, sport: r.sport, credit: r.credit_user ? credits[r.credit_user] || null : null,
+  member: r.sport === 'collectionneur' && r.meta && r.credit_user ? { ...r.meta, id: r.credit_user } : null,
 })
 
 export async function GET(req: NextRequest) {
@@ -158,17 +158,22 @@ export async function POST(req: NextRequest) {
       rcount, owned: ownedSet, rand: max => randomInt(0, Math.max(1, max)),
       card: async (r, k) => {
         // le pot compte des dizaines de milliers de cartes : on vise directement la position (calculée à chaque mise à jour)
-        let q = admin.from('pack_pool').select(COLS).eq('rarity', r).eq(sportFilter ? 'pos_sport' : 'pos', k + 1)
+        let q = admin.from('pack_pool').select('*').eq('rarity', r).eq(sportFilter ? 'pos_sport' : 'pos', k + 1)
         if (sportFilter) q = q.eq('sport', sportFilter)
         let res = await q.limit(1)
         if (res.error) {   // migration 20261218 pas encore lancée
-          let old = admin.from('pack_pool').select(COLS).eq('rarity', r).is('dup_of', null)
+          let old = admin.from('pack_pool').select('*').eq('rarity', r).is('dup_of', null)
           if (sportFilter) old = old.eq('sport', sportFilter)
           res = await old.order('rid', { ascending: true }).range(k, k)
         }
         return (res.data?.[0] || null) as PoolRow | null
       },
       playerCount: (r, player) => playerCount(r, player, sportFilter),
+      members: sportFilter ? 0 : info.bySport?.collectionneur?.['4'] || 0,
+      member: async k => {
+        const { data } = await admin.from('pack_pool').select('*').eq('sport', 'collectionneur').eq('rarity', 4).eq('pos_sport', k + 1).limit(1)
+        return (data?.[0] || null) as PoolRow | null
+      },
     }, pity)
     if (rows.length < 3) throw new Error('pas assez de cartes dans le pot')
     rows.sort((a, b) => a.rarity - b.rarity)   // la meilleure carte sort en dernier

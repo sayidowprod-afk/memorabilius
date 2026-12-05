@@ -1,5 +1,5 @@
 // Tirage des cartes d'un pack (utilisé par le serveur). Séparé de la route pour pouvoir le simuler sur le contenu réel du pot.
-import { BASE_ODDS, GUARANTEE_ODDS, PITY_ODDS, PACK_CARDS, PACK_COMMONS, PACK_GUARANTEE, PACK_MAX_COMMONS, PITY_LIMIT, PLAYER_CAP_MIN, PLAYER_CAP_SHARE, type Rarity } from '@/lib/packs'
+import { BASE_ODDS, GUARANTEE_ODDS, MEMBER_SHARE, PITY_ODDS, PACK_CARDS, PACK_COMMONS, PACK_GUARANTEE, PACK_MAX_COMMONS, PITY_LIMIT, PLAYER_CAP_MIN, PLAYER_CAP_SHARE, type Rarity } from '@/lib/packs'
 
 type Row = { entry_id: number; player_name: string; rarity: number }
 export type DrawSource<T extends Row> = {
@@ -7,6 +7,8 @@ export type DrawSource<T extends Row> = {
   card: (rarity: Rarity, index: number) => Promise<T | null>  // la carte à cette position dans la rareté
   playerCount: (rarity: Rarity, player: string) => Promise<number>
   owned: Set<number>
+  members?: number                                            // nombre de cartes « Collectionneur » (0 dans un pack à thème)
+  member?: (index: number) => Promise<T | null>
   rand: (max: number) => number                               // entier entre 0 et max - 1
 }
 
@@ -49,6 +51,15 @@ export async function drawPack<T extends Row>(src: DrawSource<T>, pity: number):
   for (let i = 0; i < PACK_COMMONS; i++) slots.push({ min: 1, max: 1, odds: BASE_ODDS })
   while (slots.length < PACK_CARDS) slots.push({ min: 1, max: 5, odds: BASE_ODDS })
 
+  // trop de positions vides d'affilée : le pot n'est pas prêt. On abandonne vite (le pack est rendu) au lieu de dépasser le temps du serveur
+  let vides = 0
+  const lecture: DrawSource<T> = { ...src, card: async (r, k) => {
+    const t = await src.card(r, k)
+    if (t) vides = 0
+    else if (++vides >= 30) throw new Error('le jeu est en cours de mise à jour')
+    return t
+  } }
+
   const taken = new Set<number>()
   const players = new Set<string>()   // jamais deux fois le même joueur dans un pack
   const usedHigh = new Set<number>()  // au plus 1 rare, 1 épique et 1 légendaire par pack
@@ -62,7 +73,9 @@ export async function drawPack<T extends Row>(src: DrawSource<T>, pity: number):
       // la rareté est choisie une fois (rejouée seulement si aucune de ses cartes ne convient) : éviter les doublons ne change pas les chances
       if (attempt === 0 || attempt === 10) r = pickRarity(m.odds, minR, x => (src.rcount[String(x)] || 0) > 0 && !(x >= 3 && usedHigh.has(x)), m.max, src.rand)
       if (r == null) break
-      const row = await pickCard(src, r)
+      // une partie des épiques sont des membres du site (carte « Collectionneur »)
+      let row: T | null = r === 4 && src.members && src.member && src.rand(100) < MEMBER_SHARE ? await src.member(src.rand(src.members)) : null
+      if (!row) row = await pickCard(lecture, r)
       if (row && src.owned.has(row.entry_id) && attempt < 9 && src.rand(100) < 80) continue   // déjà possédée : on retire, 4 fois sur 5
       const pk = row ? row.player_name.toLowerCase().replace(/[^a-z0-9]/g, '') : ''
       if (row && !taken.has(row.entry_id) && !players.has(pk)) { taken.add(row.entry_id); players.add(pk); rows.push(row); if (row.rarity === 1) commons++; if (row.rarity >= 3) usedHigh.add(row.rarity); break }

@@ -17,8 +17,13 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', background: 'linear-gradient(135deg, #0d2257 0%, #030816 100%)', fontFamily: 'sans-serif', padding: '0 70px' }}>
         <div style={{ display: 'flex', width: 360, height: 504, border: `8px solid ${c.color}`, background: '#060f2c', boxShadow: `0 0 60px ${c.color}` }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={c.img} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+          {c.member && (!c.img || /\.webp/i.test(c.img)) ? (
+            // l'aperçu ne sait pas afficher le webp : initiales
+            <div style={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(180deg, #2a0f55, #120825)', color: '#e9d2ff', fontSize: 150, fontWeight: 900 }}>{c.player.slice(0, 2).toUpperCase()}</div>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={c.img} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', ...(c.member ? { background: '#2a0f55' } : {}) }} />
+          )}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', marginLeft: 64, flex: 1 }}>
           <div style={{ display: 'flex', fontSize: 30, fontWeight: 800, color: c.color, textTransform: 'uppercase', letterSpacing: 3 }}>{`${c.pseudo} a tiré une carte ${c.rarityName}`}</div>

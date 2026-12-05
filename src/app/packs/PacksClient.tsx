@@ -5,10 +5,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
-import { BASE_ODDS, GUARANTEE_ODDS, PACK_CARDS, PACK_COMMONS, PACK_MAX_COMMONS, PACK_MAX, PITY_LIMIT, RARITY_COLOR, type PackCard, type Rarity } from '@/lib/packs'
+import { PACK_CHANCE, PACK_CARDS, PACK_MAX, PITY_LIMIT, RARITY_COLOR, type PackCard, type Rarity } from '@/lib/packs'
 import { usePacksT, rarityKey, ruleKey, sportKey, apiError } from '@/lib/packsI18n'
 import { useLang, localeFor } from '@/lib/LangContext'
 import { PackArt } from '@/components/PackArt'
+import MemberCard from '@/components/MemberCard'
 import ShareToDiscord from '@/components/ShareToDiscord'
 import { SPORT_LABEL, THEME_NAME, packTheme } from '@/lib/packs'
 import { makePoster } from '@/lib/packPoster'
@@ -17,6 +18,7 @@ import dynamic from 'next/dynamic'
 const PackTrade = dynamic(() => import('@/components/PackTrade'), { ssr: false })
 const PackHistory = dynamic(() => import('@/components/PackHistory'), { ssr: false })
 import './packs.css'
+import './packs-v2.css'
 
 type State = { stock: number; next: string | null; max: number; canFree: boolean; pity: number; opened: number; info: { total: number; rarity: Record<string, number> }; dev?: boolean; bonus?: Record<string, number>; dupes?: number; dupesPerPack?: number; sports?: string[]; weekend?: boolean; everyMin?: number }
 type Phase = 'idle' | 'tearing' | 'deck' | 'summary'
@@ -36,6 +38,9 @@ export function CardImg({ src }: { src: string }) {
   const [rot, setRot] = useState(false)
   return <img className={rot ? 'rot' : ''} src={src} alt="" onLoad={e => { const i = e.currentTarget; setRot(i.naturalWidth > i.naturalHeight * 1.05) }} />
 }
+
+// beaucoup de noms de sets commencent déjà par l'année : on ne l'écrit pas deux fois
+export const setLabel = (year: number | null, set: string | null) => (set && year && set.startsWith(String(year)) ? set : [year, set].filter(Boolean).join(' '))
 
 export const hasPatch = (c: { patch?: boolean; variation: string | null }) => !!c.patch || isPatch(c.variation)
 export function Pills({ c }: { c: PackCard }) {
@@ -121,12 +126,12 @@ export default function PacksClient({ demoCards, overlay, onClose }: { demoCards
     if (!overlay) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (odds) setOdds(false); else onClose?.() } }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (sel) setSel(null); else if (odds) setOdds(false); else onClose?.() } }
     window.addEventListener('keydown', key)
     return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', key) }
-  }, [overlay, onClose, odds])
+  }, [overlay, onClose, odds, sel])
   useEffect(() => {
-    const fit = () => setK(Math.max(0.55, Math.min(1.6, (window.innerHeight - 400) / 380, (window.innerWidth * 0.8) / 250)))
+    const fit = () => setK(Math.max(0.55, Math.min(1.6, (window.innerHeight - 390 - (document.body.classList.contains('native-bottom-nav') ? 64 : 0)) / 380, (window.innerWidth * 0.8) / 250)))
     fit(); window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit)
   }, [])
 
@@ -159,10 +164,11 @@ export default function PacksClient({ demoCards, overlay, onClose }: { demoCards
     sndTear(0.5)
     const started = Date.now()
     if (demoCards) { await new Promise(res => setTimeout(res, 900)); setCards(demoCards); setAmb(demoCards.reduce((m: number, c) => Math.max(m, c.rarity), 1) as Rarity); sndOpen(); setIdx(0); setUp(false); setPhase('deck'); return }
-    const r = await fetch('/api/packs', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(mode === 'hour' ? { action: 'open' } : { action: 'open', bonus: mode }) })
-    const j = await r.json().catch(() => ({}))
+    const r = await fetch('/api/packs', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(mode === 'hour' ? { action: 'open' } : { action: 'open', bonus: mode }) }).catch(() => null)
+    const j = r ? await r.json().catch(() => ({})) : {}
     await new Promise(res => setTimeout(res, Math.max(0, 900 - (Date.now() - started))))
-    if (!r.ok) { setErr(j.error || T('drawFail')); reset(); void load(token); return }
+    // la réserve est relue AVANT d'afficher l'erreur : la relecture efface le message, qui disparaissait aussitôt
+    if (!r?.ok) { reset(); await load(token); setErr(j.error || T(r ? 'drawFail' : 'netFail')); return }
     const got = j.cards as PackCard[]
     const bestR = got.reduce((m: number, c) => Math.max(m, c.rarity), 1) as Rarity
     setAmb(bestR); sndOpen()
@@ -255,7 +261,18 @@ export default function PacksClient({ demoCards, overlay, onClose }: { demoCards
     if (d > 90) throwAway(dx, dy); else setOff({ x: 0, y: 0 })                                   // lancée assez fort : elle part, sinon elle revient
   }
   const lastCard = cards.length > 0 && idx === cards.length - 1
-  const shown: PackCard | null = sel ?? (cards.length ? cards[cards.length - 1] : null)
+  // clavier : espace, entrée ou flèche droite retournent la carte, puis passent à la suivante
+  useEffect(() => {
+    if (phase !== 'deck') return
+    const key = (e: KeyboardEvent) => {
+      if (odds || hist || tradeOpen || !['Enter', ' ', 'ArrowRight'].includes(e.key)) return
+      if ((e.target as HTMLElement | null)?.closest?.('button, a, input, select, textarea, [role=button]')) return
+      e.preventDefault()
+      if (!up) reveal(); else throwAway(0.4, -1)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
   const best = useMemo(() => cards.reduce((m: number, c) => Math.max(m, c.rarity), 0), [cards])
 
   async function toWishlist(c: PackCard) {
@@ -288,10 +305,10 @@ export default function PacksClient({ demoCards, overlay, onClose }: { demoCards
 
       {token && st && (phase === 'idle' || phase === 'tearing') && (
         <section className="pk-stage2">
-          {st.weekend && <div className="pk-weekend">{T('weekend', { n: st.everyMin || 30 })}</div>}
-          <div className="pk-hud">
-            <div className="pk-pips" aria-label={T('pipsAria', { a: st.stock, b: st.max })}>{Array.from({ length: st.max }, (_, i) => <i key={i} className={i < st.stock ? 'on' : ''} />)}</div>
-            <span>{st.stock} / {st.max}{st.stock < st.max && st.next ? T('nextIn', { t: countdown(st.next, now) }) : ''}</span>
+          <div className="pk-stock">
+            <b>{T('stockLine', { a: st.stock, b: st.max })}</b>
+            {st.stock < st.max && st.next && <span>{T('nextLine', { t: countdown(st.next, now) })}</span>}
+            {st.weekend && <em>{T('weekendShort', { n: st.everyMin || 30 })}</em>}
           </div>
 
           <div className={'pk-packbox' + ((st.canFree || mode !== 'hour') ? '' : ' wait')} style={{ width: 250 * k, height: 380 * k }}>
@@ -337,11 +354,10 @@ export default function PacksClient({ demoCards, overlay, onClose }: { demoCards
             </div>
           )}
           <div className="pk-floor" aria-hidden />
-          <div className="pk-caption">
-            {(st.canFree || mode !== 'hour')
-              ? (phase === 'idle' ? T('captionIdle') : '')
-              : <>{T('noStock')}<b>{T('nextArrives', { t: countdown(st.next, now) })}</b></>}
-          </div>
+          {(st.canFree || mode !== 'hour')
+            ? phase === 'idle' && <button type="button" className="pk-open" onClick={autoTear}>{T('openBtn')}</button>
+            : <div className="pk-caption">{T('noStock')}<b>{T('nextArrives', { t: countdown(st.next, now) })}</b></div>}
+          {phase === 'idle' && mode === 'hour' && <p className="pk-garantie">{PITY_LIMIT - st.pity <= 1 ? T('pityNext') : T('pityIn', { n: PITY_LIMIT - st.pity })}</p>}
           {st.dev && <small className="pk-dev">{T('devMode')}</small>}
         </section>
       )}
@@ -349,7 +365,7 @@ export default function PacksClient({ demoCards, overlay, onClose }: { demoCards
         {phase === 'deck' && current && (
           <section className="pk-deck-stage" style={{ ['--rc' as string]: RARITY_COLOR[current.rarity] }}>
             <div className={'pk-aura r' + current.rarity + (up ? ' on' : '')} />
-            <div className="pk-counter">{idx + 1} / {cards.length}</div>
+            <div className="pk-prog" role="img" aria-label={`${idx + 1} / ${cards.length}`}>{cards.map((c, i) => <i key={c.id} className={i < idx || (i === idx && up) ? 'vu' : i === idx ? 'ici' : ''} style={{ ['--c' as string]: RARITY_COLOR[c.rarity] }} />)}</div>
             <div className="pk-scene">
               <div className={'pk-deck' + (idx === 0 ? ' emerge' : '')}>
                 {cards.slice(idx + 1, idx + 5).reverse().map((c, k, arr) => {
@@ -382,8 +398,8 @@ export default function PacksClient({ demoCards, overlay, onClose }: { demoCards
                   aria-label={up ? T('nextCard') : T('flipCard')}
                 >
                   <span className={'pk-face back hint r' + current.rarity}><b>M</b></span>
-                  <span className="pk-face front">
-                    <span className="pk-art"><CardImg src={current.img} /></span>
+                  <span className={'pk-face front' + (current.member ? ' membre' : '')}>
+                    <span className="pk-art">{current.member ? <MemberCard name={current.player} img={current.img} info={current.member} /> : <CardImg src={current.img} />}</span>
                     {current.rarity >= 3 && <span className={'pk-foil r' + current.rarity} />}
                     <span className="pk-tag">{T(rarityKey(current.rarity))}</span>
                     <span className="pk-corner">
@@ -399,65 +415,74 @@ export default function PacksClient({ demoCards, overlay, onClose }: { demoCards
             <div className={'pk-now' + (up ? ' show' : '')}>
               {up && (
                 <>
+              <span className={'pk-rar' + (current.rarity >= 4 ? ' hi' : '')}>{T(rarityKey(current.rarity))}</span>
               <b>{current.player}</b>
               <small>{[current.team, current.number ? `#${current.number}` : ''].filter(Boolean).join(' · ')}</small>
-              <small>{[current.year, current.set].filter(Boolean).join(' ')}</small>
-              <Pills c={current} />
+              <small>{setLabel(current.year, current.set)}</small>
+              {!current.member && <Pills c={current} />}
               {<div className="pk-acts">
-                <button type="button" className={wished.has(current.id) ? 'on' : ''} onClick={() => void toWishlist(current)}>{wished.has(current.id) ? T('inWish') : T('wish')}</button>
+                {current.member
+                  ? <Link href={`/galerie/${current.member.id}`}>{T('mGallery')}</Link>
+                  : <button type="button" className={wished.has(current.id) ? 'on' : ''} onClick={() => void toWishlist(current)}>{wished.has(current.id) ? T('inWish') : T('wish')}</button>}
                 {current.setId > 0 && <Link href={`/setlist/${current.setId}`}>{T('seeSet')}</Link>}
                 {current.rarity >= 4 && <ShareToDiscord entryId={current.id} />}
               </div>}
-              {current.credit && <small className="cr">{T('photoCredit', { c: current.credit })}</small>}
+              {current.credit && !current.member && <small className="cr">{T('photoCredit', { c: current.credit })}</small>}
                 </>
               )}
             </div>
-            <div className="pk-hint">{up ? (lastCard ? T('hintSummary') : T('hintNext')) : T('hintFlip')}</div>
+            <div className="pk-hint">{idx === 0 ? (up ? T('hintNext') : T('hintFlip')) : ''}</div>
             <button type="button" className="pk-skip" onClick={() => setPhase('summary')}>{T('seeAll')}</button>
           </section>
         )}
 
         {phase === 'summary' && (
           <section className="pk-reveal pk-wrap pk-sumwrap">
-            <div className="pk-reveal-bar">
+            <div className="pk-sum-titre">
               <b>{best >= 4 ? T('whatDraw') : T('yourDraw')}</b>
-              <div className="pk-reveal-btns">
-                {(st?.canFree || st?.dev) && <button type="button" className="pk-btn fill" onClick={reset}>{T('nextPack')}{st && !st.dev ? ` (${st.stock})` : ''}</button>}
-                <button type="button" className="pk-btn" onClick={() => { reset(); if (overlay) onClose?.() }}>{T('close')}</button>
-              </div>
+              <span>{[cards.some(c => c.isNew) ? T('recapNew', { n: cards.filter(c => c.isNew).length }) : '', T('touchDetail')].filter(Boolean).join(' · ')}</span>
             </div>
             {pityHit && <div className="pk-note">{T('pity', { n: PITY_LIMIT })}</div>}
             <div className="pk-sum">
               {cards.map(c => (
-                <button key={c.id} type="button" className={'ph-card' + (shown && shown.id === c.id ? ' sel' : '')} style={{ ['--rc' as string]: RARITY_COLOR[c.rarity] }} onClick={() => setSel(c)} title={`${c.player} · ${T(rarityKey(c.rarity))}`}>
-                  <span className="ph-art"><CardImg src={c.img} /></span>
-                  <span className="ph-tag">{T(rarityKey(c.rarity))}</span>
-                  <span className="ph-corner">{c.isNew && <i className="nw">{T('isNew')}</i>}{!c.isNew && (c.owned || 0) > 0 && <i className="dp">×{(c.owned || 0) + 1}</i>}{c.rc && <i className="rc">RC</i>}{c.auto && <i className="au">AUTO</i>}{hasPatch(c) && <i className="pa">PATCH</i>}{c.run ? <i className="pn">/{c.run}</i> : null}</span>
+                <button key={c.id} type="button" className={'ph-card' + (c.member ? ' membre' : '')} style={{ ['--rc' as string]: RARITY_COLOR[c.rarity] }} onClick={() => setSel(c)}>
+                  <span className="ph-art">{c.member ? <MemberCard name={c.player} img={c.img} info={c.member} /> : <CardImg src={c.img} />}</span>
+                  <span className="ph-corner">{c.isNew && <i className="nw">{T('isNew')}</i>}{!c.isNew && (c.owned || 0) > 0 && <i className="dp">×{(c.owned || 0) + 1}</i>}</span>
                   <span className="ph-name">{c.player}</span>
+                  <span className="ph-rar">{T(rarityKey(c.rarity))}</span>
                 </button>
               ))}
             </div>
-            {shown && (
-              <div className="pk-sum-detail" style={{ ['--rc' as string]: RARITY_COLOR[shown.rarity] }}>
-                <div className="pk-sum-head">
-                  <b className="da-display">{shown.player}</b>
-                  <span className="pk-sum-rar">{T(rarityKey(shown.rarity))}</span>
-                </div>
-                <small>{[shown.team, shown.number ? `#${shown.number}` : '', [shown.year, shown.set].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</small>
-                <Pills c={shown} />
-                <div className="pk-acts">
-                  <button type="button" className={wished.has(shown.id) ? 'on' : ''} onClick={() => void toWishlist(shown)}>{wished.has(shown.id) ? T('inWish') : T('wish')}</button>
-                  {shown.setId > 0 && <Link href={`/setlist/${shown.setId}`}>{T('seeSet')}</Link>}
-                  {shown.rarity >= 4 && <ShareToDiscord entryId={shown.id} />}
-                </div>
-                {shown.credit && <small className="cr">{T('photoCredit', { c: shown.credit })}</small>}
-              </div>
-            )}
-            <div className="pk-poster-row">
-              <button type="button" className="pk-btn" disabled={posterBusy} onClick={() => void sharePoster()}>{posterBusy ? T('creating') : T('sharePoster')}</button>
+            <div className="pk-sum-foot">
+              {(st?.canFree || st?.dev)
+                ? <button type="button" className="pk-open" onClick={reset}>{T('nextPack')}{st && !st.dev ? ` (${st.stock})` : ''}</button>
+                : <button type="button" className="pk-open" onClick={() => { reset(); if (overlay) onClose?.() }}>{T('close')}</button>}
+              <button type="button" className="pk-lien" disabled={posterBusy} onClick={() => void sharePoster()}>{posterBusy ? T('creating') : T('sharePoster')}</button>
             </div>
-            <p className="pk-sum-hint">{T('touchDetail')}</p>
           </section>
+        )}
+        {phase === 'summary' && sel && (
+          <div className="ph-detail pk-fiche" role="dialog" aria-modal="true" aria-label={sel.player} onClick={e => { if (e.target === e.currentTarget) setSel(null) }}>
+            <div className="ph-detail-card" style={{ ['--rc' as string]: RARITY_COLOR[sel.rarity] }}>
+              <button type="button" className="ph-x" onClick={() => setSel(null)} aria-label={T('close')}>✕</button>
+              <div className={'ph-big' + (sel.member ? ' membre' : '')}><span className="ph-art">{sel.member ? <MemberCard name={sel.player} img={sel.img} info={sel.member} /> : <CardImg src={sel.img} />}</span></div>
+              <div className="ph-info">
+                <span className="pk-rar">{T(rarityKey(sel.rarity))}</span>
+                <b className="da-display">{sel.player}</b>
+                <small>{[sel.team, sel.number ? `#${sel.number}` : ''].filter(Boolean).join(' · ')}</small>
+                <small>{setLabel(sel.year, sel.set)}</small>
+                {!sel.member && <Pills c={sel} />}
+                <div className="pk-acts">
+                  {sel.member
+                    ? <Link href={`/galerie/${sel.member.id}`}>{T('mGallery')}</Link>
+                    : <button type="button" className={wished.has(sel.id) ? 'on' : ''} onClick={() => void toWishlist(sel)}>{wished.has(sel.id) ? T('inWish') : T('wish')}</button>}
+                  {sel.setId > 0 && <Link href={`/setlist/${sel.setId}`}>{T('seeSet')}</Link>}
+                  {sel.rarity >= 4 && <ShareToDiscord entryId={sel.id} />}
+                </div>
+                {sel.credit && !sel.member && <small className="cr">{T('photoCredit', { c: sel.credit })}</small>}
+              </div>
+            </div>
+          </div>
         )}
 
       {phase !== 'deck' && phase !== 'summary' && <div className="pk-bottombar">
@@ -476,15 +501,16 @@ export default function PacksClient({ demoCards, overlay, onClose }: { demoCards
           <div className="pk-table">
             {([1, 2, 3, 4, 5] as Rarity[]).map(r => (
               <div key={r} style={{ ['--rc' as string]: RARITY_COLOR[r] }}>
-                <i /><b>{T(rarityKey(r))}<em>{T(ruleKey(r))}</em></b><span>{BASE_ODDS[r].toLocaleString(localeFor(lang))} %</span><small>{T('oddsCards', { n: pct(r) })}</small>
+                <i /><b>{T(rarityKey(r))}<em>{T(ruleKey(r))}</em></b>
+                <span>{r === 1 ? '' : '≈ '}{PACK_CHANCE[r]} %</span>
+                <small>{r >= 4 ? T('oddsOne', { n: Math.round(100 / PACK_CHANCE[r]) }) : ''}</small>
               </div>
             ))}
           </div>
           <ul>
-            <li>{T('odds1', { a: PACK_COMMONS, b: PACK_MAX_COMMONS })}</li>
+            <li>{T('oddsPack', { n: PACK_CARDS })}</li>
             <li>{T('odds2', { n: PITY_LIMIT })}</li>
-            <li>{T('odds5', { g: GUARANTEE_ODDS[5].toLocaleString(localeFor(lang)) })}</li>
-            <li>{T('odds3')}</li>
+            <li>{T('odds6')}</li>
             <li>{T('odds4')}</li>
           </ul>
             <small className="pk-note-total">{total ? T('totalGame', { n: fmt(total) }) : ''} · {T('perPack', { n: PACK_CARDS })}</small>
