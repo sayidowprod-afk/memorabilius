@@ -193,7 +193,12 @@ const useT = makeUseT({
   toutSelectionner: ['☑ Tout sélectionner', '☑ Select all', '☑ Alle auswählen', '☑ Seleccionar todo', '☑ Seleziona tutto'],
   partager2: ['↗ Partager {v0}', '↗ Share {v0}', '↗ {v0} teilen', '↗ Compartir {v0}', '↗ Condividi {v0}'],
   lienEtCarteCollectionneur: ['Lien et carte collectionneur', 'Link and collector card', 'Link und Sammlerkarte', 'Enlace y tarjeta de coleccionista', 'Link e carta del collezionista'],
-  exportAssuranceDonnees: ['📄 Export assurance / données', '📄 Insurance / data export', '📄 Versicherungs-/Datenexport', '📄 Exportar para seguro / datos', '📄 Esportazione assicurazione / dati'],
+  auHasard: ['Au hasard', 'Random', 'Zufällig', 'Al azar', 'A caso'],
+  bulkSell: ['🏷️ Mettre en vente', '🏷️ Put up for sale', '🏷️ Zum Verkauf anbieten', '🏷️ Poner a la venta', '🏷️ Metti in vendita'],
+  bulkUnsell: ['Retirer de la vente', 'Remove from sale', 'Aus dem Verkauf nehmen', 'Retirar de la venta', 'Rimuovi dalla vendita'],
+  bulkSellDone: ['{v0} carte(s) mise(s) en vente. Tu peux ajouter les prix en « Modifier en groupe ».', '{v0} card(s) put up for sale. You can add prices with “Edit in bulk”.', '{v0} Karte(n) zum Verkauf angeboten. Preise kannst du über „Gruppenbearbeitung“ ergänzen.', '{v0} carta(s) puesta(s) a la venta. Puedes añadir los precios con «Editar en grupo».', '{v0} carta/e messa/e in vendita. Puoi aggiungere i prezzi con «Modifica in gruppo».'],
+  bulkUnsellDone: ['{v0} carte(s) retirée(s) de la vente', '{v0} card(s) removed from sale', '{v0} Karte(n) aus dem Verkauf genommen', '{v0} carta(s) retirada(s) de la venta', '{v0} carta/e rimossa/e dalla vendita'],
+  exportAssuranceDonnees: ['📸 Exporter', '📸 Export', '📸 Exportieren', '📸 Exportar', '📸 Esporta'],
   exportImageEtVideos: ['🎬 Export image et vidéos', '🎬 Image and video export', '🎬 Bild- und Videoexport', '🎬 Exportar imagen y vídeos', '🎬 Esportazione immagini e video'],
   monAnneeEnCartes: ['📅 Mon année en cartes', '📅 My year in cards', '📅 Mein Kartenjahr', '📅 Mi año en cartas', '📅 Il mio anno in carte'],
   choisirLeThemeDe: ['Choisir le thème de ma galerie', 'Choose my gallery theme', 'Thema meiner Galerie wählen', 'Elegir el tema de mi galería', 'Scegli il tema della mia galleria'],
@@ -908,7 +913,6 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
   const [wrappedSeason, setWrappedSeason] = useState(false) // « Mon année en cartes » : disponible seulement en décembre, comme un bilan annuel
   useEffect(() => { setWrappedSeason(new Date().getMonth() === 11 || searchParams.get('bilan') === '1') }, [searchParams]) // ?bilan=1 permet de l'essayer hors décembre (propriétaire seulement)
   const [recapOpen, setRecapOpen] = useState(() => searchParams.get('bilan') === '1') // « Mon année en cartes » (vidéo et image du bilan, propriétaire seulement)
-  const [reelOpen, setReelOpen] = useState(false) // « Reel de ma collection » (vidéo verticale de 15 s)
   const [storyIdx, setStoryIdx] = useState<number | null>(null) // « Défilé » ouvert sur cette carte (index dans la liste filtrée)
   const targetOpenedRef = useRef(false) // la carte demandée par l'adresse (?card=) ne s'ouvre qu'une fois par visite
   // Ouverture / fermeture / navigation du viewer : appliquées directement, SANS transition de page du navigateur.
@@ -1525,6 +1529,19 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
       const id = c.isManuelle ? c.id_manuelle : c.f
       return id && selectedCards.has(id) ? { ...c, collections: [], collection_tag: '' } : c
     }))
+  }
+
+  // Met en vente (ou retire de la vente) toutes les cartes sélectionnées d'un coup. Les cartes déjà vendues ne sont pas touchées.
+  const bulkSetVente = async (value: boolean) => {
+    if (!currentUser) return
+    const ids = [...selectedCards].filter(id => { const c = cards.find(x => x.isManuelle && x.id_manuelle === id); return !!c && !c.vendue })
+    if (!ids.length) { toast.error(T('aucuneCarteModifiableSelectionnee')); return }
+    const patch = value ? { disponible_vente: true } : { disponible_vente: false, prix_vente: null }
+    const { error } = await supabase.from('cartes_manuelles').update(patch).in('id', ids).eq('user_id', currentUser)
+    if (error) { toast.error(T('erreurLorsDeL') + error.message); return }
+    const done = new Set(ids)
+    setCards(prev => prev.map(c => c.isManuelle && c.id_manuelle && done.has(c.id_manuelle) ? { ...c, ...patch } : c))
+    toast.success(T(value ? 'bulkSellDone' : 'bulkUnsellDone', { v0: String(ids.length) }))
   }
 
   const startBulkEdit = () => {
@@ -3090,12 +3107,6 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
                               style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: cards.length ? 'pointer' : 'not-allowed', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%', opacity: cards.length ? 1 : 0.5 }}>
                               {T('exportAssuranceDonnees')}
                             </button>
-                            {isOwner && (
-                              <button onClick={() => { setActionMenuOpen(false); setReelOpen(true) }} disabled={!cards.length}
-                                style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: cards.length ? 'pointer' : 'not-allowed', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%', opacity: cards.length ? 1 : 0.5 }}>
-                                {T('exportImageEtVideos')}
-                              </button>
-                            )}
                             {isOwner && wrappedSeason && (
                               <button onClick={() => { setActionMenuOpen(false); setRecapOpen(true) }} disabled={!cards.length}
                                 style={{ background: 'none', border: 'none', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: cards.length ? 'pointer' : 'not-allowed', textAlign: 'left', color: dark ? '#ddd' : '#333', width: '100%', opacity: cards.length ? 1 : 0.5 }}>
@@ -4281,6 +4292,17 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
             >
               ✏️ Modifier en groupe
             </button>
+            {(() => {
+              const sel = [...selectedCards].map(id => cards.find(c => c.isManuelle && c.id_manuelle === id)).filter((c): c is Card => !!c && !c.vendue)
+              if (!sel.length) return null
+              const allOn = sel.every(c => c.disponible_vente)
+              return (
+                <button onClick={() => bulkSetVente(!allOn)}
+                  style={{ background: 'rgba(255,255,255,0.2)', border: '1.5px solid rgba(255,255,255,0.5)', borderRadius: 6, color: 'white', padding: '4px 12px', cursor: 'pointer', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  {allOn ? T('bulkUnsell') : T('bulkSell')}
+                </button>
+              )
+            })()}
             {[...selectedCards].some(id => cards.find(c => c.isManuelle && c.id_manuelle === id)) && (
               bulkDeleteConfirm ? (
                 <>
@@ -4319,6 +4341,22 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
           open={exportOpen}
           onOpenChange={setExportOpen}
           hideTrigger
+          renderStudio={isOwner ? () => {
+        const ok = (c: Card) => /^https?:///.test(c.thumb || c.f)
+        const fmt = (c: Card) => ({ f: c.f, n: c.n, y: c.y, s: c.s, t: c.t, thumb: c.thumb, rc: c.rc, auto: c.auto, patch: c.patch, num: c.num, g: c.g })
+        const sel = cards.filter(c => selectedCards.has(getCardId(c)) && ok(c))
+        // « plus précieuses » : d'abord les plus rares (1/1, puis /5, /10, /25…), à tirage égal les autos et patchs, puis la valeur estimée
+        const tirage = (c: Card) => { const m = (c.num || '').trim().match(/\/(\d+)$/); return m ? parseInt(m[1]) : Infinity }
+        const byValue = cards.filter(ok).sort((a, b) => (tirage(a) - tirage(b)) || ((b.auto ? 2 : 0) + (b.patch ? 1 : 0) - (a.auto ? 2 : 0) - (a.patch ? 1 : 0)) || ((cardValues.get(b.f) ?? 0) - (cardValues.get(a.f) ?? 0)))
+        const recent = cards.filter(ok).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
+        const rnd = cards.filter(ok).sort(() => Math.random() - 0.5)
+        return <ExportStudio ownerName={profile?.display_name || ''} all={cards.filter(ok).map(fmt)} embedded onClose={() => setExportOpen(false)} pools={[
+          { key: 'sel', label: T('mesCartesSelectionnees'), cards: sel.map(fmt) },
+          { key: 'val', label: T('mesPlusPrecieuses'), cards: byValue.map(fmt) },
+          { key: 'new', label: T('mesDernieresAjoutees'), cards: recent.map(fmt) },
+          { key: 'rnd', label: T('auHasard'), cards: rnd.map(fmt) },
+        ]} />
+          } : undefined}
         />
 
         <GalerieExport
@@ -4717,22 +4755,6 @@ export default function GalerieClient({ userId, initialCardUrl, initialCards, in
         />
       )}
 
-      {reelOpen && isOwner && (() => {
-        const ok = (c: Card) => /^https?:///.test(c.thumb || c.f)
-        const fmt = (c: Card) => ({ f: c.f, n: c.n, y: c.y, s: c.s, t: c.t, thumb: c.thumb, rc: c.rc, auto: c.auto, patch: c.patch, num: c.num, g: c.g })
-        const sel = cards.filter(c => selectedCards.has(getCardId(c)) && ok(c))
-        // « plus précieuses » : d'abord les plus rares (1/1, puis /5, /10, /25…), à tirage égal les autos et patchs, puis la valeur estimée
-        const tirage = (c: Card) => { const m = (c.num || '').trim().match(/\/(\d+)$/); return m ? parseInt(m[1]) : Infinity }
-        const byValue = cards.filter(ok).sort((a, b) => (tirage(a) - tirage(b)) || ((b.auto ? 2 : 0) + (b.patch ? 1 : 0) - (a.auto ? 2 : 0) - (a.patch ? 1 : 0)) || ((cardValues.get(b.f) ?? 0) - (cardValues.get(a.f) ?? 0)))
-        const recent = cards.filter(ok).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
-        const rnd = cards.filter(ok).sort(() => Math.random() - 0.5)
-        return <ExportStudio ownerName={profile?.display_name || ''} all={cards.filter(ok).map(fmt)} onClose={() => setReelOpen(false)} pools={[
-          { key: 'sel', label: T('mesCartesSelectionnees'), cards: sel.map(fmt) },
-          { key: 'val', label: T('mesPlusPrecieuses'), cards: byValue.map(fmt) },
-          { key: 'new', label: T('mesDernieresAjoutees'), cards: recent.map(fmt) },
-          { key: 'rnd', label: 'Au hasard', cards: rnd.map(fmt) },
-        ]} />
-      })()}
       {recapOpen && isOwner && wrappedSeason && <YearRecap cards={cards} grails={grailCards.map(x => x.card_key)} ownerName={profile?.display_name || ''} onClose={() => setRecapOpen(false)} />}
       {storyIdx !== null && <Defile cards={filtered} startIndex={storyIdx} onClose={() => setStoryIdx(null)} onOpen={c => setPopup(c as Card)} />}
 

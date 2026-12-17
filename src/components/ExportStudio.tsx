@@ -11,6 +11,17 @@ import { currentLang } from '@/lib/uiLocale'
 const L = (tr: [string, string, string, string, string]) => translate(tr, currentLang())
 
 const useT = makeUseT({
+  exportType: ['Type d’export', 'Export type', 'Exporttyp', 'Tipo de exportación', 'Tipo di esportazione'],
+  carrousel: ['🎠 Carrousel', '🎠 Carousel', '🎠 Karussell', '🎠 Carrusel', '🎠 Carosello'],
+  trSlide: ['Glisser', 'Slide', 'Gleiten', 'Deslizar', 'Scorri'],
+  trFade: ['Fondu', 'Fade', 'Überblenden', 'Fundido', 'Dissolvenza'],
+  trCut: ['Coupe', 'Cut', 'Schnitt', 'Corte', 'Taglio'],
+  colonnes: ['Colonnes', 'Columns', 'Spalten', 'Columnas', 'Colonne'],
+  vider: ['Vider', 'Clear', 'Leeren', 'Vaciar', 'Svuota'],
+  monter: ['Monter', 'Move up', 'Nach oben', 'Subir', 'Su'],
+  descendre: ['Descendre', 'Move down', 'Nach unten', 'Bajar', 'Giù'],
+  tabGrid: ['Grille, PDF, tableur', 'Grid, PDF, spreadsheet', 'Raster, PDF, Tabelle', 'Cuadrícula, PDF, hoja de cálculo', 'Griglia, PDF, foglio'],
+  tabStudio: ['Vidéo, carrousel, planche', 'Video, carousel, contact sheet', 'Video, Karussell, Kontaktbogen', 'Vídeo, carrusel, plancha', 'Video, carosello, provino'],
   redo: ['Refaire', 'Redo', 'Neu erstellen', 'Rehacer', 'Rifai'],
   download: ['Télécharger', 'Download', 'Herunterladen', 'Descargar', 'Scarica'],
   imgsN: ['{n} images', '{n} images', '{n} Bilder', '{n} imágenes', '{n} immagini'],
@@ -196,7 +207,7 @@ function drawTitle(ctx: CanvasRenderingContext2D, W: number, H: number, tpl: Tpl
 }
 const toBlob = (c: HTMLCanvasElement) => new Promise<Blob | null>(res => c.toBlob(b => res(b), 'image/png'))
 
-export default function ExportStudio({ pools, all, ownerName, onClose, onSingle }: { pools: ReelPool[]; all: ReelCard[]; ownerName: string; onClose: () => void; onSingle?: () => void }) {
+export default function ExportStudio({ pools, all, ownerName, onClose, onSingle, embedded = false }: { pools: ReelPool[]; all: ReelCard[]; ownerName: string; onClose: () => void; onSingle?: () => void; embedded?: boolean }) {
   const T = useT()
   const usable = pools.filter(p => p.cards.length > 0)
   const [mode, setMode] = useState<Mode>('video')
@@ -375,92 +386,122 @@ export default function ExportStudio({ pools, all, ownerName, onClose, onSingle 
 
   if (typeof document === 'undefined') return null
   const busy = phase === 'loading' || phase === 'recording'
-  const chip = (on: boolean): React.CSSProperties => ({ border: `2px solid ${on ? '#fff' : 'rgba(255,255,255,.4)'}`, background: on ? '#fff' : 'transparent', color: on ? '#06122e' : '#fff', padding: '5px 10px', fontSize: 12, fontWeight: 800, cursor: busy ? 'default' : 'pointer' })
-  const lab: React.CSSProperties = { fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: '#aab3d1', fontWeight: 700, margin: '10px 0 4px' }
-  return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={T('exportsImageEtVideo')} onClick={() => { if (!busy) onClose() }}
-      style={{ position: 'fixed', inset: 0, zIndex: 600000, background: 'rgba(5,8,25,.85)', display: 'grid', placeItems: 'start center', padding: 16, overflow: 'auto' }}>
-      <div onClick={e => e.stopPropagation()} style={{ width: 'min(560px, 100%)', background: '#0e1530', color: '#fff', border: '3px solid #243063', padding: 18, margin: 'auto' }}>
-        <h3 style={{ margin: '0 0 6px', fontSize: 20 }}>{T('exportsImageEtVideo2')}</h3>
-        <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.5, color: '#aab3d1' }}>{T('plusieursCartesDansUn')}</p>
+  const E = embedded   // intégré à la fenêtre d'export : même style que l'onglet Image (clair, pastilles bleues)
+  const chip = (on: boolean): React.CSSProperties => E
+    ? { border: `2px solid ${on ? '#003DA6' : '#e8e8ee'}`, borderRadius: 10, background: on ? '#f0f4ff' : '#fafafa', color: on ? '#003DA6' : '#555', padding: '8px 12px', fontSize: 12, fontWeight: 700, cursor: busy ? 'default' : 'pointer', transition: '0.15s' }
+    : { border: `2px solid ${on ? '#fff' : 'rgba(255,255,255,.4)'}`, background: on ? '#fff' : 'transparent', color: on ? '#06122e' : '#fff', padding: '5px 10px', fontSize: 12, fontWeight: 800, cursor: busy ? 'default' : 'pointer' }
+  const lab: React.CSSProperties = E
+    ? { fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: '#888', margin: '0 0 8px' }
+    : { fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: '#aab3d1', fontWeight: 700, margin: '10px 0 4px' }
+  const mute = E ? '#888' : '#aab3d1'
+  const rowBg = E ? '#f5f6fa' : '#17214a'
+  const rowLine = E ? '#e8e8ee' : '#243063'
+  const field: React.CSSProperties = E
+    ? { width: '100%', boxSizing: 'border-box', padding: '9px 10px', borderRadius: 8, border: '1px solid #e0e0e0', fontSize: 13, outline: 'none' }
+    : { width: '100%', padding: '8px 10px', background: '#17214a', border: '2px solid #243063', color: '#fff', fontSize: 13 }
+  const sec = (extra?: React.CSSProperties): React.CSSProperties => ({ marginTop: E ? 18 : 0, ...extra })
+  const btnMain: React.CSSProperties = E
+    ? { background: '#003DA6', color: '#fff', border: 'none', borderRadius: 10, padding: '13px 18px', fontWeight: 800, fontSize: 14, cursor: 'pointer', flex: 1 }
+    : {}
+  const btnSide: React.CSSProperties = E ? { ...chip(false), padding: '13px 16px', fontSize: 14 } : {}
+  const actions = (
+    <div style={E ? { display: 'flex', gap: 8, flexWrap: 'wrap', position: 'sticky', bottom: 0, background: '#fff', padding: '12px 20px', borderTop: '1px solid #f0f0f0', margin: '18px -20px -16px' } : { display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
+      {!busy && <button type="button" className={E ? undefined : 'btn-main btn-primary'} style={{ ...btnMain, ...(E && !sel.length ? { background: '#ccc', cursor: 'not-allowed' } : {}) }} disabled={!sel.length} onClick={run}>{phase === 'done' ? T('redo') : mode === 'video' ? T('creerLaVideo') : mode === 'sheet' ? T('creerLaPlanche') : T('creerLeCarrousel')}</button>}
+      {phase === 'done' && <button type="button" className={E ? undefined : 'btn-main btn-primary'} style={btnMain} onClick={saveAll}>{T('partager')}</button>}
+      {phase === 'done' && <button type="button" className={E ? undefined : 'da-confirm-btn'} style={btnSide} onClick={downloadAll}>{T('download')}{mode === 'carousel' ? ` (${T('imgsN', { n: imgs.length })})` : ''}</button>}
+      {busy
+        ? <button type="button" className={E ? undefined : 'da-confirm-btn'} style={btnSide} onClick={() => { stopRef.current = true; setPhase('idle') }}>{T('annuler')}</button>
+        : !E && <button type="button" className="da-confirm-btn" onClick={onClose}>{T('fermer')}</button>}
+    </div>
+  )
+  const tree = (
+    <div role={E ? undefined : 'dialog'} aria-modal={E ? undefined : true} aria-label={T('exportsImageEtVideo')} onClick={E ? undefined : () => { if (!busy) onClose() }}
+      style={E ? undefined : { position: 'fixed', inset: 0, zIndex: 600000, background: 'rgba(5,8,25,.85)', display: 'grid', placeItems: 'start center', padding: 16, overflow: 'auto' }}>
+      <div onClick={e => e.stopPropagation()} style={E ? { width: '100%', boxSizing: 'border-box', padding: '16px 20px' } : { width: 'min(560px, 100%)', background: '#0e1530', color: '#fff', border: '3px solid #243063', padding: 18, margin: 'auto' }}>
+        {!E && <h3 style={{ margin: '0 0 6px', fontSize: 20 }}>{T('exportsImageEtVideo2')}</h3>}
+        <p style={{ margin: E ? 0 : '0 0 8px', fontSize: E ? 12 : 13, lineHeight: 1.5, color: mute }}>{T('plusieursCartesDansUn')}</p>
 
-        <div style={lab}>Type d’export</div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {([['video', T('video')], ['sheet', T('plancheDeContact')], ['carousel', '🎠 Carrousel']] as [Mode, string][]).map(([k, l]) => <button key={k} type="button" disabled={busy} onClick={() => { setMode(k); resetOut() }} style={chip(mode === k)}>{l}</button>)}
-        </div>
-
-        <div style={lab}>Format</div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {(Object.keys(FORMATS) as FormatKey[]).map(k => <button key={k} type="button" disabled={busy} onClick={() => { setFmt(k); resetOut() }} style={chip(fmt === k)} title={FORMATS[k].label}>{k}</button>)}
-          <span style={{ fontSize: 12, color: '#aab3d1', alignSelf: 'center' }}>{FORMATS[fmt].label}</span>
-        </div>
-
-        <div style={lab}>{T('modele')}</div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {(Object.keys(TEMPLATES) as TplKey[]).map(k => (
-            <button key={k} type="button" disabled={busy} onClick={() => { setTplKey(k); resetOut() }} style={{ ...chip(tplKey === k), display: 'flex', alignItems: 'center', gap: 6 }}>
-              <i style={{ width: 14, height: 14, background: `linear-gradient(135deg, ${TEMPLATES[k].bg[0]}, ${TEMPLATES[k].bg[1]})`, border: `2px solid ${TEMPLATES[k].accent}`, display: 'inline-block' }} />{TEMPLATES[k].label}
-            </button>))}
-        </div>
-
-        {mode === 'video' && (<>
-          <div style={lab}>{T('transitionDureeParCarte', { v0: per.toLocaleString(currentLocale()) })}</div>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-            {([['slide', 'Glisser'], ['fade', 'Fondu'], ['flip', 'Flip'], ['cut', 'Coupe']] as [TrKey, string][]).map(([k, l]) => <button key={k} type="button" disabled={busy} onClick={() => { setTr(k); resetOut() }} style={chip(tr === k)}>{l}</button>)}
-            <input type="range" min={1} max={4} step={0.5} value={per} disabled={busy} onChange={e => { setPer(Number(e.target.value)); resetOut() }} style={{ flex: 1, minWidth: 100 }} />
+        <div style={sec({ marginTop: E ? 16 : 10 })}>
+          <div style={lab}>{T('exportType')}</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {([['video', T('video')], ['sheet', T('plancheDeContact')], ['carousel', T('carrousel')]] as [Mode, string][]).map(([k, l]) => <button key={k} type="button" disabled={busy} onClick={() => { setMode(k); resetOut() }} style={chip(mode === k)}>{l}</button>)}
           </div>
-        </>)}
-        {mode === 'sheet' && (<>
-          <div style={lab}>Colonnes</div>
-          <div style={{ display: 'flex', gap: 6 }}>{[2, 3, 4].map(n => <button key={n} type="button" disabled={busy} onClick={() => { setCols(n); resetOut() }} style={chip(cols === n)}>{n}</button>)}</div>
-        </>)}
+        </div>
 
-        <div style={lab}>{T('cartes2', { v0: sel.length, v1: limit, v2: mode === 'video' ? ` · durée totale ≈ ${Math.round(total)} s` : '' })}</div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-          {usable.map(p => <button key={p.key} type="button" disabled={busy} onClick={() => { setSel(p.cards.slice(0, Math.min(limit, 8))); resetOut() }} style={{ ...chip(false), fontSize: 11 }}>{p.label}</button>)}
-          {sel.length > 0 && <button type="button" disabled={busy} onClick={() => { setSel([]); resetOut() }} style={{ ...chip(false), fontSize: 11 }}>Vider</button>}
+        <div style={sec()}>
+          <div style={lab}>Format</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            {(Object.keys(FORMATS) as FormatKey[]).map(k => <button key={k} type="button" disabled={busy} onClick={() => { setFmt(k); resetOut() }} style={chip(fmt === k)} title={FORMATS[k].label}>{k}</button>)}
+            <span style={{ fontSize: 12, color: mute }}>{FORMATS[fmt].label}</span>
+          </div>
         </div>
-        <div style={{ display: 'grid', gap: 4, maxHeight: 190, overflowY: 'auto' }}>
-          {sel.map((c, i) => (
-            <div key={c.f + i} style={{ display: 'flex', gap: 8, alignItems: 'center', background: '#17214a', padding: 4 }}>
-              <img src={c.thumb || c.f} alt="" style={{ width: 28, aspectRatio: '5/7', objectFit: 'cover' }} />
-              <span style={{ flex: 1, fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i + 1}. {c.n}</span>
-              <button type="button" disabled={busy || i === 0} onClick={() => { move(i, -1); resetOut() }} style={{ ...chip(false), padding: '2px 8px' }} aria-label="Monter">↑</button>
-              <button type="button" disabled={busy || i === sel.length - 1} onClick={() => { move(i, 1); resetOut() }} style={{ ...chip(false), padding: '2px 8px' }} aria-label="Descendre">↓</button>
-              <button type="button" disabled={busy} onClick={() => { setSel(s => s.filter((_, j) => j !== i)); resetOut() }} style={{ ...chip(false), padding: '2px 8px' }} aria-label={T('retirer')}>✕</button>
-            </div>))}
-        </div>
-        {sel.length < limit && (
-          <div style={{ marginTop: 8 }}>
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder={T('ajouterUneCarteJoueur')} disabled={busy}
-              style={{ width: '100%', padding: '8px 10px', background: '#17214a', border: '2px solid #243063', color: '#fff', fontSize: 13 }} />
-            {hits.map(c => (
-              <button key={c.f} type="button" onClick={() => { setSel(s => [...s, c]); setQ(''); resetOut() }}
-                style={{ display: 'flex', gap: 8, alignItems: 'center', width: '100%', background: 'none', border: 0, borderBottom: '1px solid #243063', color: '#fff', padding: 4, cursor: 'pointer', textAlign: 'left' }}>
-                <img src={c.thumb || c.f} alt="" style={{ width: 24, aspectRatio: '5/7', objectFit: 'cover' }} /><span style={{ fontSize: 12 }}>＋ {c.n} <span style={{ color: '#aab3d1' }}>{[c.y, c.s].filter(Boolean).join(' · ')}</span></span>
+
+        <div style={sec()}>
+          <div style={lab}>{T('modele')}</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {(Object.keys(TEMPLATES) as TplKey[]).map(k => (
+              <button key={k} type="button" disabled={busy} onClick={() => { setTplKey(k); resetOut() }} style={{ ...chip(tplKey === k), display: 'flex', alignItems: 'center', gap: 6 }}>
+                <i style={{ width: 14, height: 14, borderRadius: E ? '50%' : 0, background: `linear-gradient(135deg, ${TEMPLATES[k].bg[0]}, ${TEMPLATES[k].bg[1]})`, border: `2px solid ${TEMPLATES[k].accent}`, display: 'inline-block' }} />{TEMPLATES[k].label}
               </button>))}
+          </div>
+        </div>
+
+        {mode === 'video' && (
+          <div style={sec()}>
+            <div style={lab}>{T('transitionDureeParCarte', { v0: per.toLocaleString(currentLocale()) })}</div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              {([['slide', T('trSlide')], ['fade', T('trFade')], ['flip', 'Flip'], ['cut', T('trCut')]] as [TrKey, string][]).map(([k, l]) => <button key={k} type="button" disabled={busy} onClick={() => { setTr(k); resetOut() }} style={chip(tr === k)}>{l}</button>)}
+              <input type="range" min={1} max={4} step={0.5} value={per} disabled={busy} onChange={e => { setPer(Number(e.target.value)); resetOut() }} style={{ flex: 1, minWidth: 100 }} />
+            </div>
+          </div>)}
+        {mode === 'sheet' && (
+          <div style={sec()}>
+            <div style={lab}>{T('colonnes')}</div>
+            <div style={{ display: 'flex', gap: 6 }}>{[2, 3, 4].map(n => <button key={n} type="button" disabled={busy} onClick={() => { setCols(n); resetOut() }} style={chip(cols === n)}>{n}</button>)}</div>
           </div>)}
 
-        {phase === 'loading' && <p style={{ fontSize: 13, color: '#aab3d1' }}>{T('lectureDesPhotos', { v0: Math.round(progress * 100) })}</p>}
+        <div style={sec()}>
+          <div style={lab}>{T('cartes2', { v0: sel.length, v1: limit, v2: mode === 'video' ? ` · ${Math.round(total)} s` : '' })}</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+            {usable.map(p => <button key={p.key} type="button" disabled={busy} onClick={() => { setSel(p.cards.slice(0, Math.min(limit, 8))); resetOut() }} style={{ ...chip(false), fontSize: 11, padding: E ? '6px 10px' : undefined }}>{p.label}</button>)}
+            {sel.length > 0 && <button type="button" disabled={busy} onClick={() => { setSel([]); resetOut() }} style={{ ...chip(false), fontSize: 11, padding: E ? '6px 10px' : undefined }}>{T('vider')}</button>}
+          </div>
+          <div style={{ display: 'grid', gap: 4, maxHeight: E ? 240 : 190, overflowY: 'auto' }}>
+            {sel.map((c, i) => (
+              <div key={c.f + i} style={{ display: 'flex', gap: 8, alignItems: 'center', background: rowBg, padding: 4, borderRadius: E ? 8 : 0 }}>
+                <img src={c.thumb || c.f} alt="" style={{ width: 28, aspectRatio: '5/7', objectFit: 'cover' }} />
+                <span style={{ flex: 1, fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i + 1}. {c.n}</span>
+                <button type="button" disabled={busy || i === 0} onClick={() => { move(i, -1); resetOut() }} style={{ ...chip(false), padding: '2px 8px' }} aria-label={T('monter')}>↑</button>
+                <button type="button" disabled={busy || i === sel.length - 1} onClick={() => { move(i, 1); resetOut() }} style={{ ...chip(false), padding: '2px 8px' }} aria-label={T('descendre')}>↓</button>
+                <button type="button" disabled={busy} onClick={() => { setSel(s => s.filter((_, j) => j !== i)); resetOut() }} style={{ ...chip(false), padding: '2px 8px' }} aria-label={T('retirer')}>✕</button>
+              </div>))}
+          </div>
+          {sel.length < limit && (
+            <div style={{ marginTop: 8 }}>
+              <input value={q} onChange={e => setQ(e.target.value)} placeholder={T('ajouterUneCarteJoueur')} disabled={busy} style={field} />
+              {hits.map(c => (
+                <button key={c.f} type="button" onClick={() => { setSel(s => [...s, c]); setQ(''); resetOut() }}
+                  style={{ display: 'flex', gap: 8, alignItems: 'center', width: '100%', background: 'none', border: 0, borderBottom: `1px solid ${rowLine}`, color: 'inherit', padding: 4, cursor: 'pointer', textAlign: 'left' }}>
+                  <img src={c.thumb || c.f} alt="" style={{ width: 24, aspectRatio: '5/7', objectFit: 'cover' }} /><span style={{ fontSize: 12 }}>＋ {c.n} <span style={{ color: mute }}>{[c.y, c.s].filter(Boolean).join(' · ')}</span></span>
+                </button>))}
+            </div>)}
+        </div>
+
+        {phase === 'loading' && <p style={{ fontSize: 13, color: mute }}>{T('lectureDesPhotos', { v0: Math.round(progress * 100) })}</p>}
         {phase === 'recording' && (<>
-          <div style={{ height: 10, background: '#17214a', marginTop: 10 }}><i style={{ display: 'block', height: '100%', width: `${progress * 100}%`, background: tpl.accent }} /></div>
-          <p style={{ fontSize: 12, color: '#aab3d1' }}>{T('enregistrementGardeCettePage', { v0: Math.ceil(total * (1 - progress)) })}</p>
+          <div style={{ height: 10, background: rowBg, marginTop: 10, borderRadius: E ? 5 : 0, overflow: 'hidden' }}><i style={{ display: 'block', height: '100%', width: `${progress * 100}%`, background: E ? '#003DA6' : tpl.accent }} /></div>
+          <p style={{ fontSize: 12, color: mute }}>{T('enregistrementGardeCettePage', { v0: Math.ceil(total * (1 - progress)) })}</p>
         </>)}
-        {phase === 'error' && <p style={{ color: '#ffd84d', fontSize: 13 }}>{err}</p>}
-        {phase === 'done' && mode === 'video' && videoUrl && <video src={videoUrl} controls playsInline loop autoPlay muted style={{ width: '100%', maxHeight: '55vh', background: '#000', display: 'block', marginTop: 12 }} />}
+        {phase === 'error' && <p style={{ color: E ? '#b45309' : '#ffd84d', fontSize: 13 }}>{err}</p>}
+        {phase === 'done' && mode === 'video' && videoUrl && <video src={videoUrl} controls playsInline loop autoPlay muted style={{ width: '100%', maxHeight: '55vh', background: '#000', display: 'block', marginTop: 12, borderRadius: E ? 8 : 0 }} />}
         {phase === 'done' && mode !== 'video' && (
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto', marginTop: 12 }}>
-            {imgs.map(i => <img key={i.url} src={i.url} alt="" style={{ height: 160, flex: 'none', border: '2px solid #243063' }} />)}
+            {imgs.map(i => <img key={i.url} src={i.url} alt="" style={{ height: 160, flex: 'none', border: `2px solid ${rowLine}` }} />)}
           </div>)}
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
-          {!busy && <button type="button" className="btn-main btn-primary" disabled={!sel.length} onClick={run}>{phase === 'done' ? T('redo') : mode === 'video' ? T('creerLaVideo') : mode === 'sheet' ? T('creerLaPlanche') : T('creerLeCarrousel')}</button>}
-          {phase === 'done' && <button type="button" className="btn-main btn-primary" onClick={saveAll}>{T('partager')}</button>}
-          {phase === 'done' && <button type="button" className="da-confirm-btn" onClick={downloadAll}>{T('download')}{mode === 'carousel' ? ` (${T('imgsN', { n: imgs.length })})` : ''}</button>}
-          {busy ? <button type="button" className="da-confirm-btn" onClick={() => { stopRef.current = true; setPhase('idle') }}>{T('annuler')}</button> : <button type="button" className="da-confirm-btn" onClick={onClose}>{T('fermer')}</button>}
-        </div>
+        {actions}
       </div>
-    </div>,
-    document.body,
+    </div>
   )
+  return embedded ? tree : createPortal(tree, document.body)
 }

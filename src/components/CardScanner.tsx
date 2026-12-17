@@ -1145,10 +1145,10 @@ export default function CardScanner({ src, onResult, onFallback, onAsIs, onClose
   }
 
   // Tourne l'image depuis l'original (évite la dégradation par compressions successives)
-  const handleRotate = async () => {
+  const handleRotate = async (dir: 1 | -1 = 1) => {
     const origImg = origImgRef.current
     if (!origImg || applying) return
-    const newRot = (rotation + 45) % 360
+    const newRot = (rotation + dir * 45 + 360) % 360
     setRotation(newRot)
 
     const rad = newRot * Math.PI / 180
@@ -1533,7 +1533,13 @@ export default function CardScanner({ src, onResult, onFallback, onAsIs, onClose
             style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.5)', background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', whiteSpace: 'nowrap' }}>
             {Math.round(zoom * 100)}% ↺
           </button>
-          <button onClick={handleRotate}
+          <button onClick={() => handleRotate(-1)}
+            title={t('scanner_rotate_45_left')}
+            aria-label={t('scanner_rotate_45_left')}
+            style={{ fontSize: 18, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px', color: 'rgba(255,255,255,0.7)', lineHeight: 1 }}>
+            ↺
+          </button>
+          <button onClick={() => handleRotate(1)}
             title={t('scanner_rotate_45')}
             aria-label={t('scanner_rotate_45')}
             style={{ fontSize: 18, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px', color: 'rgba(255,255,255,0.7)', lineHeight: 1 }}>
