@@ -23,6 +23,7 @@ import CollectionTagSelect from '@/components/CollectionTagSelect'
 import { detectBinderCards } from '@/lib/binderDetect'
 import { draftPut, draftDelete, draftPutMeta, draftLoad, draftClear, type DraftEntry } from '@/lib/lotDraft'
 import { makeUseT } from '@/lib/i18nFeature'
+import { parsePrice } from '@/lib/marketplace'
 
 const useT = makeUseT({
   weakNote: [' · emplacements estimés : {n} (contour jaune), ignorés tant que tu ne les coches pas', ' · estimated slots: {n} (yellow outline), skipped until you tick them', ' · geschätzte Plätze: {n} (gelbe Umrandung), übersprungen, bis du sie ankreuzt', ' · huecos estimados: {n} (contorno amarillo), omitidos hasta que los marques', ' · posizioni stimate: {n} (contorno giallo), ignorate finché non le spunti'],
@@ -128,6 +129,36 @@ const useT = makeUseT({
   ajouterDAutresCartes: ['Ajouter d’autres cartes', 'Add more cards', 'Weitere Karten hinzufügen', 'Añadir más cartas', 'Aggiungi altre carte'],
   avancementDeLAjout: ['Avancement de l’ajout', 'Upload progress', 'Fortschritt des Uploads', 'Progreso de la subida', 'Avanzamento del caricamento'],
   arreter: ['Arrêter', 'Stop', 'Stopp', 'Detener', 'Ferma'],
+  hintTitle: ['Comment corriger tes cartes', 'How to fix your cards', 'So korrigierst du deine Karten', 'Cómo corregir tus cartas', 'Come correggere le tue carte'],
+  hintBubble: ['Touche le bouton collection (en bas à droite de chaque carte) pour choisir sa collection, la mettre en vente / échange et fixer son prix.', 'Tap the collection button (bottom right of each card) to choose its collection, list it for sale / trade and set its price.', 'Tippe auf den Sammlungs-Button (unten rechts auf jeder Karte), um Sammlung, Verkauf / Tausch und Preis festzulegen.', 'Toca el botón de colección (abajo a la derecha de cada carta) para elegir su colección, ponerla en venta / intercambio y fijar su precio.', 'Tocca il pulsante collezione (in basso a destra di ogni carta) per scegliere la collezione, metterla in vendita / scambio e fissare il prezzo.'],
+  hintRow: ['Une fois les cartes lues par l’IA, touche le crayon ✎ (sous la croix) pour vérifier et corriger leurs infos avant l’ajout. ⇄ inverse le recto et le verso.', 'Once the AI has read the cards, tap the pencil ✎ (under the cross) to check and fix their info before adding. ⇄ swaps front and back.', 'Sobald die KI die Karten gelesen hat, tippe auf den Stift ✎ (unter dem Kreuz), um die Infos vor dem Hinzufügen zu prüfen und zu korrigieren. ⇄ tauscht Vorder- und Rückseite.', 'Cuando la IA haya leído las cartas, toca el lápiz ✎ (bajo la cruz) para revisar y corregir su info antes de añadir. ⇄ intercambia anverso y reverso.', 'Quando l’IA ha letto le carte, tocca la matita ✎ (sotto la croce) per controllare e correggere le info prima di aggiungere. ⇄ inverte fronte e retro.'],
+  sheetTitle: ['Collection, vente, prix', 'Collection, sale, price', 'Sammlung, Verkauf, Preis', 'Colección, venta, precio', 'Collezione, vendita, prezzo'],
+  sheetColl: ['Collection', 'Collection', 'Sammlung', 'Colección', 'Collezione'],
+  sheetSale: ['Vente / échange', 'Sale / trade', 'Verkauf / Tausch', 'Venta / intercambio', 'Vendita / scambio'],
+  collOnly: ['Collection seule', 'Collection only', 'Nur Sammlung', 'Solo colección', 'Solo collezione'],
+  saleTrade: ['À vendre / échanger', 'For sale / trade', 'Zu verkaufen / tauschen', 'En venta / intercambio', 'In vendita / scambio'],
+  priceOpt: ['Prix (optionnel)', 'Price (optional)', 'Preis (optional)', 'Precio (opcional)', 'Prezzo (opzionale)'],
+  samePrice: ['Même prix pour toutes (optionnel)', 'Same price for all (optional)', 'Gleicher Preis für alle (optional)', 'Mismo precio para todas (opcional)', 'Stesso prezzo per tutte (opzionale)'],
+  backToLot: ['Revenir au réglage du lot', 'Back to the batch setting', 'Zurück zur Einstellung des Stapels', 'Volver al ajuste del lote', 'Torna all’impostazione del lotto'],
+  applyBtn: ['Appliquer', 'Apply', 'Übernehmen', 'Aplicar', 'Applica'],
+  checkEdit: ['Vérifier / modifier', 'Check / edit', 'Prüfen / ändern', 'Revisar / editar', 'Controlla / modifica'],
+  saleShort: ['Vente', 'Sale', 'Verkauf', 'Venta', 'Vendita'],
+  readyLbl: ['Prête · vérifie les infos', 'Ready · check the info', 'Bereit · Infos prüfen', 'Lista · revisa la info', 'Pronta · controlla le info'],
+  savingLbl: ['Enregistrement…', 'Saving…', 'Speichern…', 'Guardando…', 'Salvataggio…'],
+  analyzeBtn: ['Analyser {n} cartes avec l’IA', 'Analyse {n} cards with AI', '{n} Karten mit KI analysieren', 'Analizar {n} cartas con IA', 'Analizza {n} carte con l’IA'],
+  reviewFirst: ['Vérifier les infos avant d’ajouter', 'Check the info before adding', 'Infos vor dem Hinzufügen prüfen', 'Revisar la info antes de añadir', 'Controlla le info prima di aggiungere'],
+  editTitle: ['Vérifier et modifier', 'Check and edit', 'Prüfen und ändern', 'Revisar y editar', 'Controlla e modifica'],
+  fPlayer: ['Joueur', 'Player', 'Spieler', 'Jugador', 'Giocatore'],
+  fTeam: ['Équipe', 'Team', 'Team', 'Equipo', 'Squadra'],
+  fYear: ['Année', 'Year', 'Jahr', 'Año', 'Anno'],
+  fBrand: ['Marque', 'Brand', 'Marke', 'Marca', 'Marca'],
+  fColl: ['Collection', 'Set', 'Kollektion', 'Colección', 'Collezione'],
+  fVari: ['Variation / Insert', 'Variant / Insert', 'Variante / Insert', 'Variación / Insert', 'Variazione / Insert'],
+  fNum: ['N° de carte', 'Card no.', 'Kartennr.', 'N.º de carta', 'N. carta'],
+  fPrint: ['Numérotation (ex. 12/99)', 'Numbering (e.g. 12/99)', 'Nummerierung (z. B. 12/99)', 'Numeración (p. ej. 12/99)', 'Numerazione (es. 12/99)'],
+  swapShort: ['Inverser', 'Swap', 'Tauschen', 'Invertir', 'Inverti'],
+  removeShort: ['Retirer', 'Remove', 'Entfernen', 'Quitar', 'Rimuovi'],
+  toComplete: ['À compléter', 'To complete', 'Zu ergänzen', 'Por completar', 'Da completare'],
   aucuneCarteAAjouter: ['Aucune carte à ajouter', 'No cards to add', 'Keine Karten zum Hinzufügen', 'Ninguna carta para añadir', 'Nessuna carta da aggiungere'],
 })
 type TFn = ReturnType<typeof useT>
@@ -141,11 +172,11 @@ type CropRes = { file: File; ok: boolean; quad?: Quad }
 // check : le recadrage automatique a échoué sur cette face (« à vérifier ») ; det : détection des coins faite dès l'ajout à la liste
 type Entry = { id: number; recto: Photo; verso: Photo | null; cropped?: boolean; src?: { recto?: SrcRef; verso?: SrcRef }; weak?: boolean; skip?: boolean; session?: number; slot?: number
   rawRecto?: File; rawVerso?: File; quadRecto?: Quad; quadVerso?: Quad; check?: { recto?: boolean; verso?: boolean }; det?: 'pending' | 'done' }
-type Status = 'wait' | 'detect' | 'upload' | 'scan' | 'done' | 'todo' | 'error'
+type Status = 'wait' | 'detect' | 'upload' | 'scan' | 'ready' | 'save' | 'done' | 'todo' | 'error'
 type Mode = 'alt' | 'split' | 'single'
 type Analysed = { full: HTMLCanvasElement; quads: Quad[]; weak: boolean[]; lattice: boolean; grid: [number, number]; overlay: string }
 type Binder = { id: number; A: Analysed; B: Analysed | null }
-type St = { s: Status; msg?: string; nom?: string }
+type St = { s: Status; msg?: string; nom?: string; id?: string; info?: string }
 
 const MAX_CARDS = 30
 const MAX_SIDE = 4096 // taille maximale gardée en mémoire pour une photo de page de classeur
@@ -156,6 +187,10 @@ let nextSession = 1
 
 const photoOf = (file: File): Photo => ({ file, url: URL.createObjectURL(file) })
 const isOver = (s?: Status) => s === 'done' || s === 'todo'
+// ligne d'info d'une carte lue par l'IA (année · marque collection · variation · n° · RC · AUTO)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const infoOf = (row: Record<string, any>) => [row.annee, [row.marque, row.collection].filter(Boolean).join(' '), row.variation, (row.num || row.card_number) ? '#' + (row.num || row.card_number) : '', row.rc ? 'RC' : '', row.auto ? 'AUTO' : ''].filter(Boolean).join(' · ')
+const isTodoRow = (nom: unknown) => !nom || nom === 'Carte à compléter'
 
 function buildEntries(photos: Photo[], mode: Mode): Entry[] {
   if (mode === 'single') return photos.map(p => ({ id: nextId++, recto: p, verso: null }))
@@ -277,6 +312,17 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
   // collection propre à une carte ('' = celle du lot, NONE = aucune collection)
   const NONE = '__none'
   const [cardTag, setCardTag] = useState<Record<number, string>>({})
+  const [lotPrice, setLotPrice] = useState('') // prix commun (optionnel) quand le lot est « à vendre / échanger »
+  const [cardSell, setCardSell] = useState<Record<number, { on: boolean; price: string }>>({}) // vente propre à une carte (absent = réglage du lot)
+  const readyRef = useRef(new Map<number, { row: Record<string, any>; uploaded: string[]; sig: string }>()) // eslint-disable-line @typescript-eslint/no-explicit-any
+  const [editId, setEditId] = useState<number | null>(null) // carte lue par l'IA, ouverte pour verification
+  const [review, setReview] = useState(true) // verifier les infos avant d'enregistrer
+  const [phase, setPhase] = useState<'read' | 'save'>('read')
+  useEffect(() => { try { if (localStorage.getItem('lotReview') === '0') setReview(false) } catch {} }, [])
+  const [optId, setOptId] = useState<number | null>(null) // carte dont la feuille « collection, vente, prix » est ouverte
+  const [reviewStart, setReviewStart] = useState<string | undefined>(undefined)
+  const [hintOpen, setHintOpen] = useState(false)
+  useEffect(() => { try { setHintOpen(localStorage.getItem('lotHintOff') !== '1') } catch { setHintOpen(true) } }, [])
   const [allTags, setAllTags] = useState<string[]>([])
   // liste des collections proposées : calculée UNE fois (elle était recalculée et retriée pour chaque carte à chaque mise à jour de l'écran)
   const tagOptions = useMemo(() => [...new Set([...allTags, ...(collectionTag ? [collectionTag] : [])])].sort(), [allTags, collectionTag])
@@ -300,6 +346,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
   const [status, setStatus] = useState<Record<number, St>>({})
   const cancelRef = useRef(false)
   const [binder, setBinder] = useState<Binder | null>(null)
+  const [binderOpen, setBinderOpen] = useState(false)
   const [binderMsg, setBinderMsg] = useState<string | null>(null)
   const [binderBusy, setBinderBusy] = useState(false)
   const [autoCorners, setAutoCorners] = useState(true)
@@ -368,6 +415,26 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
     setEntries(es => es.filter(x => x.id !== id))
     if (e?.src && !e.session) { if (e.src.recto) freeCanvas(e.src.recto.full); if (e.src.verso) freeCanvas(e.src.verso.full) }
   }
+  const dropReady = (id: number) => {
+    const rd = readyRef.current.get(id); readyRef.current.delete(id)
+    if (rd?.uploaded.length) supabase.storage.from('avatars').remove(rd.uploaded).catch(() => {})
+  }
+  useEffect(() => {
+    // une carte lue dont la photo a changé (coins, inversion) ou qui a été retirée doit être relue : on libère ses fichiers déjà envoyés
+    for (const [id, rd] of [...readyRef.current]) {
+      const e = entries.find(x => x.id === id)
+      if (!e || rd.sig !== e.recto.url + '|' + (e.verso?.url ?? '')) {
+        dropReady(id)
+        if (e && statusRef.current[id]?.s === 'ready') { const n = { ...statusRef.current }; delete n[id]; statusRef.current = n; setStatus(n) }
+      }
+    }
+  }, [entries]) // eslint-disable-line react-hooks/exhaustive-deps
+  const editReady = (id: number, patch: Record<string, unknown>) => {
+    const rd = readyRef.current.get(id); if (!rd) return
+    rd.row = { ...rd.row, ...patch }
+    const nom = isTodoRow(rd.row.nom) ? '' : String(rd.row.nom)
+    set(id, { ...(statusRef.current[id] ?? { s: 'ready' }), s: statusRef.current[id]?.s === 'error' ? 'error' : 'ready', nom, info: infoOf(rd.row) })
+  }
   const toggleSkip = (id: number) => setEntries(es => es.map(e => e.id === id ? { ...e, skip: !e.skip } : e))
   const swap = (id: number) => setEntries(es => es.map(e => e.id === id && e.verso ? { ...e, recto: e.verso, verso: e.recto, src: e.src?.verso ? { recto: e.src.verso, verso: e.src.recto } : e.src,
     rawRecto: e.rawVerso, rawVerso: e.rawRecto, quadRecto: e.quadVerso, quadVerso: e.quadRecto, check: e.check ? { recto: e.check.verso, verso: e.check.recto } : e.check } : e))
@@ -396,6 +463,7 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
     } catch { toast.error(T('photoIllisibleImpossibleD')) }
   }
   const clearAll = () => {
+    for (const id of [...readyRef.current.keys()]) dropReady(id)
     entries.forEach(e => { freePhotos(e); if (e.src) { if (e.src.recto) freeCanvas(e.src.recto.full); if (e.src.verso) freeCanvas(e.src.verso.full) } })
     if (binder) { freeCanvas(binder.A.full); if (binder.B) freeCanvas(binder.B.full) }
     setEntries([]); statusRef.current = {}; setStatus({}); setBinder(null); setBinderMsg(null)
@@ -595,6 +663,8 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
   const errN = included.filter(e => status[e.id]?.s === 'error').length
   const todoN = included.filter(e => status[e.id]?.s === 'todo').length
   const pendingN = included.length - doneN
+  const readToDoN = included.filter(e => !isOver(status[e.id]?.s) && !readyRef.current.has(e.id)).length
+  const progN = phase === 'read' ? included.filter(e => { const x = status[e.id]?.s; return x === 'ready' || x === 'done' || x === 'todo' || x === 'error' }).length : doneN + errN
   const skippedN = entries.length - included.length
 
   // only : ne traiter que cette carte (bouton « Réessayer » d'une carte en échec) ; sinon toutes celles qui restent
@@ -612,11 +682,11 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
     let chain: Promise<unknown> = Promise.resolve()
     const exclusive = <T,>(fn: () => Promise<T>): Promise<T> => { const p = chain.then(fn, fn); chain = p.catch(() => {}); return p }
 
-    const queue = entries.filter(e => !e.skip && !isOver(status[e.id]?.s) && (only === undefined || e.id === only))
-    queue.forEach(e => set(e.id, { s: 'wait' }))
+    // Deux temps : (1) lire = recadrage, envoi des photos, identification par l'IA -> carte « prête » (rien n'est encore enregistré) ;
+    // (2) ajouter = enregistrement des cartes prêtes, avec les infos corrigées, la collection, la vente et le prix.
     let added = 0
     const counted: Promise<unknown>[] = []
-    const processOne = async (e: Entry) => {
+    const readOne = async (e: Entry) => {
       const uploaded: string[] = []
       try {
         let rectoFile = e.recto.file, versoFile = e.verso?.file ?? null
@@ -674,32 +744,65 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
           format: horizontal ? 'horizontal' : 'standard', is_horizontal: horizontal, verso_is_horizontal: versoHorizontal,
           image_recto: imageRecto, image_verso: imageVerso, image_recto_hd: imageRectoHd, image_verso_hd: imageVersoHd, image_recto_thumb: imageRectoThumb,
           ...((lotJeu || getTcgGame(card?.jeu)) ? { jeu: lotJeu || String(card?.jeu).toLowerCase(), rarete: card?.rarete || null, langue: card?.langue || null } : {}),
-          notes_perso: nom ? null : 'À compléter (ajout en lot)', notes_perso_public: false,
-          collection_tag: (cardTag[e.id] === NONE ? '' : (cardTag[e.id] || collectionTag)) || null, disponible_vente: forSale, prix_vente: null, item_type: 'card',
+          notes_perso_public: false, item_type: 'card',
         }
-        let { error } = await supabase.from('cartes_manuelles').insert(row)
-        // colonne image_recto_thumb ajoutée par la migration 20261117 : tant qu'elle manque, on enregistre sans la miniature
-        if (error && /image_recto_thumb/.test(error.message)) { const { image_recto_thumb: _t, ...rest } = row; void _t; ({ error } = await supabase.from('cartes_manuelles').insert(rest)) }
-        if (error && /\b(jeu|rarete|langue)\b/.test(error.message)) { const { jeu: _j, rarete: _r, langue: _l, ...rest } = row as typeof row & { jeu?: string; rarete?: string | null; langue?: string | null }; void _j; void _r; void _l; ({ error } = await supabase.from('cartes_manuelles').insert(rest)) }
-        if (error) throw new Error(error.message)
-        galleryMemClear(uid)
-        // statistiques et badges recalculés une fois toutes les 10 cartes puis à la fin du lot (avant : après chaque carte)
-        const defer = ++added % 10 !== 0
-        counted.push(fetch('/api/card-added', { method: 'POST', headers: auth, body: JSON.stringify({ userId: uid, rc: row.rc, auto: row.auto, patch: row.patch, num: !!row.num, defer }) }).catch(() => {}))
-        if (nom) fetch('/api/wishlist-notify', { method: 'PUT', headers: auth, body: JSON.stringify({ card: { nom, equipe: row.equipe, annee: row.annee, marque: row.marque, collection: row.collection, variation: row.variation, num: row.num, rc: row.rc, auto: row.auto, patch: row.patch }, cardUserId: userId }) }).catch(() => {})
-        set(e.id, nom ? { s: 'done', nom } : { s: 'todo', msg: 'À compléter' })
+        readyRef.current.set(e.id, { row, uploaded, sig: e.recto.url + '|' + (e.verso?.url ?? '') })
+        set(e.id, { s: 'ready', nom, info: infoOf(row) })
       } catch (err: unknown) {
         // photos déjà envoyées mais carte non créée : on les retire pour ne pas laisser de fichiers orphelins
         if (uploaded.length) supabase.storage.from('avatars').remove(uploaded).catch(() => {})
         set(e.id, { s: 'error', msg: (err as Error)?.message || 'échec' })
       }
     }
-    let qi = 0
-    const worker = async () => { while (!cancelRef.current) { const e = queue[qi++]; if (!e) break; await processOne(e) } }
-    await Promise.all(Array.from({ length: Math.min(PARALLEL, queue.length) }, worker))
+    const saveOne = async (e: Entry) => {
+      const rd = readyRef.current.get(e.id); if (!rd) return
+      const prev = statusRef.current[e.id]
+      set(e.id, { ...prev, s: 'save' })
+      try {
+        const sell = cardSell[e.id] ?? { on: forSale, price: lotPrice }
+        const nom = isTodoRow(rd.row.nom) ? '' : String(rd.row.nom).trim()
+        const row = {
+          ...rd.row, nom: nom || 'Carte à compléter', notes_perso: nom ? null : 'À compléter (ajout en lot)',
+          collection_tag: (cardTag[e.id] === NONE ? '' : (cardTag[e.id] || collectionTag)) || null, disponible_vente: sell.on, prix_vente: sell.on ? parsePrice(sell.price) : null,
+        } as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+        let { data: ins, error } = await supabase.from('cartes_manuelles').insert(row).select('id').single()
+        // colonne image_recto_thumb ajoutée par la migration 20261117 : tant qu'elle manque, on enregistre sans la miniature
+        if (error && /image_recto_thumb/.test(error.message)) { const { image_recto_thumb: _t, ...rest } = row; void _t; ({ data: ins, error } = await supabase.from('cartes_manuelles').insert(rest).select('id').single()) }
+        if (error && /\b(jeu|rarete|langue)\b/.test(error.message)) { const { jeu: _j, rarete: _r, langue: _l, ...rest } = row as typeof row & { jeu?: string; rarete?: string | null; langue?: string | null }; void _j; void _r; void _l; ({ data: ins, error } = await supabase.from('cartes_manuelles').insert(rest).select('id').single()) }
+        if (error) throw new Error(error.message)
+        readyRef.current.delete(e.id)
+        galleryMemClear(uid)
+        // statistiques et badges recalculés une fois toutes les 10 cartes puis à la fin du lot (avant : après chaque carte)
+        const defer = ++added % 10 !== 0
+        counted.push(fetch('/api/card-added', { method: 'POST', headers: auth, body: JSON.stringify({ userId: uid, rc: row.rc, auto: row.auto, patch: row.patch, num: !!row.num, defer }) }).catch(() => {}))
+        if (nom) fetch('/api/wishlist-notify', { method: 'PUT', headers: auth, body: JSON.stringify({ card: { nom, equipe: row.equipe, annee: row.annee, marque: row.marque, collection: row.collection, variation: row.variation, num: row.num, rc: row.rc, auto: row.auto, patch: row.patch }, cardUserId: userId }) }).catch(() => {})
+        const newId = (ins as { id?: string } | null)?.id
+        set(e.id, nom ? { s: 'done', nom, id: newId, info: infoOf(row) } : { s: 'todo', msg: 'À compléter', id: newId, info: infoOf(row) })
+      } catch (err: unknown) {
+        set(e.id, { ...prev, s: 'error', msg: (err as Error)?.message || 'échec' })
+      }
+    }
+    const runQueue = async (queue: Entry[], one: (e: Entry) => Promise<void>) => {
+      let qi = 0
+      const worker = async () => { while (!cancelRef.current) { const x = queue[qi++]; if (!x) break; await one(x) } }
+      await Promise.all(Array.from({ length: Math.min(PARALLEL, queue.length) }, worker))
+    }
+    const pick = (ready: boolean) => entries.filter(e => !e.skip && !isOver(statusRef.current[e.id]?.s) && readyRef.current.has(e.id) === ready && (only === undefined || e.id === only))
+    const toRead = pick(false)
+    if (toRead.length) {
+      setPhase('read')
+      toRead.forEach(e => set(e.id, { s: 'wait' }))
+      await runQueue(toRead, readOne)
+      { const n = { ...statusRef.current }; for (const e of toRead) if (n[e.id]?.s === 'wait') delete n[e.id]; statusRef.current = n; setStatus(n) }
+    }
+    // on enregistre si rien n'était à lire (2e clic), ou si la vérification avant ajout est désactivée
+    if ((!toRead.length || !review) && !cancelRef.current) {
+      setPhase('save')
+      await runQueue(pick(true), saveOne)
+    }
     if (added % 10 !== 0) Promise.allSettled(counted).then(() => fetch('/api/card-added', { method: 'POST', headers: auth, body: JSON.stringify({ userId: uid, finalize: true }) })).catch(() => {})
     // les cartes arrêtées avant leur tour repassent « en attente »
-    { const n = { ...statusRef.current }; for (const e of queue) if (n[e.id]?.s === 'wait') delete n[e.id]; statusRef.current = n; setStatus(n) }
+    { const n = { ...statusRef.current }; for (const e of entries) if (n[e.id]?.s === 'wait') delete n[e.id]; statusRef.current = n; setStatus(n) }
     setRunning(false)
     releaseDone()
     if (aiNote) toast.error(aiNote)
@@ -722,18 +825,19 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
   // 283 · pastille d'état sur la miniature : roue pendant le traitement, coche verte quand la carte est ajoutée, point d'exclamation si elle est à compléter
   const badge = (s?: Status) => {
     if (!s || s === 'wait') return null
-    if (s === 'detect' || s === 'upload' || s === 'scan') return <span className="da-lot-badge run" role="img" aria-label="En cours" />
+    if (s === 'detect' || s === 'upload' || s === 'scan' || s === 'save') return <span className="da-lot-badge run" role="img" aria-label="En cours" />
+    if (s === 'ready') return <span className="da-lot-badge ok selection-check-pop" role="img" aria-label={T('readyLbl')}>✓</span>
     if (s === 'done') return <span className="da-lot-badge ok selection-check-pop" role="img" aria-label={T('ajoutee')}>✓</span>
     if (s === 'todo') return <span className="da-lot-badge todo selection-check-pop" role="img" aria-label={T('ajouteeACompleter')}>!</span>
     return <span className="da-lot-badge err" role="img" aria-label={T('echec2')}>✕</span>
   }
-  const label: Record<Status, string> = { wait: T('enAttente'), detect: T('detectionDesCoins'), upload: T('envoiDesPhotos'), scan: 'Identification…', done: T('ajoutee'), todo: T('ajouteeACompleter2'), error: T('echec2') }
+  const label: Record<Status, string> = { wait: T('enAttente'), detect: T('detectionDesCoins'), upload: T('envoiDesPhotos'), scan: 'Identification…', ready: T('readyLbl'), save: T('savingLbl'), done: T('ajoutee'), todo: T('ajouteeACompleter2'), error: T('echec2') }
   const idle = !running && !binderBusy
   const lastBinderEntries = binder ? entries.filter(e => e.session === binder.id) : []
   const canVerso = !!binder && !binder.B && lastBinderEntries.length > 0 && idle && !lastBinderEntries.some(e => isOver(status[e.id]?.s))
 
   return (
-    <div style={{ maxWidth: 820, margin: '0 auto', padding: '24px 16px 120px' }}>
+    <div className="lot-v2" style={{ maxWidth: 820, margin: '0 auto', padding: '24px 16px 120px' }}>
       <Link href={`/galerie/${userId}/ajouter`} style={{ fontSize: 13, textDecoration: 'underline' }} onClick={e => { if (running && !window.confirm(T('unAjoutEstEn'))) e.preventDefault() }}>{T('ajouterUneSeuleCarte')}</Link>
       <h1 style={{ margin: '10px 0 4px' }}>{T('ajouterPlusieursCartes')}</h1>
       <p style={{ color: 'var(--text2, #666)', margin: '0 0 18px' }}>{T('ajouteTesCartes')} <b>{T('parPhotosEnRafale')}</b>{T('verifieLaListePuis')}</p>
@@ -749,34 +853,33 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
         </div>
       )}
 
-      <div className="da-lot-label">{T('n1AjouteDesCartes')}</div>
+      <div className="da-lot-label" style={{ marginTop: 18 }}>{T('n1AjouteDesCartes')}</div>
       <input ref={inputRef} type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={e => { onPick(e.target.files); e.target.value = '' }} />
       <input ref={binderRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { onBinderRecto(e.target.files); e.target.value = '' }} />
       <input ref={versoRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { onBinderVerso(e.target.files); e.target.value = '' }} />
 
-      <div className="da-lot-box">
-        <button type="button" className="da-confirm-btn primary" onClick={() => inputRef.current?.click()} disabled={running}>{T('choisirDesPhotos')}</button>
-        <button type="button" className="da-confirm-btn" onClick={() => setBurst(true)} disabled={running} title={T('laCameraResteOuverte')}>🎞️ Mode rafale</button>
-        <div style={{ flex: '1 1 100%' }}>
-          <div className="da-lot-modes" role="radiogroup" aria-label={T('rangementDesPhotosChoisies')}>
-            {([['alt', T('modeAlt')], ['split', T('tousLesRectosPuis')], ['single', T('modeSingle')]] as const).map(([m, l]) => (
-              <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)} disabled={running}>{l}</button>
-            ))}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--text2, #666)', marginTop: 4 }}>{T('commentSontRangeesLes')}</div>
+      <div className="da-lot-box lot-src">
+        <div className="lot-modes" role="radiogroup" aria-label={T('rangementDesPhotosChoisies')}>
+          {([['alt', T('modeAlt')], ['split', T('tousLesRectosPuis')], ['single', T('modeSingle')]] as const).map(([m, l]) => (
+            <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)} disabled={running}>{l}</button>
+          ))}
         </div>
-      </div>
-
-      <div className="da-lot-box" style={{ marginTop: 10 }}>
-        <button type="button" className="da-confirm-btn" onClick={() => binderRef.current?.click()} disabled={running || binderBusy}>{T('pageDeClasseurPhoto')}</button>
-        {binder && <button type="button" className="da-confirm-btn" onClick={() => versoRef.current?.click()} disabled={!canVerso} title={binder.B ? T('versoDejaAjoute') : T('photoDeLaMeme')}>↩︎ {binder.B ? T('versoAjoute') : T('ajouterLeVersoDe')}</button>}
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>Disposition
-          <select aria-label={T('dispositionDeLaPage')} value={gridSel} onChange={e => changeGrid(e.target.value)} disabled={running || binderBusy} style={{ padding: '8px 10px' }}>
-            <option value="auto">Automatique</option>
-            {GRIDS.map(g => <option key={g} value={g}>{g.split('x').reverse().join(' × ')}</option>)}
-          </select>
-        </label>
-        <span style={{ fontSize: 13, color: 'var(--text2, #666)', flex: '1 1 100%' }}>{binderMsg || T('photographieUnePageDe')}</span>
+        <div className="lot-cap">{T('commentSontRangeesLes')}</div>
+        <div className="lot-tiles">
+          <button type="button" onClick={() => inputRef.current?.click()} disabled={running}><b>🖼️</b>{T('choisirDesPhotos')}</button>
+          <button type="button" onClick={() => setBurst(true)} disabled={running} title={T('laCameraResteOuverte')}><b>🎞️</b>Mode rafale</button>
+          <button type="button" onClick={() => { setBinderOpen(true); binderRef.current?.click() }} disabled={running || binderBusy}><b>📖</b>{T('pageDeClasseurPhoto')}</button>
+        </div>
+        {(binderOpen || binder) && <div className="lot-cap">{binderMsg || T('photographieUnePageDe')}</div>}
+        {(binderOpen || binder) && <div className="lot-binder">
+          <label>Disposition
+            <select aria-label={T('dispositionDeLaPage')} value={gridSel} onChange={e => changeGrid(e.target.value)} disabled={running || binderBusy}>
+              <option value="auto">Automatique</option>
+              {GRIDS.map(g => <option key={g} value={g}>{g.split('x').reverse().join(' × ')}</option>)}
+            </select>
+          </label>
+          {binder && <button type="button" className="da-confirm-btn" onClick={() => versoRef.current?.click()} disabled={!canVerso} title={binder.B ? T('versoDejaAjoute') : T('photoDeLaMeme')}>↩︎ {binder.B ? T('versoAjoute') : T('ajouterLeVersoDe')}</button>}
+        </div>}
       </div>
       {binder && (
         <details style={{ margin: '10px 0' }}>
@@ -785,34 +888,48 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
         </details>
       )}
 
-      <div className="da-lot-label" style={{ marginTop: 18 }}>{T('pourToutesLesCartes')}</div>
-      <div className="da-lot-box" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10, pointerEvents: running ? 'none' : undefined, opacity: running ? 0.6 : 1 }}>
-        <div>
-          <div style={{ fontSize: 13, marginBottom: 4 }}>Collection</div>
-          <CollectionTagSelect userId={ownerId} value={collectionTag} onChange={setCollectionTag} />
-        </div>
-        <div>
-          <div style={{ fontSize: 13, marginBottom: 4 }}>{T('typeDeCartes')}</div>
-          <select value={lotJeu} onChange={e => setLotJeu(e.target.value)} disabled={running}>
-            <option value="">🏀 Sport</option>
-            {TCG_GAMES.map(g => <option key={g.id} value={g.id}>{g.emoji} {g.label}</option>)}
-          </select>
-        </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
-          <input type="checkbox" checked={forSale} onChange={e => setForSale(e.target.checked)} disabled={running} /> {T('aVendreEchangerTu')}
-        </label>
-      </div>
-
       {entries.length > 0 && (
         <>
+        <div className="da-lot-label" style={{ marginTop: 18 }}>{T('pourToutesLesCartes')}</div>
+        <div className="da-lot-box lot-set" style={{ pointerEvents: running ? 'none' : undefined, opacity: running ? 0.6 : 1 }}>
+          <div>
+            <div className="lot-fl">Collection</div>
+            <CollectionTagSelect userId={ownerId} value={collectionTag} onChange={setCollectionTag} />
+          </div>
+          <div>
+            <div className="lot-fl">{T('typeDeCartes')}</div>
+            <select value={lotJeu} onChange={e => setLotJeu(e.target.value)} disabled={running}>
+              <option value="">🏀 Sport</option>
+              {TCG_GAMES.map(g => <option key={g.id} value={g.id}>{g.emoji} {g.label}</option>)}
+            </select>
+          </div>
+          <div style={{ gridColumn: '1 / -1' }}>
+            <label className="lot-sw">
+            <span className="lot-sw-t"><b>🏷️ {T('saleTrade')}</b></span>
+            <input type="checkbox" role="switch" checked={forSale} onChange={e => setForSale(e.target.checked)} disabled={running} />
+            <i aria-hidden="true" />
+          </label>
+          {forSale && <input className="lot-sw-price" inputMode="decimal" aria-label={T('samePrice')} placeholder={T('samePrice')} value={lotPrice} onChange={e => setLotPrice(e.target.value.replace(/[^0-9.,]/g, ''))} disabled={running} />}
+          </div>
+        </div>
+
           <div className="da-lot-label" style={{ marginTop: 18 }}>{T('n2VerifieLaListe')}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
             <span style={{ fontSize: 13, color: 'var(--text2, #666)' }}>{T('entriesN', { n: entries.length, max: MAX_CARDS })}{skippedN ? ` · ${T('skippedN', { n: skippedN })}` : ''}</span>
             {idle && <button type="button" className="da-lot-link" onClick={clearAll}>Tout effacer</button>}
           </div>
           <label className="da-lot-ai" style={{ marginTop: 0 }}><input type="checkbox" checked={autoCorners} onChange={e => setAutoCorners(e.target.checked)} disabled={running} /> {T('recadrerAutomatiquementLesPhotos')}</label>
+          <label className="da-lot-ai"><input type="checkbox" checked={review} onChange={e => { setReview(e.target.checked); try { localStorage.setItem('lotReview', e.target.checked ? '1' : '0') } catch {} }} disabled={running} /> {T('reviewFirst')}</label>
           <label className="da-lot-ai"><input type="checkbox" checked={useAI} onChange={e => setUseAI(e.target.checked)} disabled={running} /> {T('identifierLesCartesAvec')}</label>
         </>
+      )}
+
+      {entries.length > 0 && hintOpen && (
+        <div className="lot-hint">
+          <div><b>💡 {T('hintTitle')}</b><button type="button" aria-label="✕" onClick={() => { setHintOpen(false); try { localStorage.setItem('lotHintOff', '1') } catch {} }}>✕</button></div>
+          <p>🏷️ {T('hintBubble')}</p>
+          <p>👆 {T('hintRow')}</p>
+        </div>
       )}
 
       <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
@@ -830,13 +947,10 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{st?.nom || T('carte', { v0: i + 1 })}</div>
                 <div style={{ fontSize: 13, color: st?.s === 'error' ? '#ff8a8a' : st?.s === 'done' ? '#3ddc97' : 'var(--text2, #666)' }}>{e.skip && !st ? T('ignoree') : st ? (st.s === 'error' ? T('echec3', { v0: st.msg }) : label[st.s]) : label.wait}</div>
                 {st?.s === 'error' && idle && <button type="button" className="da-confirm-btn primary" style={{ marginTop: 6, padding: '6px 12px', fontSize: 13 }} onClick={() => run(e.id)}>{T('reessayerCetteCarte')}</button>}
-                {idle && !over && (
-                  <select aria-label={T('collectionDeLaCarte', { v0: i + 1 })} value={cardTag[e.id] || ''} onChange={ev => setCardTag(m => ({ ...m, [e.id]: ev.target.value }))} style={{ marginTop: 6, padding: '6px 8px', fontSize: 12, maxWidth: '100%' }}>
-                    <option value="">{T('collectionLbl')} {collectionTag ? T('leLot', { v0: collectionTag }) : T('aucuneLeLot')}</option>
-                    <option value={NONE}>{T('aucuneCollection')}</option>
-                    {tagOptions.map(t => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                )}
+                {st?.s === 'ready' && !st.nom && <span className="lot-ia todo">! {T('toComplete')}</span>}
+                {st?.info && <div className="lot-info">{st.info}</div>}
+                {over && st?.id && <button type="button" className="lot-pen" title={T('checkEdit')} aria-label={T('checkEdit')} onClick={() => { setReviewStart(st.id); setReviewOpen(true) }}>✎</button>}
+                {st?.s === 'ready' && idle && <button type="button" className="lot-pen" title={T('checkEdit')} aria-label={T('checkEdit')} onClick={() => setEditId(e.id)}>✎</button>}
                 {e.det === 'pending' && !over && <div style={{ fontSize: 12, color: 'var(--text2, #666)', marginTop: 4 }}>Recadrage en cours…</div>}
                 {(e.check?.recto || e.check?.verso) && !over && (
                   <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -848,8 +962,13 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
               </div>
               {idle && !over && (
                 <div className="da-lot-actions">
-                  {e.verso && <button type="button" onClick={() => swap(e.id)} title={T('inverserRectoEtVerso')} aria-label={T('inverserRectoEtVerso')}>⇄</button>}
-                  <button type="button" onClick={() => removeEntry(e.id)} title={T('retirerCetteCarte')} aria-label={T('retirerCetteCarte')}>✕</button>
+                {(() => {
+                    const sl = cardSell[e.id], on = sl ? sl.on : forSale, price = sl ? sl.price : lotPrice
+                    const tag = cardTag[e.id] === NONE ? T('aucuneCollection') : (cardTag[e.id] || collectionTag || T('aucuneCollection'))
+                    return <button type="button" className={'lot-pill lot-coll' + (on ? ' sale' : '') + ((sl || cardTag[e.id]) ? ' own' : '')} onClick={() => setOptId(e.id)} aria-label={T('sheetTitle')}>{on ? '🏷️ ' + (parsePrice(price) != null ? price + ' €' : T('saleShort')) : '📁 ' + tag} ▾</button>
+                  })()}
+                  {e.verso && <button type="button" className="lot-swap" onClick={() => swap(e.id)} title={T('inverserRectoEtVerso')} aria-label={T('inverserRectoEtVerso')}><svg className="lot-swapico" viewBox="0 0 28 18" width="26" height="17" aria-hidden="true"><rect x="1" y="2" width="9" height="14" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.4" /><rect x="18" y="2" width="9" height="14" rx="1.5" fill="currentColor" fillOpacity=".35" stroke="currentColor" strokeWidth="1.4" /><path d="M12 6h4m-1.5-1.5L16 6l-1.5 1.5M16 12h-4m1.5-1.5L12 12l1.5 1.5" stroke="currentColor" fill="none" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg><span className="lot-bl">{T('swapShort')}</span></button>}
+                  <button type="button" className="lot-rm" onClick={() => removeEntry(e.id)} title={T('retirerCetteCarte')} aria-label={T('retirerCetteCarte')}>✕</button>
                 </div>
               )}
             </div>
@@ -857,7 +976,54 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
         })}
       </div>
 
-      {reviewOpen && <LotReview userId={ownerId} count={doneN} onClose={() => setReviewOpen(false)} />}
+      {editId !== null && readyRef.current.get(editId) && (() => {
+        const rd = readyRef.current.get(editId)!
+        const idx = entries.findIndex(x => x.id === editId) + 1
+        const F = ({ l, k }: { l: string; k: string }) => <label className="lot-f"><span>{l}</span><input value={String(isTodoRow(rd.row[k]) && k === 'nom' ? '' : (rd.row[k] ?? ''))} onChange={ev => editReady(editId, { [k]: ev.target.value || (k === 'nom' ? 'Carte à compléter' : null) })} /></label>
+        return (
+          <div className="lot-sheet-bg" onClick={() => setEditId(null)}>
+            <div className="lot-sheet" role="dialog" aria-label={T('editTitle')} onClick={ev => ev.stopPropagation()}>
+              <div className="lot-sheet-h"><b>✏️ {T('carte', { v0: idx })} · {T('editTitle')}</b><button type="button" aria-label="✕" onClick={() => setEditId(null)}>✕</button></div>
+              <F l={T('fPlayer')} k="nom" />
+              <div className="lot-2c"><F l={T('fTeam')} k="equipe" /><F l={T('fYear')} k="annee" /><F l={T('fBrand')} k="marque" /><F l={T('fColl')} k="collection" /></div>
+              <F l={T('fVari')} k="variation" />
+              <div className="lot-2c"><F l={T('fNum')} k="card_number" /><F l={T('fPrint')} k="num" /></div>
+              <div className="lot-chips">{([['rc', 'RC'], ['auto', 'AUTO'], ['patch', 'PATCH']] as const).map(([k, l]) => <button key={k} type="button" className={'lot-chip' + (rd.row[k] ? ' on' : '')} onClick={() => editReady(editId, { [k]: !rd.row[k] })}>{l}</button>)}</div>
+              <button type="button" className="btn-main btn-primary" onClick={() => setEditId(null)}>{T('applyBtn')}</button>
+            </div>
+          </div>
+        )
+      })()}
+
+      {optId !== null && (() => {
+        const e = entries.find(x => x.id === optId); if (!e) return null
+        const idx = entries.findIndex(x => x.id === optId) + 1
+        const sl = cardSell[optId], on = sl ? sl.on : forSale, price = sl ? sl.price : lotPrice
+        const curTag = cardTag[optId] || ''
+        return (
+          <div className="lot-sheet-bg" onClick={() => setOptId(null)}>
+            <div className="lot-sheet" role="dialog" aria-label={T('sheetTitle')} onClick={ev => ev.stopPropagation()}>
+              <div className="lot-sheet-h"><b>⚙️ {T('carte', { v0: idx })} · {T('sheetTitle')}</b><button type="button" aria-label="✕" onClick={() => setOptId(null)}>✕</button></div>
+              <div className="lot-lab">{T('sheetColl')}</div>
+              <select aria-label={T('sheetColl')} value={curTag} onChange={ev => setCardTag(m => { const n = { ...m }; if (ev.target.value === '') delete n[optId]; else n[optId] = ev.target.value; return n })}>
+                <option value="">{collectionTag ? T('leLot', { v0: collectionTag }) : T('aucuneLeLot')}</option>
+                <option value={NONE}>{T('aucuneCollection')}</option>
+                {tagOptions.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+              <div className="lot-lab">{T('sheetSale')}</div>
+              <div className="lot-seg">
+                <button type="button" className={!on ? 'on' : ''} onClick={() => setCardSell(m => ({ ...m, [optId]: { on: false, price: '' } }))}>📦 {T('collOnly')}</button>
+                <button type="button" className={on ? 'on sale' : ''} onClick={() => setCardSell(m => ({ ...m, [optId]: { on: true, price: m[optId]?.price ?? lotPrice } }))}>🏷️ {T('saleTrade')}</button>
+              </div>
+              {on && <input inputMode="decimal" aria-label={T('priceOpt')} placeholder={T('priceOpt')} value={price} onChange={ev => setCardSell(m => ({ ...m, [optId]: { on: true, price: ev.target.value.replace(/[^0-9.,]/g, '') } }))} />}
+              {(sl || curTag) && <button type="button" className="lot-link" onClick={() => { setCardSell(m => { const n = { ...m }; delete n[optId]; return n }); setCardTag(m => { const n = { ...m }; delete n[optId]; return n }) }}>↺ {T('backToLot')}</button>}
+              <button type="button" className="btn-main btn-primary" onClick={() => setOptId(null)}>{T('applyBtn')}</button>
+            </div>
+          </div>
+        )
+      })()}
+
+      {reviewOpen && <LotReview userId={ownerId} count={doneN} startId={reviewStart} onClose={() => { setReviewOpen(false); setReviewStart(undefined) }} />}
       {burst && <BurstCamera maxCards={Math.max(1, MAX_CARDS - entries.length)} onDone={onBurstDone} onClose={() => setBurst(false)} />}
       {editing && (() => { const ref = entries.find(x => x.id === editing.id)?.src?.[editing.side]; return ref ? <CornerEditor full={ref.full} quad={ref.quad} label={T('carte2', { v0: entries.findIndex(x => x.id === editing.id) + 1, v1: editing.side })} onSave={saveCorners} onCancel={() => setEditing(null)} /> : null })()}
 
@@ -872,12 +1038,13 @@ export default function AjoutLotPage({ params }: { params: Promise<{ userId: str
             </div>
           ) : (
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-              {running && <div className="da-lot-progress" role="progressbar" aria-valuemin={0} aria-valuemax={included.length} aria-valuenow={doneN + errN} aria-label={T('avancementDeLAjout')}><i style={{ width: `${Math.round(((doneN + errN) / Math.max(1, included.length)) * 100)}%` }} /></div>}
+              {running && <div className="da-lot-progress" role="progressbar" aria-valuemin={0} aria-valuemax={included.length} aria-valuenow={progN} aria-label={T('avancementDeLAjout')}><i style={{ width: `${Math.round((progN / Math.max(1, included.length)) * 100)}%` }} /></div>}
               {!running && doneN > 0 && <span style={{ fontSize: 13, flex: '1 1 100%' }}>{T('addedShort', { n: doneN })}{errN ? ` · ${T('failedN', { n: errN })}` : ''} · {T('remainingN', { n: pendingN })}</span>}
               {running && <button type="button" className="da-confirm-btn" onClick={() => { cancelRef.current = true }}>{T('arreter')}</button>}
               <button type="button" className="btn-main btn-primary" style={{ flex: 1 }} disabled={running || pendingN === 0} onClick={() => run()}>
-                {running ? T('running', { a: doneN + errN, b: included.length })
+                {running ? T('running', { a: progN, b: included.length })
                   : pendingN === 0 ? T('aucuneCarteAAjouter')
+                  : (readToDoN > 0 && review) ? T('analyzeBtn', { n: readToDoN })
                   : errN > 0 ? (pendingN > errN ? T('retryAnd', { n: errN, p: pendingN }) : T('retryErr', { n: errN }))
                   : doneN > 0 ? T('resume', { n: pendingN })
                   : T(pendingN > 1 ? 'addManyBtn' : 'addOneBtn', { n: pendingN })}

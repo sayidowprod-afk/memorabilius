@@ -68,13 +68,14 @@ export function It() {
         <li><strong>Supabase, Inc.</strong> — hosting del database, delle immagini e dell’autenticazione. <em>Regione: Unione Europea.</em></li>
         <li><strong>Vercel Inc.</strong> — hosting dell’applicazione ed esecuzione delle funzioni server (Stati Uniti).</li>
         <li><strong>Google LLC (API Gemini)</strong> — analisi automatica delle <strong>immagini delle carte</strong> inviate dall’utente per estrarne le informazioni (giocatore, set, variante…). Vengono trasmesse solo le immagini delle carte sottoposte ad analisi. Lo stesso vale, su tua richiesta, per gli <strong>screenshot degli ordini</strong> (ad esempio Vinted) che aggiungi in «I miei acquisti»: servono solo a leggere titolo, importi e data e non vengono conservati da Memorabilius.</li>
+        <li><strong>Anthropic PBC (API Claude)</strong> — analisi automatica delle <strong>immagini delle carte</strong> inviate dall’utente per estrarne le informazioni (giocatore, set, variante…), in aggiunta a Google o al suo posto. Vengono trasmesse solo le immagini delle carte sottoposte ad analisi (fronte e, se presente, retro), senza il tuo nome né il tuo identificativo.</li>
         <li><strong>eBay</strong> — stima indicativa del valore delle carte. Vengono trasmesse solo <strong>parole chiave di ricerca</strong> (nome della carta, anno, set…); <strong>nessun dato personale identificativo</strong> viene inviato.</li>
         <li><strong>eBay (account collegato, facoltativo)</strong> — se colleghi il tuo account a «I miei acquisti», Memorabilius legge le tue offerte, acquisti, articoli osservati e vendite su eBay, in sola lettura, con la tua autorizzazione data direttamente su eBay.</li>
       </ul>
 
       <h2>5. Trasferimenti al di fuori dell’Unione Europea</h2>
       <p>
-        Alcuni responsabili (Vercel, Google) sono situati negli Stati Uniti. Tali trasferimenti sono
+        Alcuni responsabili (Vercel, Google, Anthropic) sono situati negli Stati Uniti. Tali trasferimenti sono
         coperti dalle garanzie adeguate previste dal GDPR (clausole contrattuali tipo e/o certificazione
         Data Privacy Framework). Per quanto possibile, i dati di base sono ospitati in una regione
         dell’<strong>Unione Europea</strong> presso Supabase.

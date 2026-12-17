@@ -1172,6 +1172,8 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
               interiorLeft={popup.il}
               interiorRight={popup.ir}
               accent={accent}
+              horizontal={!!popup.is_horizontal || popup.format === 'horizontal'}
+              patch={!!popup.patch}
             />
           </div>
         ) : (
@@ -1645,7 +1647,7 @@ export default function Viewer3D({ popup, accent, onClose, onNext, onPrev, getTa
                 // visuellement (angles normaux + quasi-profil, fond clair et
                 // sombre) avant d'ajuster ces valeurs -- un essai precedent avait
                 // l'air correct en theorie mais rendait mal en pratique.
-                const half = isSlabFmt ? 11 : 3
+                const half = isSlabFmt ? 11 : (popup.patch ? 6 : 3) // carte patch = 2 fois l'épaisseur d'une carte normale (comme un booklet fermé)
                 const edge = isSlabFmt ? (
                   <>
                     {/* Tranches translucides (visibles à la rotation) */}

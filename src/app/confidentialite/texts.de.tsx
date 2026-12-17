@@ -68,13 +68,14 @@ export function De() {
         <li><strong>Supabase, Inc.</strong> — Hosting der Datenbank, der Bilder und der Authentifizierung. <em>Region: Europäische Union.</em></li>
         <li><strong>Vercel Inc.</strong> — Hosting der Anwendung und Ausführung der Serverfunktionen (USA).</li>
         <li><strong>Google LLC (Gemini-API)</strong> — automatische Analyse der vom Nutzer gesendeten <strong>Kartenbilder</strong>, um Informationen zu extrahieren (Spieler, Set, Variante…). Nur die zur Analyse eingereichten Kartenbilder werden übermittelt. Dasselbe gilt auf deinen Wunsch für <strong>Bestell-Screenshots</strong> (z. B. Vinted), die du unter „Meine Käufe“ hinzufügst: Sie dienen nur dazu, Titel, Beträge und Datum zu lesen, und werden von Memorabilius nicht gespeichert.</li>
+        <li><strong>Anthropic PBC (Claude-API)</strong> — automatische Analyse der vom Nutzer gesendeten <strong>Kartenbilder</strong>, um Informationen zu extrahieren (Spieler, Set, Variante…), zusätzlich zu oder anstelle von Google. Nur die zur Analyse eingereichten Kartenbilder (Vorderseite und gegebenenfalls Rückseite) werden übermittelt, ohne deinen Namen oder deine Nutzerkennung.</li>
         <li><strong>eBay</strong> — unverbindliche Schätzung des Kartenwerts. Es werden nur <strong>Suchbegriffe</strong> (Kartenname, Jahr, Set…) übermittelt; <strong>keine identifizierenden personenbezogenen Daten</strong> werden gesendet.</li>
         <li><strong>eBay (verknüpftes Konto, optional)</strong> — wenn du dein Konto mit „Meine Käufe“ verknüpfst, liest Memorabilius deine Gebote, Käufe, beobachteten Artikel und Verkäufe bei eBay schreibgeschützt aus, mit deiner direkt bei eBay erteilten Autorisierung.</li>
       </ul>
 
       <h2>5. Übermittlungen außerhalb der Europäischen Union</h2>
       <p>
-        Einige Auftragsverarbeiter (Vercel, Google) befinden sich in den USA. Diese Übermittlungen sind
+        Einige Auftragsverarbeiter (Vercel, Google, Anthropic) befinden sich in den USA. Diese Übermittlungen sind
         durch die von der DSGVO vorgesehenen geeigneten Garantien abgesichert (Standardvertragsklauseln
         und/oder Zertifizierung nach dem Data Privacy Framework). Soweit möglich, werden die Basisdaten bei
         Supabase in einer Region der <strong>Europäischen Union</strong> gehostet.

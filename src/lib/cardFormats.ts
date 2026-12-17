@@ -22,9 +22,9 @@ export const CARD_FORMATS: CardFormatDef[] = [
 ]
 
 // Formats proposés dans le sélecteur d'ajout/édition (on garde CARD_FORMATS complet
-// pour l'affichage des cartes existantes en mini/oversized/carré/panorama).
+// pour l'affichage des cartes existantes en mini/oversized/carré/panorama/japonaise/tobacco).
 export const SELECTABLE_FORMATS: CardFormatDef[] = CARD_FORMATS.filter(
-  f => !['mini', 'oversized', 'square', 'panorama'].includes(f.id)
+  f => !['mini', 'oversized', 'square', 'panorama', 'japanese', 'tobacco'].includes(f.id)
 )
 
 export function getFormat(id: string | null | undefined): CardFormatDef {

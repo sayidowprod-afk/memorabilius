@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { checkAiRateLimit } from '@/lib/rateLimit'
 import sharp from 'sharp'
-import { scanWithHaiku } from '@/lib/scanHaiku'
+import { scanWithHaiku, cleanScan } from '@/lib/scanHaiku'
 
 async function compressImage(base64: string): Promise<string> {
   const buf = Buffer.from(base64, 'base64')
@@ -135,7 +135,7 @@ export async function POST(req: NextRequest) {
     // Seulement si SCAN_PROVIDER=haiku ; s'il échoue ou ne lit rien, on retombe sur le circuit habituel (Modal / Gemini).
     if (process.env.SCAN_PROVIDER === 'haiku' && itemType !== 'memorabilia') {
       const card = await scanWithHaiku(imageBase64, imageBase64Verso, ebayHints)
-      if (card) return NextResponse.json(card)
+      if (card) return NextResponse.json(cleanScan(card))
     }
 
     const modalUrl = process.env.MODAL_SCAN_URL

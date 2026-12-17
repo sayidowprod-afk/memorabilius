@@ -58,6 +58,7 @@ type PCType = 'player' | 'team' | 'collection'
 interface PCEntry {
   id: string; type: PCType; name: string
   manualChecks?: Record<string, boolean>   // PC equipe : joueurs coches / decoches a la main dans la liste de la franchise
+  manualAutos?: Record<string, boolean>    // PC equipe : « j'ai son auto » coche / decoche a la main (onglet Autos de la franchise)
   firstName?: string; lastName?: string; addedAt: number
   kit?: string   // PC joueur avec figurine : tenue choisie ('dom' par défaut, 'ext', 'alt')
 }
@@ -357,6 +358,15 @@ export default function MesPCTab({ cards, cardsLoaded = true, userId, accent, da
                 if (value === undefined) delete cur[key]
                 else cur[key] = value
                 const updated = { ...frOpen, manualChecks: cur }
+                savePCs(pcs.map(p => (p.id === frOpen.id ? updated : p)))
+                setFrOpen(updated)
+              } : undefined}
+              autoOverrides={frOpen.manualAutos || {}}
+              onToggleAuto={isOwner ? (key, value) => {
+                const cur = { ...(frOpen.manualAutos || {}) }
+                if (value === undefined) delete cur[key]
+                else cur[key] = value
+                const updated = { ...frOpen, manualAutos: cur }
                 savePCs(pcs.map(p => (p.id === frOpen.id ? updated : p)))
                 setFrOpen(updated)
               } : undefined} />

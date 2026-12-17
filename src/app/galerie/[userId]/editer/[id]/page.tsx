@@ -21,6 +21,8 @@ import { useLang } from '@/lib/LangContext'
 import CardScanner from '@/components/CardScanner'
 import CollectionTagSelect from '@/components/CollectionTagSelect'
 import { SELECTABLE_FORMATS, getFormat } from '@/lib/cardFormats'
+import FormatPicker from '@/components/FormatPicker'
+import SaleDrawer from '@/components/SaleDrawer'
 import { askConfirm } from '@/components/ConfirmHost'
 import { makeUseT } from '@/lib/i18nFeature'
 
@@ -741,7 +743,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
   )
 
   return (
-    <div key="page" style={{ maxWidth: 700, margin: '40px auto', fontFamily: 'Inter, sans-serif', padding: '0 10px' }}>
+    <div key="page" className="ac-v2" style={{ maxWidth: 700, margin: '40px auto', fontFamily: 'Inter, sans-serif', padding: '0 10px' }}>
 
       {/* Bandeau modification groupée */}
       {isQueueMode && (
@@ -787,31 +789,26 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
         {t('addcard_title_edit')}
       </h1>
 
-      <form onSubmit={handleSubmit}>
-        {/* Toggle booklet */}
-        <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button type="button"
-            onClick={() => setForm(f => ({ ...f, booklet: !f.booklet }))}
-            style={{
-              background: form.booklet ? '#7b1fa2' : '#f0f0f0',
-              color: form.booklet ? 'white' : '#555',
-              border: 'none', borderRadius: 20, padding: '10px 20px',
-              fontWeight: 800, fontSize: 13, cursor: 'pointer', transition: '0.2s',
-            }}>
-            📖 BOOKLET
-          </button>
-          {form.booklet && <span style={{ fontSize: 12, color: '#888' }}>{T('ajoutezLes4Photos')}</span>}
-        </div>
+      <form onSubmit={handleSubmit} className="ac-form">
+        <div className="ac-left">
+        {/* Format : 5 vignettes ; booklet = 2 cartes cote a cote (vertical : 2 portraits, horizontal : 2 paysages) */}
+        {form.item_type === 'card' && !isTcg(form.jeu) && (
+          <div style={{ marginBottom: 16 }}>
+            <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 10 }}>Format</label>
+            <FormatPicker format={form.format} booklet={form.booklet} onChange={(format, booklet) => setForm(f => ({ ...f, format, booklet, is_horizontal: format === 'horizontal' }))} />
+            {form.booklet && <span style={{ display: 'block', fontSize: 12, color: '#888', marginTop: 8 }}>{T('ajoutezLes4Photos')}</span>}
+          </div>
+        )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 24 }}>
+        <div className="ac-photos" style={{ marginBottom: 24 }}>
           <ImageUploader side="recto" label={t('addcard_front_cover')} preview={previewRecto} uploading={uploadingRecto} aspect={form.is_horizontal ? '3.5/2.5' : undefined} />
           <ImageUploader side="verso" label={t('addcard_back_cover')} preview={previewVerso} uploading={uploadingVerso} aspect={(form.verso_is_horizontal ?? form.is_horizontal) ? '3.5/2.5' : undefined} />
         </div>
 
         {form.booklet && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 24 }}>
-            <ImageUploader side="il" label={t('addcard_interior_left')} preview={previewIL} uploading={uploadingIL} aspect="3.5/2.5" />
-            <ImageUploader side="ir" label={t('addcard_interior_right')} preview={previewIR} uploading={uploadingIR} aspect="3.5/2.5" />
+          <div className="ac-photos" style={{ marginBottom: 24 }}>
+            <ImageUploader side="il" label={t('addcard_interior_left')} preview={previewIL} uploading={uploadingIL} aspect={form.format === 'horizontal' ? '3.5/2.5' : undefined} />
+            <ImageUploader side="ir" label={t('addcard_interior_right')} preview={previewIR} uploading={uploadingIR} aspect={form.format === 'horizontal' ? '3.5/2.5' : undefined} />
           </div>
         )}
 
@@ -837,7 +834,9 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
           </div>
         )}
 
-        <div style={{ background: 'white', borderRadius: 16, padding: 30, boxShadow: '0 4px 20px rgba(0,0,0,0.08)', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        </div>
+
+        <div className="ac-card" style={{ background: 'white', borderRadius: 16, padding: 30, boxShadow: '0 4px 20px rgba(0,0,0,0.08)', display: 'flex', flexDirection: 'column', gap: 18 }}>
           {isTcg(form.jeu) && <TcgKindPicker value={form.jeu} lang={lang} onChange={jeu => setForm(f => ({ ...f, jeu: jeu || f.jeu, marque: getTcgGame(jeu)?.publisher || f.marque }))} />}
           <div style={{ display: isTcg(form.jeu) ? 'none' : undefined }}>
             <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 10 }}>{t('addcard_item_type')}</label>
@@ -860,27 +859,6 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
             </div>
           </div>
 
-          {form.item_type === 'card' && !isTcg(form.jeu) && (
-          <div>
-            <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 10 }}>Format</label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {SELECTABLE_FORMATS.map(fmt => (
-                <button key={fmt.id} type="button" onClick={() => setForm({ ...form, format: fmt.id })}
-                  style={{
-                    padding: '8px 14px', borderRadius: 10, cursor: 'pointer', fontWeight: 700, fontSize: 12, transition: '0.15s',
-                    border: form.format === fmt.id ? '2px solid #003DA6' : '2px solid #e0e0e0',
-                    background: form.format === fmt.id ? '#003DA6' : 'white',
-                    color: form.format === fmt.id ? 'white' : '#333',
-                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minWidth: 64,
-                  }}>
-                  <span style={{ fontSize: 18, lineHeight: 1 }}>{fmt.icon}</span>
-                  <span>{fmt.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-          )}
-
           {isTcg(form.jeu) ? (
             <>
               <TcgFields lang={lang} form={form} onChange={patch => setForm(f => ({ ...f, ...patch }))} />
@@ -889,6 +867,8 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
             </>
           ) : (
           <>
+          <div className="ac-box">
+          <div className="ac-sec"><i>👤</i>{t('addcard_sec_player')}</div>
           <div>
             <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>
               {t('addcard_player_name')}
@@ -906,7 +886,10 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
               <input value={form.annee} onChange={e => setForm({ ...form, annee: e.target.value })} placeholder={t('addcard_ex_year')} />
             </div>
           </div>
+          </div>
 
+          <div className="ac-box">
+          <div className="ac-sec"><i>🃏</i>{t('addcard_sec_card')}</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>{t('picker_brand')}</label>
@@ -955,7 +938,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
 
           {form.item_type !== 'memorabilia' ? (
             <>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+              <div className="ac-g3">
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>Grade</label>
                   <input value={form.grade} onChange={e => setForm({ ...form, grade: e.target.value })} placeholder={t('addcard_ex_grade')} />
@@ -999,10 +982,13 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
               </div>
             </>
           )}
+          </div>
 
           </>
           )}
 
+          <div className="ac-box">
+          <div className="ac-sec"><i>📁</i>{t('addcard_sec_storage')}</div>
           <div>
             <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>
               {t('addcard_add_to_collection_placeholder')}
@@ -1010,53 +996,18 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
             <CollectionTagSelect userId={userId} value={form.collection_tag} onChange={tag => setForm({ ...form, collection_tag: tag })} />
           </div>
 
-          {/* Disponibilité vente / trade */}
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '10px 14px', borderRadius: 10, border: `2px solid ${form.disponible_vente ? '#003DA6' : '#e0e0e0'}`, background: form.disponible_vente ? '#f0f4ff' : 'white', transition: '0.15s' }}>
-            <div onClick={() => setForm(f => ({ ...f, disponible_vente: !f.disponible_vente }))}
-              style={{ width: 36, height: 20, borderRadius: 10, background: form.disponible_vente ? '#003DA6' : '#ddd', position: 'relative', flexShrink: 0, transition: '0.2s' }}>
-              <div style={{ position: 'absolute', top: 2, left: form.disponible_vente ? 18 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: '0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
-            </div>
-            <span style={{ fontWeight: 700, fontSize: 13, color: form.disponible_vente ? '#003DA6' : '#666' }}>
-              {t('addcard_available_sale')}
-            </span>
-          </label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <label htmlFor="qte" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888' }}>Exemplaires</label>
-            <input id="qte" type="number" inputMode="numeric" min={1} max={999} value={form.quantite} onChange={e => setForm(f => ({ ...f, quantite: e.target.value }))}
-              style={{ width: 80, padding: '8px 10px', borderRadius: 8, border: '1.5px solid #ddd', fontSize: 14 }} />
-            <span style={{ fontSize: 12, color: '#888' }}>{T('memeCarteEnPlusieurs')}</span>
-          </div>
-          <PriceFormField value={form.prix_vente} onChange={v => setForm(f => ({ ...f, prix_vente: v }))} isPublic={form.disponible_vente} onPublicChange={v => setForm(f => ({ ...f, disponible_vente: v }))} />
-          {form.disponible_vente && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 14px', borderRadius: 10, background: '#f0f4ff', border: '2px solid #003DA6' }}>
-              <div>
-                <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#009B77', display: 'block', marginBottom: 4 }}>🛍️ Lien Vinted (facultatif)</label>
-                <input type="url" value={form.lien_vinted} onChange={e => setForm({ ...form, lien_vinted: e.target.value })}
-                  placeholder="https://www.vinted.fr/items/..."
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid #cce0d4', fontSize: 13, outline: 'none', boxSizing: 'border-box' }} />
-              </div>
-              <div>
-                <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#E53238', display: 'block', marginBottom: 4 }}>🛒 Lien eBay (facultatif)</label>
-                <input type="url" value={form.lien_ebay} onChange={e => setForm({ ...form, lien_ebay: e.target.value })}
-                  placeholder="https://www.ebay.fr/itm/..."
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid #f5c6c7', fontSize: 13, outline: 'none', boxSizing: 'border-box' }} />
-              </div>
-            </div>
-          )}
-
           {isTcg(form.jeu) ? null : form.item_type !== 'memorabilia' ? (
           <div>
             <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 10 }}>{t('addcard_features')}</label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <div className="feat-row">
               {[
                 { key: 'rc', label: 'RC', activeBg: '#F97316' },
                 { key: 'auto', label: 'AUTO', activeBg: '#3B82F6' },
                 { key: 'patch', label: 'PATCH', activeBg: '#EF4444' },
                 { key: 'printing_plate', label: 'PRINTING PLATE', activeBg: '#111827' },
-                { key: 'booklet', label: '📖 BOOKLET', activeBg: '#7b1fa2' },
               ].map(tag => (
                 <button key={tag.key} type="button" onClick={() => setForm({ ...form, [tag.key]: !(form as any)[tag.key] })}
-                  style={{ padding: '10px 20px', border: 'none', borderRadius: 20, cursor: 'pointer', fontWeight: 900, fontSize: 13, transition: '0.2s',
+                  style={{ border: 'none', borderRadius: 20, cursor: 'pointer', fontWeight: 900, transition: '0.2s',
                     background: (form as any)[tag.key] ? tag.activeBg : '#f0f0f0', color: (form as any)[tag.key] ? 'white' : '#333' }}>
                   {tag.label}
                 </button>
@@ -1111,6 +1062,46 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
             </div>
           </div>
 
+          </div>
+
+          {/* Vente / Trade : volet repliable (replie par defaut, ouvert si la carte est deja en vente) */}
+          <SaleDrawer title={t('addcard_sale_title')} badge={t('addcard_sale_badge')} active={form.disponible_vente}
+            subtitle={form.disponible_vente ? `${t('addcard_sale_on')}${form.prix_vente ? ' · ' + form.prix_vente + ' €' : ''} · ${form.quantite || 1}` : t('addcard_sale_sub')}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '10px 14px', borderRadius: 10, border: `2px solid ${form.disponible_vente ? '#003DA6' : '#e0e0e0'}`, background: form.disponible_vente ? '#f0f4ff' : 'white', transition: '0.15s' }}>
+            <div onClick={() => setForm(f => ({ ...f, disponible_vente: !f.disponible_vente }))}
+              style={{ width: 36, height: 20, borderRadius: 10, background: form.disponible_vente ? '#003DA6' : '#ddd', position: 'relative', flexShrink: 0, transition: '0.2s' }}>
+              <div style={{ position: 'absolute', top: 2, left: form.disponible_vente ? 18 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: '0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
+            </div>
+            <span style={{ fontWeight: 700, fontSize: 13, color: form.disponible_vente ? '#003DA6' : '#666' }}>
+              {t('addcard_available_sale')}
+            </span>
+          </label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <label htmlFor="qte" style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888' }}>Exemplaires</label>
+            <input id="qte" type="number" inputMode="numeric" min={1} max={999} value={form.quantite} onChange={e => setForm(f => ({ ...f, quantite: e.target.value }))}
+              style={{ width: 80, padding: '8px 10px', borderRadius: 8, border: '1.5px solid #ddd', fontSize: 14 }} />
+            <span style={{ fontSize: 12, color: '#888' }}>{T('memeCarteEnPlusieurs')}</span>
+          </div>
+          <PriceFormField value={form.prix_vente} onChange={v => setForm(f => ({ ...f, prix_vente: v }))} isPublic={form.disponible_vente} onPublicChange={v => setForm(f => ({ ...f, disponible_vente: v }))} />
+          {form.disponible_vente && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 14px', borderRadius: 10, background: '#f0f4ff', border: '2px solid #003DA6' }}>
+              <div>
+                <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#009B77', display: 'block', marginBottom: 4 }}>🛍️ Lien Vinted (facultatif)</label>
+                <input type="url" value={form.lien_vinted} onChange={e => setForm({ ...form, lien_vinted: e.target.value })}
+                  placeholder="https://www.vinted.fr/items/..."
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid #cce0d4', fontSize: 13, outline: 'none', boxSizing: 'border-box' }} />
+              </div>
+              <div>
+                <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#E53238', display: 'block', marginBottom: 4 }}>🛒 Lien eBay (facultatif)</label>
+                <input type="url" value={form.lien_ebay} onChange={e => setForm({ ...form, lien_ebay: e.target.value })}
+                  placeholder="https://www.ebay.fr/itm/..."
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid #f5c6c7', fontSize: 13, outline: 'none', boxSizing: 'border-box' }} />
+              </div>
+            </div>
+          )}
+
+          </SaleDrawer>
+
           <div className="da-sticky-actions" style={{ bottom: isAppUI ? NAV_TOTAL_HEIGHT_CSS : 0 }}>
             <button type="submit" disabled={saving} className="btn-main btn-primary" style={{ width: '100%' }}>
             {saving ? '...' : isQueueMode
@@ -1128,6 +1119,7 @@ export default function EditerCarte({ params }: { params: Promise<{ userId: stri
           src={scannerModal.src}
           onResult={blob => uploadBlob(blob, scannerModal.side)}
           onFallback={() => { setCropModal({ side: scannerModal.side, src: scannerModal.src }); setRotation(0); setImgTransform({ x: 0, y: 0, scale: 1 }); setScannerModal(null) }}
+          onAsIs={blob => uploadBlob(blob, scannerModal.side)}
           onClose={() => setScannerModal(null)}
         />
       )}

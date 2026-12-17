@@ -23,6 +23,7 @@ interface Props {
   src: string
   onResult: (blob: Blob) => void
   onFallback: () => void
+  onAsIs?: (blob: Blob) => void // la photo est deja cadree : on l'utilise telle quelle
   onClose: () => void
   frameRect?: FrameRect // zone cadre caméra → détection IA ciblée
 }
@@ -952,7 +953,7 @@ const MAG_SIZE = 110   // diamètre affiché (px)
 const MAG_ZOOM = 2.5   // grossissement par rapport au canvas déjà rendu (zoom/pan inclus)
 const MAG_OFFSET_Y = 90 // distance au-dessus du doigt (px)
 
-export default function CardScanner({ src, onResult, onFallback, onClose, frameRect }: Props) {
+export default function CardScanner({ src, onResult, onFallback, onAsIs, onClose, frameRect }: Props) {
   const { t } = useLang()
   const canvasRef         = useRef<HTMLCanvasElement>(null)
   const imgRef            = useRef<HTMLImageElement | null>(null)
@@ -1173,6 +1174,16 @@ export default function CardScanner({ src, onResult, onFallback, onClose, frameR
     await new Promise(r => { newImg.onload = r })
     imgRef.current = newImg
     await initCanvas(newImg)
+  }
+
+  // « Carte déjà rognée » : on garde la photo telle quelle (avec la rotation choisie), sans recadrage
+  const useAsIs = () => {
+    const img = imgRef.current
+    if (!img || !onAsIs) return
+    const c = document.createElement('canvas')
+    c.width = img.naturalWidth; c.height = img.naturalHeight
+    c.getContext('2d')?.drawImage(img, 0, 0)
+    c.toBlob(b => { c.width = 0; if (b) onAsIs(b) }, 'image/jpeg', 0.92)
   }
 
   // Rectangle par défaut centré sur l'image, avec une marge confortable pour que les
@@ -1575,6 +1586,12 @@ export default function CardScanner({ src, onResult, onFallback, onClose, frameR
 
       {/* Accès au recadrage manuel (rogner à la main : glisser / zoomer un cadre fixe),
           en plus de la détection auto + ajustement des coins ci-dessus. */}
+      {!applying && onAsIs && (
+        <button onClick={useAsIs}
+          style={{ marginTop: 10, padding: '11px 18px', borderRadius: 12, border: '1.5px solid rgba(255,255,255,0.35)', background: 'rgba(255,255,255,0.08)', color: '#fff', fontSize: 14, fontWeight: 800, cursor: 'pointer' }}>
+          ✅ {t('scanner_already_cropped')}
+        </button>
+      )}
       {!applying && (
         <button onClick={onFallback}
           style={{ marginTop: 12, background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', fontSize: 13, fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 }}>

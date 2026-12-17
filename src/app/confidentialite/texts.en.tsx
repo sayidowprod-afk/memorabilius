@@ -68,13 +68,14 @@ export function En() {
         <li><strong>Supabase, Inc.</strong> — hosting of the database, images and authentication. <em>Region: European Union.</em></li>
         <li><strong>Vercel Inc.</strong> — hosting of the application and execution of server functions (United States).</li>
         <li><strong>Google LLC (Gemini API)</strong> — automatic analysis of the <strong>card images</strong> sent by the user in order to extract information (player, set, variation…). Only the card images submitted for analysis are transmitted. The same applies, at your request, to <strong>order screenshots</strong> (for example Vinted) that you add in “My purchases”: they are used only to read the title, amounts and date, and are not kept by Memorabilius.</li>
+        <li><strong>Anthropic PBC (Claude API)</strong> — automatic analysis of the <strong>card images</strong> sent by the user in order to extract information (player, set, variation…), in addition to or instead of Google. Only the card images submitted for analysis (front and, where provided, back) are transmitted, without your name or user ID.</li>
         <li><strong>eBay</strong> — indicative estimate of card values. Only <strong>search keywords</strong> (card name, year, set…) are sent; <strong>no identifying personal data</strong> is transmitted.</li>
         <li><strong>eBay (linked account, optional)</strong> — if you link your account to “My purchases”, Memorabilius reads your bids, purchases, watched items and sales from eBay, read-only, with your authorisation given directly on eBay.</li>
       </ul>
 
       <h2>5. Transfers outside the European Union</h2>
       <p>
-        Some processors (Vercel, Google) are located in the United States. These transfers are covered by
+        Some processors (Vercel, Google, Anthropic) are located in the United States. These transfers are covered by
         the appropriate safeguards provided for by the GDPR (standard contractual clauses and/or
         Data Privacy Framework certification). Wherever possible, the core data is hosted in a{' '}
         <strong>European Union</strong> region with Supabase.

@@ -34,7 +34,7 @@ const FIELDS: { k: keyof Row; label: string }[] = [
 const isTodo = (r: Row) => !r.nom || r.nom === 'Carte à compléter'
 const missing = (r: Row) => FIELDS.filter(f => (['nom', 'equipe', 'annee', 'collection'].includes(f.k as string) && !String(r[f.k] ?? '').trim()) || (f.k === 'nom' && isTodo(r))).map(f => f.k)
 
-export default function LotReview({ userId, count, onClose }: { userId: string; count: number; onClose: () => void }) {
+export default function LotReview({ userId, count, onClose, startId }: { userId: string; count: number; onClose: () => void; startId?: string }) {
   const T = useT()
   const [rows, setRows] = useState<Row[] | null>(null)
   const [i, setI] = useState(0)
@@ -53,10 +53,12 @@ export default function LotReview({ userId, count, onClose }: { userId: string; 
       if (cancel) return
       // les cartes à compléter d'abord (ce sont elles qui ont besoin d'un œil), puis dans l'ordre d'ajout
       const list = ((data || []) as Row[]).reverse()
-      setRows([...list.filter(isTodo), ...list.filter(r => !isTodo(r))])
+      const ordered = [...list.filter(isTodo), ...list.filter(r => !isTodo(r))]
+      setRows(ordered)
+      if (startId) { const k = ordered.findIndex(r => r.id === startId); if (k > 0) setI(k) }
     })()
     return () => { cancel = true }
-  }, [userId, count])
+  }, [userId, count, startId])
 
   const done = rows !== null && i >= rows.length
   const cur = rows && !done ? rows[i] : null

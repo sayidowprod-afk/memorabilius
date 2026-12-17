@@ -24,6 +24,8 @@ import { hapticSuccess } from '@/lib/haptics'
 import CameraCapture from '@/components/CameraCapture'
 import CollectionTagSelect from '@/components/CollectionTagSelect'
 import { SELECTABLE_FORMATS, getFormat } from '@/lib/cardFormats'
+import FormatPicker from '@/components/FormatPicker'
+import SaleDrawer from '@/components/SaleDrawer'
 import { makeUseT } from '@/lib/i18nFeature'
 import { currentLocale } from '@/lib/uiLocale'
 
@@ -299,18 +301,20 @@ function ImageUploader({ side, label, preview, uploading, aspect, lang, onClear,
         )}
       </div>
       <input id={`upload-${side}`} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => onFileChange(e, side)} />
-      {!preview && !uploading && (
-        <button type="button"
-          onClick={() => document.getElementById(`upload-${side}`)?.click()}
-          style={{ marginTop: 6, width: '100%', background: '#f0f4ff', color: '#003DA6', border: 'none', borderRadius: 6, padding: '8px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
-          {t('addcard_import_gallery')}
-        </button>
-      )}
-      {preview && (
-        <button type="button" onClick={onClear}
-          style={{ marginTop: 6, width: '100%', background: '#fff5f5', color: '#e74c3c', border: 'none', borderRadius: 6, padding: '6px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
-          {t('addcard_remove')}
-        </button>
+      {!uploading && (
+        <div className="ac-imgbtns">
+          <button type="button"
+            onClick={() => document.getElementById(`upload-${side}`)?.click()}
+            style={{ background: '#f0f4ff', color: '#003DA6', border: 'none', borderRadius: 6, padding: '8px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+            {t('addcard_import_gallery')}
+          </button>
+          {preview && (
+            <button type="button" onClick={onClear}
+              style={{ flex: '0 0 auto', background: '#fff5f5', color: '#e74c3c', border: 'none', borderRadius: 6, padding: '6px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+              {t('addcard_remove')}
+            </button>
+          )}
+        </div>
       )}
     </div>
   )
@@ -1097,7 +1101,7 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
   // it on every parent re-render — a nested component definition creates a new reference each time.
 
   return (
-    <div style={{ maxWidth: 700, margin: '40px auto', fontFamily: 'Inter, sans-serif', padding: '0 10px' }}>
+    <div className="ac-v2" style={{ maxWidth: 700, margin: '40px auto', fontFamily: 'Inter, sans-serif', padding: '0 10px' }}>
       <Link href={`/galerie/${userId}`} style={{ color: '#003DA6', fontWeight: 700, fontSize: 14, display: 'inline-block', marginBottom: 20 }}>
         ← {t('addcard_back_to_gallery')}
       </Link>
@@ -1142,44 +1146,20 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
           <button type="button" className="da-confirm-btn" onClick={discardDraft}>{T('repartirDeZero')}</button>
         </div>
       )}
-      <form onSubmit={handleSubmit}>
-        {/* Format -- avant les photos : determine leur ratio de cadrage juste en dessous */}
+      <form onSubmit={handleSubmit} className="ac-form">
+        <div className="ac-left">
+        {/* Format -- avant les photos : determine leur ratio de cadrage juste en dessous.
+            Booklet = 2 cartes cote a cote : vertical (2 portraits) ou horizontal (2 paysages). */}
         {form.item_type === 'card' && !isTcg(form.jeu) && (
         <div style={{ marginBottom: 20 }}>
           <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 10 }}>Format</label>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {SELECTABLE_FORMATS.map(fmt => (
-              <button key={fmt.id} type="button" onClick={() => setForm({ ...form, format: fmt.id, booklet: false })}
-                style={{
-                  padding: '8px 14px', borderRadius: 10, cursor: 'pointer', fontWeight: 700, fontSize: 12, transition: '0.15s',
-                  border: (!form.booklet && form.format === fmt.id) ? '2px solid #003DA6' : '2px solid #e0e0e0',
-                  background: (!form.booklet && form.format === fmt.id) ? '#003DA6' : 'white',
-                  color: (!form.booklet && form.format === fmt.id) ? 'white' : '#333',
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minWidth: 64,
-                }}>
-                <span style={{ fontSize: 18, lineHeight: 1 }}>{fmt.icon}</span>
-                <span>{fmt.label}</span>
-              </button>
-            ))}
-            {/* Booklet = type de carte à part (carte multi-pages), placé avec les formats */}
-            <button type="button" onClick={() => setForm(f => ({ ...f, booklet: !f.booklet }))}
-              style={{
-                padding: '8px 14px', borderRadius: 10, cursor: 'pointer', fontWeight: 700, fontSize: 12, transition: '0.15s',
-                border: form.booklet ? '2px solid #7b1fa2' : '2px solid #e0e0e0',
-                background: form.booklet ? '#7b1fa2' : 'white',
-                color: form.booklet ? 'white' : '#333',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minWidth: 64,
-              }}>
-              <span style={{ fontSize: 18, lineHeight: 1 }}>📖</span>
-              <span>Booklet</span>
-            </button>
-          </div>
+          <FormatPicker format={form.format} booklet={form.booklet} onChange={(format, booklet) => setForm(f => ({ ...f, format, booklet }))} />
           {form.booklet && <p style={{ fontSize: 12, color: '#888', margin: '8px 0 0' }}>{t('addcard_photos_required')}</p>}
         </div>
         )}
 
         {/* Photos couvertures */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: form.booklet ? 16 : 24 }}>
+        <div className="ac-photos" style={{ marginBottom: form.booklet ? 16 : 24 }}>
           <ImageUploader side="recto" label={form.booklet ? t('addcard_front_cover_booklet') : t('addcard_front_photo')} preview={previewRecto} uploading={uploadingRecto} aspect={getFormat(form.format).displayRatio !== '2.5/3.5' ? getFormat(form.format).displayRatio : undefined} lang={lang} onClear={() => { setForm(f => ({ ...f, image_recto: '' })); setPreviewRecto(null); setWaitingForVerso(false); rectoBase64Ref.current = null; ebayHintsRef.current = []; ebayHintsGenRef.current++ }} onFileChange={handleFileChange} onCameraClick={setCameraModal} />
           <ImageUploader side="verso" label={form.booklet ? t('addcard_back_cover_booklet') : t('addcard_back_photo')} preview={previewVerso} uploading={uploadingVerso} aspect={(form.verso_is_horizontal ?? (form.format === 'horizontal' || form.is_horizontal)) ? '3.5/2.5' : (getFormat(form.format).displayRatio !== '2.5/3.5' ? getFormat(form.format).displayRatio : undefined)} lang={lang} onClear={() => { setForm(f => ({ ...f, image_verso: '' })); setPreviewVerso(null) }} onFileChange={handleFileChange} onCameraClick={setCameraModal} />
         </div>
@@ -1190,9 +1170,9 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
             <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', color: '#7b1fa2', marginBottom: 10 }}>
               📖 {t('addcard_interior_pages')}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-              <ImageUploader side="il" label={t('addcard_left_page')} preview={previewIL} uploading={uploadingIL} aspect="3.5/2.5" lang={lang} onClear={() => { setForm(f => ({ ...f, image_interieur_gauche: '' })); setPreviewIL(null) }} onFileChange={handleFileChange} onCameraClick={setCameraModal} />
-              <ImageUploader side="ir" label={t('addcard_right_page')} preview={previewIR} uploading={uploadingIR} aspect="3.5/2.5" lang={lang} onClear={() => { setForm(f => ({ ...f, image_interieur_droite: '' })); setPreviewIR(null) }} onFileChange={handleFileChange} onCameraClick={setCameraModal} />
+            <div className="ac-photos">
+              <ImageUploader side="il" label={t('addcard_left_page')} preview={previewIL} uploading={uploadingIL} aspect={form.format === 'horizontal' ? '3.5/2.5' : undefined} lang={lang} onClear={() => { setForm(f => ({ ...f, image_interieur_gauche: '' })); setPreviewIL(null) }} onFileChange={handleFileChange} onCameraClick={setCameraModal} />
+              <ImageUploader side="ir" label={t('addcard_right_page')} preview={previewIR} uploading={uploadingIR} aspect={form.format === 'horizontal' ? '3.5/2.5' : undefined} lang={lang} onClear={() => { setForm(f => ({ ...f, image_interieur_droite: '' })); setPreviewIR(null) }} onFileChange={handleFileChange} onCameraClick={setCameraModal} />
             </div>
           </div>
         )}
@@ -1228,7 +1208,9 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
           </div>
         )}
 
-        <div style={{ background: 'white', borderRadius: 16, padding: 30, boxShadow: '0 4px 20px rgba(0,0,0,0.08)', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        </div>
+
+        <div className="ac-card" style={{ background: 'white', borderRadius: 16, padding: 30, boxShadow: '0 4px 20px rgba(0,0,0,0.08)', display: 'flex', flexDirection: 'column', gap: 18 }}>
           {/* Saisie rapide par désignation (façon Beckett) */}
           <div style={{ border: '1.5px dashed #cbd5e1', borderRadius: 12, padding: showDesignation ? 16 : 0, background: '#f8faff', display: isTcg(form.jeu) ? 'none' : undefined }}>
             <button type="button" onClick={() => setShowDesignation(v => !v)}
@@ -1289,6 +1271,8 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
             </>
           ) : (
           <>
+          <div className="ac-box">
+          <div className="ac-sec"><i>👤</i>{t('addcard_sec_player')}</div>
           <div>
             <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>
               {t('addcard_player_name')}
@@ -1306,7 +1290,10 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
               <input value={form.annee} onChange={e => setField('annee', e.target.value)} placeholder={t('addcard_ex_year')} />
             </div>
           </div>
+          </div>
 
+          <div className="ac-box">
+          <div className="ac-sec"><i>🃏</i>{t('addcard_sec_card')}</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>{t('picker_brand')}</label>
@@ -1338,7 +1325,7 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
 
           {form.item_type !== 'memorabilia' ? (
             <>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+              <div className="ac-g3">
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>Grade <HelpTip text={T('noteDonneeParUne')} /></label>
                   <input value={form.grade} onChange={e => setField('grade', e.target.value)} placeholder={t('addcard_ex_grade')} />
@@ -1383,6 +1370,50 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
             </>
           )}
 
+          {form.item_type !== 'memorabilia' ? (
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 10 }}>{t('addcard_features')}</label>
+            <div className="feat-row">
+              {[
+                { key: 'rc', label: 'RC', activeBg: '#F97316' },
+                { key: 'auto', label: 'AUTO', activeBg: '#3B82F6' },
+                { key: 'patch', label: 'PATCH', activeBg: '#EF4444' },
+                { key: 'printing_plate', label: 'PRINTING PLATE', activeBg: '#111827' },
+              ].map(tag => (
+                <button key={tag.key} type="button" onClick={() => setForm({ ...form, [tag.key]: !(form as any)[tag.key] })}
+                  style={{ border: 'none', borderRadius: 20, cursor: 'pointer', fontWeight: 900, transition: '0.2s',
+                    background: (form as any)[tag.key] ? tag.activeBg : '#f0f0f0', color: (form as any)[tag.key] ? 'white' : '#333' }}>
+                  {tag.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          ) : (
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 10 }}>{t('addcard_authentication')}</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              {[
+                { key: 'rc',   label: t('addcard_coa_included'), activeBg: '#7b1fa2' },
+                { key: 'auto', label: t('addcard_autographed'), activeBg: '#2e7d32' },
+                { key: 'patch', label: t('addcard_game_worn'), activeBg: '#c0392b' },
+              ].map(tag => (
+                <button key={tag.key} type="button" onClick={() => setForm({ ...form, [tag.key]: !(form as any)[tag.key] })}
+                  style={{ padding: '10px 20px', border: 'none', borderRadius: 20, cursor: 'pointer', fontWeight: 800, fontSize: 13, transition: '0.2s',
+                    background: (form as any)[tag.key] ? tag.activeBg : '#f0f0f0', color: (form as any)[tag.key] ? 'white' : '#333' }}>
+                  {tag.label}
+                </button>
+              ))}
+            </div>
+            {form.auto && (
+              <div style={{ marginTop: 12 }}>
+                <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 8 }}>
+                  {t('addcard_signed_by')}
+                </label>
+                <input value={form.cert_number} onChange={e => setForm({ ...form, cert_number: e.target.value })} placeholder={t('addcard_ex_player_name')} />
+              </div>
+            )}
+          </div>
+          )}
           <div>
             <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>
               {t('addcard_add_to_collection_placeholder')}
@@ -1390,7 +1421,11 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
             <CollectionTagSelect userId={ownerId} value={form.collection_tag} onChange={tag => setForm({ ...form, collection_tag: tag })} />
           </div>
 
-          {/* Disponibilité vente / trade */}
+          </div>
+
+          {/* Vente / Trade : volet repliable (replie par defaut, s'ouvre si la carte est deja en vente) */}
+          <SaleDrawer title={t('addcard_sale_title')} badge={t('addcard_sale_badge')} active={form.disponible_vente}
+            subtitle={form.disponible_vente ? `${t('addcard_sale_on')}${form.prix_vente ? ' · ' + form.prix_vente + ' €' : ''} · ${form.quantite || 1}` : t('addcard_sale_sub')}>
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '10px 14px', borderRadius: 10, border: `2px solid ${form.disponible_vente ? '#003DA6' : '#e0e0e0'}`, background: form.disponible_vente ? '#f0f4ff' : 'white', transition: '0.15s' }}>
             <div onClick={() => setForm(f => ({ ...f, disponible_vente: !f.disponible_vente }))}
               style={{ width: 36, height: 20, borderRadius: 10, background: form.disponible_vente ? '#003DA6' : '#ddd', position: 'relative', flexShrink: 0, transition: '0.2s' }}>
@@ -1424,55 +1459,12 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
             </div>
           )}
 
-          {form.item_type !== 'memorabilia' ? (
-          <div>
-            <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 10 }}>{t('addcard_features')}</label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              {[
-                { key: 'rc', label: 'RC', activeBg: '#F97316' },
-                { key: 'auto', label: 'AUTO', activeBg: '#3B82F6' },
-                { key: 'patch', label: 'PATCH', activeBg: '#EF4444' },
-                { key: 'printing_plate', label: 'PRINTING PLATE', activeBg: '#111827' },
-              ].map(tag => (
-                <button key={tag.key} type="button" onClick={() => setForm({ ...form, [tag.key]: !(form as any)[tag.key] })}
-                  style={{ padding: '10px 20px', border: 'none', borderRadius: 20, cursor: 'pointer', fontWeight: 900, fontSize: 13, transition: '0.2s',
-                    background: (form as any)[tag.key] ? tag.activeBg : '#f0f0f0', color: (form as any)[tag.key] ? 'white' : '#333' }}>
-                  {tag.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          ) : (
-          <div>
-            <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 10 }}>{t('addcard_authentication')}</label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              {[
-                { key: 'rc',   label: t('addcard_coa_included'), activeBg: '#7b1fa2' },
-                { key: 'auto', label: t('addcard_autographed'), activeBg: '#2e7d32' },
-                { key: 'patch', label: t('addcard_game_worn'), activeBg: '#c0392b' },
-              ].map(tag => (
-                <button key={tag.key} type="button" onClick={() => setForm({ ...form, [tag.key]: !(form as any)[tag.key] })}
-                  style={{ padding: '10px 20px', border: 'none', borderRadius: 20, cursor: 'pointer', fontWeight: 800, fontSize: 13, transition: '0.2s',
-                    background: (form as any)[tag.key] ? tag.activeBg : '#f0f0f0', color: (form as any)[tag.key] ? 'white' : '#333' }}>
-                  {tag.label}
-                </button>
-              ))}
-            </div>
-            {form.auto && (
-              <div style={{ marginTop: 12 }}>
-                <label style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 8 }}>
-                  {t('addcard_signed_by')}
-                </label>
-                <input value={form.cert_number} onChange={e => setForm({ ...form, cert_number: e.target.value })} placeholder={t('addcard_ex_player_name')} />
-              </div>
-            )}
-          </div>
-          )}
+          </SaleDrawer>
 
           </>
           )}
 
-          <button type="submit" disabled={saving} className="btn-main btn-primary" style={{ marginTop: 8 }}>
+          <button type="submit" disabled={saving} className="btn-main btn-primary ac-submit" style={{ marginTop: 8 }}>
             {saving ? '...' : t('addcard_submit_add')}
           </button>
         </div>
@@ -1580,7 +1572,7 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
 
       {cameraModal && (
         <CameraCapture
-          ratio={(cameraModal === 'il' || cameraModal === 'ir' || (cameraModal === 'verso' ? (form.verso_is_horizontal ?? form.is_horizontal) : form.is_horizontal)) ? 3.5 / 2.5 : undefined}
+          ratio={(cameraModal === 'il' || cameraModal === 'ir' || (cameraModal === 'verso' ? (form.verso_is_horizontal ?? (form.format === 'horizontal' || form.is_horizontal)) : (form.format === 'horizontal' || form.is_horizontal))) ? 3.5 / 2.5 : undefined}
           onCapture={(blob, frameRect) => {
             const url = URL.createObjectURL(blob)
             setCameraModal(null)
@@ -1612,6 +1604,7 @@ export default function AjouterCarte({ params }: { params: Promise<{ userId: str
             setImgTransform({ x: 0, y: 0, scale: 1 })
             setScannerModal(null)
           }}
+          onAsIs={blob => uploadBlob(blob, scannerModal.side)}
           onClose={() => setScannerModal(null)}
         />
       )}

@@ -12,6 +12,8 @@ export function cleanFranchise(slug: string, rows: Row[]): Row[] {
   const ex = new Set(((exclusions as Record<string, string[]>)[slug] || []).map(n => normalizeName(n)))
   const merged = new Map<string, Row>()
   for (const r of rows) {
+    // cartes doubles / triples (« Jared McCain/VJ Edgecombe ») : ce ne sont pas des joueurs, chacun a deja sa propre ligne
+    if (r[0].includes('/')) continue
     const k = normalizeName(r[0])
     if (!k || ex.has(k)) continue
     const cur = merged.get(k)

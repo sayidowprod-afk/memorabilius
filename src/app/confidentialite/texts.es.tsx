@@ -68,13 +68,14 @@ export function Es() {
         <li><strong>Supabase, Inc.</strong> — alojamiento de la base de datos, de las imágenes y de la autenticación. <em>Región: Unión Europea.</em></li>
         <li><strong>Vercel Inc.</strong> — alojamiento de la aplicación y ejecución de las funciones de servidor (Estados Unidos).</li>
         <li><strong>Google LLC (API Gemini)</strong> — análisis automático de las <strong>imágenes de cartas</strong> enviadas por el usuario para extraer la información (jugador, set, variación…). Solo se transmiten las imágenes de cartas sometidas a análisis. Lo mismo ocurre, a petición tuya, con las <strong>capturas de pantalla de pedidos</strong> (por ejemplo, Vinted) que añades en «Mis compras»: solo sirven para leer el título, los importes y la fecha, y Memorabilius no las conserva.</li>
+        <li><strong>Anthropic PBC (API Claude)</strong> — análisis automático de las <strong>imágenes de cartas</strong> enviadas por el usuario para extraer la información (jugador, set, variación…), además de Google o en su lugar. Solo se transmiten las imágenes de cartas sometidas a análisis (anverso y, en su caso, reverso), sin tu nombre ni tu identificador.</li>
         <li><strong>eBay</strong> — estimación orientativa del valor de las cartas. Solo se transmiten <strong>palabras clave de búsqueda</strong> (nombre de la carta, año, set…); <strong>no se envía ningún dato personal identificativo</strong>.</li>
         <li><strong>eBay (cuenta vinculada, opcional)</strong> — si vinculas tu cuenta a «Mis compras», Memorabilius lee tus pujas, compras, artículos seguidos y ventas en eBay, en solo lectura, con tu autorización dada directamente en eBay.</li>
       </ul>
 
       <h2>5. Transferencias fuera de la Unión Europea</h2>
       <p>
-        Algunos encargados (Vercel, Google) están situados en Estados Unidos. Estas transferencias están
+        Algunos encargados (Vercel, Google, Anthropic) están situados en Estados Unidos. Estas transferencias están
         amparadas por las garantías adecuadas previstas por el RGPD (cláusulas contractuales tipo y/o
         certificación del Data Privacy Framework). En la medida de lo posible, los datos básicos se alojan
         en una región de la <strong>Unión Europea</strong> en Supabase.

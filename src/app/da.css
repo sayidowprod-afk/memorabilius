@@ -1098,6 +1098,28 @@ html[data-theme="light"] .tcdb-imp-open { border-color: #06122e; color: #06122e;
 .fr-kinds i.on { background: var(--tk); border-color: var(--tk); color: #fff; opacity: 1; }
 .fr-cell.have .fr-kinds i { border-color: rgba(255, 255, 255, .55); color: rgba(255, 255, 255, .8); }
 .fr-cell.have .fr-kinds i.on { border-color: #fff; color: #fff; }
+/* Popup franchise : onglets Joueurs / Autos, barre d'outils collante, listes deroulantes */
+.fr2 .fr-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 6px 0 14px; max-width: 640px; }
+.fr-tab { --tk: var(--fr-c, #003da6); text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 2px solid var(--border, rgba(128,128,128,.4)); background: transparent; color: var(--text, #111); cursor: pointer; border-radius: 0; font-family: inherit; }
+.fr-tab:hover { border-color: var(--tk); }
+.fr-tab.on { border-color: var(--tk); box-shadow: 4px 4px 0 var(--tk); }
+.fr-tab-l { font: 800 11px system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--text3, #888); }
+.fr-tab.on .fr-tab-l { color: var(--tk); }
+.fr-tab-n { font-size: 14px; color: var(--text2, #666); }
+.fr-tab-n b { font-size: 24px; font-weight: 900; color: var(--text, #111); }
+.fr-tab-n small { font-size: 12px; }
+.fr-tab .fr-bar { height: 8px; }
+.fr-tab-auto .fr-bar i { background: var(--tk); }
+.fr-bar-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0 10px; }
+.fr-bar-tools .fr-search { flex: 1 1 200px; }
+.fr-seg { display: inline-flex; border: 2px solid var(--fr-c, #003da6); }
+.fr-seg button { padding: 6px 12px; border: 0; background: transparent; color: var(--text, #111); font: 800 12px system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; border-radius: 0; }
+.fr-seg button + button { border-left: 2px solid var(--fr-c, #003da6); }
+.fr-seg button.on { background: var(--fr-c, #003da6); color: #fff; }
+.fr-sel { display: inline-flex; align-items: center; gap: 6px; font: 800 11px system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--text3, #888); }
+.fr-sel select { padding: 7px 8px; border: 2px solid var(--border, #ccc); background: var(--card-bg, #fff); color: var(--text, #111); font: 700 13px system-ui, sans-serif; border-radius: 0; }
+.fr-count { font-size: 12px; color: var(--text3, #888); margin: 0 0 6px; }
+.fr-cell.auto-mode.have { border-color: var(--tk-auto, #e0a800); }
 
 /* Popup checklist complete d'un joueur (PCs -> pastille verte, PlayerCardPopup.tsx) --
    meme structure que .fr-cell (liste de la franchise) mais chaque cellule est une CARTE
@@ -3657,3 +3679,343 @@ body.modal-fullscreen-active [data-floating] { display: none !important; }   /* 
 .seller-more .sm-all { display: block; width: 100%; margin-top: 10px; border: 2px solid #2f6bff; background: transparent; color: #7da6ff; font: 800 12px system-ui; letter-spacing: .06em; text-transform: uppercase; padding: 10px; cursor: pointer; border-radius: 0; }
 .seller-more .sm-all:hover { background: #2f6bff; color: #fff; }
 
+/* ── Page ajout / modification de carte : choix du format, volet Vente / Trade, caractéristiques, grilles (mobile compris) ── */
+.fp-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.fp-tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; padding: 10px 2px 8px; border-radius: 14px; border: 2px solid #d5dbe8; background: transparent; color: #5b6685; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; line-height: 1.15; min-width: 0; transition: background .15s, border-color .15s, color .15s; -webkit-tap-highlight-color: transparent; }
+.fp-tile:hover:not(.on) { border-color: #003DA6; }
+.fp-tile.on { background: #003DA6; border-color: #003DA6; color: #fff; }
+.fp-tile.bk.on { background: #7b1fa2; border-color: #7b1fa2; }
+.fp-sil { width: 44px; height: 44px; flex-shrink: 0; }
+.fp-label { text-align: center; overflow-wrap: normal; word-break: normal; text-transform: none; letter-spacing: 0; }
+:root[data-theme="dark"] .fp-tile:not(.on) { background: rgba(255, 255, 255, .05); border-color: rgba(140, 170, 255, .28); color: #9db0e8; }
+:root[data-theme="dark"] .fp-tile.on { background: #2f6bff; border-color: #6c97ff; }
+:root[data-theme="dark"] .fp-tile.bk.on { background: #8e44ad; border-color: #c07be0; }
+@media (max-width: 520px) { .fp-grid { gap: 5px; } .fp-tile { padding: 8px 1px 6px; border-radius: 11px; border-width: 1.5px; font-size: 9px; } .fp-sil { width: 32px; height: 32px; } }
+@media (max-width: 400px) { .fp-tile { font-size: 8.4px; letter-spacing: -.1px; } .fp-sil { width: 30px; height: 30px; } .sd-badge { display: none; } }
+
+.sd { border: 2px solid #e0e0e0; border-radius: 12px; overflow: hidden; }
+.sd.open { border-color: #003DA6; }
+.sd-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: transparent; border: none; cursor: pointer; text-align: left; color: inherit; font: inherit; min-height: 52px; -webkit-tap-highlight-color: transparent; }
+.sd-ico { font-size: 20px; flex-shrink: 0; }
+.sd-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow: hidden; }
+.sd-txt b { font-size: 15px; white-space: nowrap; }
+.sd-txt small { font-size: 12px; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-badge { background: #19a974; color: #fff; border-radius: 12px; padding: 3px 10px; font-size: 11px; font-weight: 800; flex-shrink: 0; }
+.sd-chev { opacity: .6; font-size: 13px; flex-shrink: 0; }
+.sd-body { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-top: 1px solid #e0e0e0; }
+:root[data-theme="dark"] .sd { border-color: rgba(140, 170, 255, .28); }
+:root[data-theme="dark"] .sd.open { border-color: #6c97ff; }
+:root[data-theme="dark"] .sd-body { border-top-color: rgba(140, 170, 255, .2); }
+
+.feat-row { display: flex; gap: 8px; }
+.feat-row button { flex: 1 1 0; min-width: 0; white-space: nowrap; padding: 10px 4px !important; font-size: 12px !important; }
+@media (max-width: 520px) { .feat-row { display: grid; grid-template-columns: 1fr 1fr; } }
+.ac-g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .ac-g3 { grid-template-columns: 1fr 1fr; } .ac-g3 > :last-child { grid-column: 1 / -1; } }
+.ac-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 520px) { .ac-photos { gap: 12px; } }
+.ac-imgbtns { display: flex; gap: 6px; margin-top: 6px; }
+.ac-imgbtns button { flex: 1; min-height: 40px; }
+
+/* ===== Page ajout v2 : sections, champs plus lisibles, photos sombres, bouton collant ===== */
+.ac-v2 .ac-sec { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; margin-top: 6px; padding-top: 16px; border-top: 1px solid rgba(120, 140, 200, .25); }
+.ac-v2 .ac-sec:first-of-type, .ac-v2 .ac-card > .ac-sec:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+.ac-v2 .ac-sec i { width: 30px; height: 30px; border-radius: 10px; background: #003DA6; display: grid; place-items: center; font-style: normal; font-size: 15px; }
+.ac-v2 .ac-card { border-radius: 20px !important; }
+.ac-v2 .ac-card label, .ac-v2 > form > div > label { letter-spacing: .08em; font-size: 11.5px !important; }
+.ac-v2 .ac-card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .ac-v2 .ac-card select { border-radius: 12px !important; min-height: 46px; font-size: 15px; }
+.ac-v2 .ac-submit { position: sticky; bottom: 12px; z-index: 5; min-height: 52px; border-radius: 14px; font-weight: 900; letter-spacing: .04em; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
+:root[data-theme="dark"] .ac-v2 .ac-sec i { background: #3d7bff; }
+:root[data-theme="dark"] .ac-v2 .ac-photos > div > div[style*="dashed"] { background: #111a3d !important; border-color: #2b3c78 !important; }
+:root[data-theme="dark"] .ac-v2 .ac-photos > div > div[style*="dashed"] * { color: #8e9bd0 !important; }
+@media (max-width: 520px) { .ac-v2 .ac-card { padding: 18px !important; } .ac-v2 .ac-submit { bottom: 8px; } }
+
+/* Ordinateur : photos a gauche (collantes), infos a droite. Mobile : une seule colonne qui defile. */
+@media (min-width: 1000px) {
+  .ac-v2 { max-width: 1120px !important; }
+  .ac-v2 .ac-form { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .ac-v2 .ac-left { position: sticky; top: 92px; max-height: calc(100vh - 110px); overflow-y: auto; scrollbar-width: thin; padding: 18px; border-radius: 20px; border: 1px solid rgba(120, 140, 200, .25); background: var(--card-bg, #fff); }
+  .ac-v2 .ac-left .ac-photos { gap: 12px; margin-bottom: 14px !important; }
+}
+
+/* Grand ecran : page plus large, photos plus grandes, champs sur 4 colonnes (moins de hauteur) */
+@media (min-width: 1100px) {
+  .ac-v2 { max-width: min(1560px, 96vw) !important; }
+  .ac-v2 .ac-form { grid-template-columns: 460px minmax(0, 1fr); }
+  .ac-v2 .ac-box { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 14px !important; }
+  .ac-v2 .ac-box > * { grid-column: 1 / -1; min-width: 0; }
+  .ac-v2 .ac-box > div[style*="grid-template-columns: 1fr 1fr"] { display: contents !important; }
+  .ac-v2 .ac-box > div[style*="grid-template-columns: 1fr 1fr"] > * { grid-column: span 1; min-width: 0; }
+  .ac-v2 .ac-box > .ac-g3 { grid-column: 1 / -1; }
+}
+
+/* Style B : plusieurs cartes arrondies au lieu d'un seul bloc */
+.ac-v2 .ac-card { background: transparent !important; padding: 0 !important; box-shadow: none !important; gap: 16px !important; border-radius: 0 !important; }
+.ac-v2 .ac-box { background: #fff; border: 1px solid #dfe5f3; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 4px 18px rgba(0, 20, 80, .06); }
+.ac-v2 .ac-box > .ac-sec { border-top: 0; padding-top: 0; margin: 0; }
+:root[data-theme="dark"] .ac-v2 .ac-box { background: rgba(17, 26, 61, .88); border-color: #26356b; box-shadow: none; }
+:root[data-theme="dark"] .ac-v2 .ac-card > div[style*="dashed"] { background: #111a3d !important; border-color: #2b3c78 !important; border-radius: 16px !important; }
+:root[data-theme="dark"] .ac-v2 .ac-left { background: rgba(17, 26, 61, .88); border-color: #26356b; }
+@media (max-width: 520px) { .ac-v2 .ac-box { padding: 16px; } }
+
+/* Champs arrondis style B (bat la regle globale angles droits, section 22) */
+main .ac-v2 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), main .ac-v2 select, main .ac-v2 textarea { border-radius: 12px !important; border-width: 1.5px !important; min-height: 46px; font-size: 15px; }
+:root[data-theme="dark"] main .ac-v2 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), main .ac-v2 select, main .ac-v2 textarea { background: #111a3d; border-color: #26356b; }
+main .ac-v2 .ac-box textarea { min-height: 80px; }
+
+/* Mobile : formulaire plus compact (moins de scroll) */
+@media (max-width: 700px) {
+  .ac-v2 { margin-top: 14px !important; }
+  .ac-v2 h1 { font-size: 22px !important; margin-bottom: 12px !important; }
+  .ac-v2 .ac-form { display: flex; flex-direction: column; gap: 12px; }
+  .ac-v2 .ac-left { padding: 12px; border-radius: 16px; border: 1px solid rgba(120, 140, 200, .25); background: var(--card-bg, #fff); }
+  :root[data-theme="dark"] .ac-v2 .ac-left { background: rgba(17, 26, 61, .88); border-color: #26356b; }
+  .ac-v2 .ac-left .ac-photos { gap: 10px; margin-bottom: 8px !important; }
+  .ac-v2 .ac-card { gap: 10px !important; }
+  .ac-v2 .ac-box { padding: 12px !important; gap: 10px !important; border-radius: 16px; }
+  .ac-v2 .ac-sec { font-size: 14px; }
+  .ac-v2 .ac-sec i { width: 26px; height: 26px; font-size: 13px; }
+  main .ac-v2 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), main .ac-v2 select { min-height: 42px; font-size: 16px; }
+  .ac-v2 .ac-box label { margin-bottom: 4px !important; }
+  .ac-v2 .feat-row button { padding: 9px 4px; font-size: 12px; }
+}
+
+/* Mobile : cartes joueur / carte compactes (cadre conserve, moins de hauteur) */
+@media (max-width: 700px) {
+  .ac-v2 .ac-box { padding: 12px !important; gap: 9px !important; border-radius: 14px !important; }
+  .ac-v2 .ac-box > .ac-sec { font-size: 13px; gap: 8px; margin: 0 0 2px; }
+  .ac-v2 .ac-box > .ac-sec i { width: 24px; height: 24px; font-size: 12px; border-radius: 8px; }
+  .ac-v2 .ac-card { gap: 8px !important; }
+  .ac-v2 .ac-box label { font-size: 10.5px !important; margin-bottom: 3px !important; }
+}
+
+/* Ajout en lot : bulle par carte, aide, feuille collection / vente / prix */
+.lot-hint { margin-top: 12px; padding: 12px 14px; border: 1.5px solid #5b8def; background: rgba(91, 141, 239, .1); border-radius: 14px; font-size: 13px; line-height: 1.45; }
+.lot-hint > div { display: flex; justify-content: space-between; align-items: center; }
+.lot-hint button { background: none; border: 0; color: inherit; opacity: .6; cursor: pointer; font-size: 15px; min-height: 32px; min-width: 32px; }
+.lot-hint p { margin: 6px 0 0; }
+.lot-info { font-size: 12px; color: var(--text2, #9aa6d4); margin-top: 2px; overflow-wrap: anywhere; }
+.lot-pill { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 7px 12px; border-radius: 999px; border: 1.5px solid #3a4a8a; background: rgba(120, 140, 200, .12); color: inherit; font-size: 12px; font-weight: 800; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lot-pill.sale { background: #f59e0b; border-color: #f59e0b; color: #1a1200; }
+.lot-pill.own { outline: 2px solid #fff; outline-offset: 1px; }
+.lot-sheet-bg { position: fixed; inset: 0; z-index: 1200; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center; }
+.lot-sheet { width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; background: var(--bg2, #0e1530); border: 1.5px solid #5b8def; border-bottom: 0; border-radius: 22px 22px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; }
+.lot-sheet-h { display: flex; justify-content: space-between; align-items: center; }
+.lot-sheet-h button { background: none; border: 0; color: inherit; font-size: 18px; cursor: pointer; min-height: 36px; min-width: 36px; }
+.lot-lab { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; opacity: .7; margin-bottom: -6px; }
+.lot-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.lot-chip { padding: 9px 12px; border-radius: 999px; border: 1.5px solid #3a4a8a; background: transparent; color: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.lot-chip.on { background: #3d7bff; border-color: #3d7bff; color: #fff; }
+.lot-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lot-seg button { padding: 12px 6px; border-radius: 12px; border: 1.5px solid #3a4a8a; background: transparent; color: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.lot-seg button.on { background: #3d7bff; border-color: #3d7bff; color: #fff; }
+.lot-seg button.on.sale { background: #f59e0b; border-color: #f59e0b; color: #1a1200; }
+.lot-link { align-self: flex-start; background: none; border: 0; color: #9db6ff; font-weight: 700; font-size: 13px; cursor: pointer; text-decoration: underline; padding: 6px 0; }
+
+/* Ajout en lot : meme style que la page d'ajout (cartes arrondies, champs arrondis, pas de pointilles) */
+.lot-v2 .da-lot-label { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; opacity: .75; margin-bottom: 8px; }
+.lot-v2 .da-lot-box { border: 1px solid #dfe5f3 !important; border-radius: 18px; background: #fff; padding: 16px !important; box-shadow: 0 4px 18px rgba(0, 20, 80, .06); }
+:root[data-theme="dark"] .lot-v2 .da-lot-box { background: rgba(17, 26, 61, .88); border-color: #26356b !important; box-shadow: none; }
+.lot-v2 .lot-set { display: grid !important; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.lot-v2 .lot-fl { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .75; margin-bottom: 6px; }
+.lot-v2 .lot-chk { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.lot-v2 input[type="checkbox"] { width: 22px !important; height: 22px; min-height: 0 !important; flex: 0 0 auto; margin: 0; accent-color: #3d7bff; }
+main .lot-v2 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), main .lot-v2 select { border-radius: 12px !important; border-width: 1.5px !important; min-height: 46px; font-size: 15px; }
+:root[data-theme="dark"] main .lot-v2 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), :root[data-theme="dark"] main .lot-v2 select { background: #111a3d; border-color: #26356b; }
+.lot-v2 .da-confirm-btn, .lot-v2 .btn-main { border-radius: 12px !important; }
+.lot-v2 .da-lot-modes { border-radius: 12px; overflow: hidden; }
+.lot-v2 .da-lot-row { border: 1px solid #dfe5f3; border-radius: 16px; background: #fff; }
+:root[data-theme="dark"] .lot-v2 .da-lot-row { background: rgba(17, 26, 61, .88); border-color: #26356b; }
+.lot-v2 .da-lot-photos img { border-radius: 8px; }
+@media (max-width: 600px) { .lot-v2 .lot-set { grid-template-columns: 1fr; gap: 10px; } .lot-v2 .da-lot-box { padding: 12px !important; } }
+
+/* Ajout en lot : une seule carte « sources » avec 3 grandes tuiles */
+.lot-v2 .lot-src { display: flex !important; flex-direction: column; align-items: stretch !important; gap: 12px; }
+.lot-v2 .lot-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.lot-v2 .lot-modes button { padding: 10px 6px; border-radius: 12px; border: 1.5px solid #c9d3ea; background: transparent; color: inherit; font-size: 12px; font-weight: 800; line-height: 1.25; cursor: pointer; }
+:root[data-theme="dark"] .lot-v2 .lot-modes button { border-color: #26356b; }
+.lot-v2 .lot-modes button.on { background: #3d7bff; border-color: #3d7bff; color: #fff; }
+.lot-v2 .lot-cap { font-size: 12px; opacity: .7; line-height: 1.4; margin-top: -4px; }
+.lot-v2 .lot-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.lot-v2 .lot-tiles button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 12px 8px; border-radius: 16px; border: 1.5px solid #c9d3ea; background: rgba(61, 123, 255, .06); color: inherit; font-size: 13px; font-weight: 800; line-height: 1.25; text-align: center; cursor: pointer; transition: background .15s, border-color .15s; }
+.lot-v2 .lot-tiles button b { font-size: 30px; line-height: 1; }
+.lot-v2 .lot-tiles button:hover:not(:disabled) { border-color: #3d7bff; background: rgba(61, 123, 255, .14); }
+.lot-v2 .lot-tiles button:disabled { opacity: .5; cursor: default; }
+:root[data-theme="dark"] .lot-v2 .lot-tiles button { border-color: #2b3c78; background: rgba(61, 123, 255, .1); }
+.lot-v2 .lot-binder { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lot-v2 .lot-binder label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.lot-v2 .lot-binder select { width: auto; min-width: 150px; }
+@media (max-width: 520px) { .lot-v2 .lot-modes { grid-template-columns: 1fr; } .lot-v2 .lot-tiles { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } .lot-v2 .lot-tiles button { min-height: 92px; font-size: 11.5px; padding: 10px 4px; } .lot-v2 .lot-tiles button b { font-size: 26px; } }
+
+/* Ajout en lot : carte prête (infos lues par l'IA), feuille de vérification, bouton d'ajout */
+.lot-ia { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 900; border-radius: 99px; padding: 3px 9px; }
+.lot-ia.ok { background: rgba(24, 178, 107, .18); color: #2fd08a; }
+.lot-ia.todo { background: rgba(245, 158, 11, .2); color: #ffb94a; }
+.lot-pill.edit { margin-left: 6px; }
+.lot-f { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .95; }
+.lot-f span { opacity: .7; }
+.lot-2c { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lot-sheet select { width: 100%; }
+.lot-v2 .da-sticky-actions { border-top: 0 !important; margin-top: 16px; padding: 12px !important; border-radius: 18px; background: #fff; border: 1px solid #dfe5f3; box-shadow: 0 10px 30px rgba(0, 0, 30, .18); }
+:root[data-theme="dark"] .lot-v2 .da-sticky-actions { background: rgba(14, 21, 48, .96); border-color: #26356b; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.lot-v2 .da-sticky-actions .btn-main { min-height: 52px; border-radius: 14px !important; font-weight: 900; letter-spacing: .03em; }
+.lot-v2 .da-sticky-actions .da-confirm-btn { min-height: 44px; }
+@media (max-width: 520px) { .lot-2c { grid-template-columns: 1fr; } }
+
+/* Ajout en lot, mobile : rien ne depasse, la barre d'ajout evite la bulle de chat */
+.lot-v2 { overflow-x: clip; }
+.lot-v2 .lot-set > *, .lot-v2 .lot-set > * > * { min-width: 0; max-width: 100%; }
+.lot-v2 .lot-set select, .lot-v2 .lot-set input:not([type="checkbox"]) { width: 100%; max-width: 100%; box-sizing: border-box; }
+.lot-v2 .sd, .lot-v2 .sd-head { max-width: 100%; box-sizing: border-box; }
+.lot-v2 .sd-txt span { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .lot-v2 .da-sticky-actions { margin-right: 0; padding-right: 72px !important; }
+  .lot-v2 .da-sticky-actions .btn-main { font-size: 13px; padding-left: 10px; padding-right: 10px; }
+  .lot-v2 .lot-tiles button { word-break: normal; overflow-wrap: anywhere; }
+}
+.lot-v2 .lot-set select { min-width: 0; }
+.lot-v2 .lot-set div[style*="flex"] > select { flex: 1 1 0; width: auto; }
+.lot-v2 .lot-set div[style*="flex"] > button { flex: 0 0 auto; }
+@media (max-width: 700px) {
+  .lot-v2 .da-lot-row { flex-wrap: wrap; gap: 8px 10px; position: relative; min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .lot-v2 .da-lot-row > * { min-width: 0; }
+  .lot-v2 .da-lot-row > div:not(.da-lot-photos):not(.da-lot-actions) { flex: 1 1 140px; }
+  .lot-v2 .da-lot-photos figure, .lot-v2 .da-lot-photos img { width: 56px; }
+  .lot-v2 .da-lot-photos img { height: 78px; }
+  .lot-v2 .da-lot-actions { position: absolute; top: 8px; right: 8px; }
+  .lot-v2 .da-lot-actions button { width: 34px; height: 34px; border-radius: 10px; }
+}
+/* Ajout en lot, mobile : grille numero | photos | infos (remplace le flex qui ecrasait le texte) */
+@media (max-width: 700px) {
+  .lot-v2 .da-lot-row { display: grid !important; grid-template-columns: auto auto minmax(0, 1fr); align-items: start; gap: 8px 10px; padding: 10px 44px 10px 10px; }
+  .lot-v2 .da-lot-row > div:not(.da-lot-photos):not(.da-lot-actions):not(.da-lot-num) { flex: none; min-width: 0; }
+  .lot-v2 .da-lot-num { font-size: 20px; min-width: 16px; padding-top: 4px; }
+  .lot-v2 .da-lot-photos { gap: 6px; }
+}
+/* Ajout en lot, mobile : version simple (pas de numeros, petites photos, petits boutons) */
+@media (max-width: 700px) {
+  .lot-v2 .da-lot-row { grid-template-columns: auto minmax(0, 1fr); padding: 8px 8px; gap: 6px 10px; align-items: start; }
+  .lot-v2 .da-lot-num { display: none; }
+  .lot-v2 .da-lot-photos { gap: 4px; }
+  .lot-v2 .da-lot-photos figure, .lot-v2 .da-lot-photos img { width: 40px; }
+  .lot-v2 .da-lot-photos img { height: 56px; border-width: 1px; }
+  .lot-v2 .da-lot-photos figcaption { font-size: 9px; line-height: 1.2; }
+  .lot-v2 .da-lot-actions { top: 6px; right: 6px; gap: 4px; }
+  .lot-v2 .da-lot-actions button { width: 28px; height: 28px; font-size: 13px; border-radius: 8px; }
+  .lot-v2 .da-lot-row > div:not(.da-lot-photos):not(.da-lot-actions):not(.da-lot-num) { padding-right: 66px; }
+  .lot-v2 .lot-pill { font-size: 11px; padding: 5px 9px; max-width: 100%; white-space: nowrap; }
+}
+/* Ajout en lot, mobile : plus de largeur, bulle a droite, petits boutons, bouton d'ajout centre */
+@media (max-width: 700px) {
+  .lot-v2 { padding-left: 8px !important; padding-right: 8px !important; }
+  .lot-v2 .da-lot-box { padding: 10px !important; }
+  .lot-v2 .da-lot-row { padding: 8px 8px 8px 8px; min-height: 76px; }
+  .lot-v2 .da-lot-actions { top: 5px; right: 5px; gap: 3px; }
+  .lot-v2 .da-lot-actions button { width: 24px; height: 24px; font-size: 11px; border-radius: 7px; border-width: 1px; }
+  .lot-v2 .da-lot-row > div:not(.da-lot-photos):not(.da-lot-actions):not(.da-lot-num) { padding-right: 56px; }
+  .lot-v2 .lot-coll { position: absolute; right: 8px; bottom: 8px; margin: 0; padding: 4px 9px; font-size: 10.5px; max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+  .lot-v2 .da-sticky-actions { padding: 8px !important; }
+  .lot-v2 .da-sticky-actions .btn-main { width: 100%; text-align: center; justify-content: center; }
+}
+/* Ajout en lot, mobile v3 : ligne compacte [photos | nom + statut | bulle | boutons en colonne] */
+@media (max-width: 700px) {
+  .lot-v2 .da-lot-row { grid-template-columns: auto minmax(0, 1fr) !important; align-items: center !important; min-height: 0; padding: 7px 8px !important; gap: 8px !important; }
+  .lot-v2 .da-lot-photos figcaption { display: none !important; }
+  .lot-v2 .da-lot-photos figure, .lot-v2 .da-lot-photos img { width: 36px !important; }
+  .lot-v2 .da-lot-photos img { height: 50px !important; }
+  .lot-v2 .da-lot-row > div:not(.da-lot-photos):not(.da-lot-actions):not(.da-lot-num) { padding-right: 150px !important; }
+  .lot-v2 .lot-coll { top: 50% !important; bottom: auto !important; right: 38px !important; transform: translateY(-50%); max-width: 118px !important; }
+  .lot-v2 .da-lot-actions { top: 50% !important; right: 6px !important; transform: translateY(-50%); flex-direction: column; gap: 4px !important; }
+  .lot-v2 .da-lot-actions button { width: 24px !important; height: 22px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; }
+}
+@media (max-width: 700px) {
+  .lot-v2 .lot-coll { max-width: 132px !important; font-size: 9.5px !important; padding: 4px 7px !important; letter-spacing: 0 !important; }
+  .lot-v2 .da-lot-row > div:not(.da-lot-photos):not(.da-lot-actions):not(.da-lot-num) { padding-right: 168px !important; }
+}
+
+/* Ajout en lot, mobile v4 : photos + texte en haut, ligne d'actions avec libelles dessous */
+.lot-bl { display: none; }
+@media (max-width: 700px) {
+  .lot-v2 .da-lot-row { grid-template-columns: auto minmax(0, 1fr) !important; align-items: start !important; padding: 8px !important; gap: 6px 10px !important; }
+  .lot-v2 .da-lot-photos figcaption { display: block !important; font-size: 9.5px; }
+  .lot-v2 .da-lot-photos figure, .lot-v2 .da-lot-photos img { width: 44px !important; }
+  .lot-v2 .da-lot-photos img { height: 62px !important; }
+  .lot-v2 .da-lot-row > div:not(.da-lot-photos):not(.da-lot-actions):not(.da-lot-num) { padding-right: 0 !important; }
+  .lot-v2 .da-lot-actions { position: static !important; transform: none !important; grid-column: 1 / -1; display: flex; flex-direction: row !important; flex-wrap: wrap; align-items: center; gap: 6px !important; }
+  .lot-v2 .da-lot-actions button { width: auto !important; height: 30px !important; min-height: 0 !important; min-width: 0 !important; padding: 0 10px !important; display: inline-flex; align-items: center; gap: 5px; font-size: 12px !important; border-radius: 999px !important; border-width: 1px !important; }
+  .lot-v2 .lot-bl { display: inline; font-size: 11.5px; font-weight: 700; }
+  .lot-v2 .lot-coll { position: static !important; transform: none !important; max-width: none !important; margin-right: auto; font-size: 11.5px !important; padding: 0 10px !important; height: 30px; letter-spacing: 0 !important; }
+}
+
+/* Ajout en lot, mobile v5 : photos a gauche sur 2 lignes, texte puis actions a droite (moins haut) */
+@media (max-width: 700px) {
+  .lot-v2 .da-lot-row { grid-template-rows: auto auto; row-gap: 4px !important; }
+  .lot-v2 .da-lot-photos { grid-column: 1; grid-row: 1 / span 2; align-self: start; }
+  .lot-v2 .da-lot-row > div:not(.da-lot-photos):not(.da-lot-actions):not(.da-lot-num) { grid-column: 2; grid-row: 1; }
+  .lot-v2 .da-lot-actions { grid-column: 2 !important; grid-row: 2; gap: 5px !important; }
+  .lot-v2 .da-lot-actions button { height: 28px !important; padding: 0 8px !important; }
+  .lot-v2 .lot-coll { height: 28px; font-size: 11px !important; padding: 0 9px !important; margin-right: 0; }
+  .lot-v2 .lot-swapico { flex: 0 0 auto; }
+  .lot-v2 .lot-bl { font-size: 11px; }
+}
+@media (max-width: 700px) {
+  .lot-v2 .lot-coll { max-width: 104px !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px !important; padding: 0 8px !important; flex: 0 1 auto; min-width: 0; }
+  .lot-v2 .da-lot-actions { flex-wrap: nowrap !important; gap: 4px !important; }
+  .lot-v2 .da-lot-actions button:last-child { width: 28px !important; padding: 0 !important; justify-content: center; flex: 0 0 auto; }
+  .lot-v2 .da-lot-actions button:nth-last-child(2):not(.lot-coll) { padding: 0 7px !important; flex: 0 0 auto; }
+}
+/* Ajout en lot, mobile v6 : Inverser sous les photos, croix en haut a droite, collection en bas a droite */
+@media (max-width: 700px) {
+  .lot-v2 .da-lot-row { grid-template-columns: auto minmax(0, 1fr) !important; grid-template-rows: auto auto !important; padding: 8px !important; }
+  .lot-v2 .da-lot-photos { grid-column: 1 !important; grid-row: 1 !important; }
+  .lot-v2 .da-lot-row > div:not(.da-lot-photos):not(.da-lot-actions):not(.da-lot-num) { grid-column: 2 !important; grid-row: 1 / span 2 !important; padding-right: 34px !important; }
+  .lot-v2 .da-lot-actions { display: contents !important; }
+  .lot-v2 .lot-swap { grid-column: 1; grid-row: 2; width: 100% !important; justify-content: center; margin-top: 2px; padding: 0 4px !important; }
+  .lot-v2 .lot-rm { position: absolute !important; top: 6px; right: 6px; width: 26px !important; height: 26px !important; padding: 0 !important; justify-content: center; }
+  .lot-v2 .lot-coll { grid-column: 2 !important; grid-row: 2; justify-self: end; align-self: end; max-width: 100% !important; }
+}
+@media (max-width: 700px) {
+  .lot-v2 .da-lot-row > div:not(.da-lot-photos):not(.da-lot-actions):not(.da-lot-num) { grid-row: 1 !important; }
+  .lot-v2 .lot-pill.edit, .lot-v2 .lot-pill:not(.lot-coll) { margin: 4px 0 0; }
+}
+/* Bouton crayon (verifier / modifier) : rond, sous la croix */
+.lot-v2 .lot-pen { position: absolute; top: 40px; right: 6px; width: 26px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid #3a4a8a; background: transparent; color: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
+.lot-v2 .lot-pen:hover { border-color: #5b8def; background: rgba(61, 123, 255, .15); }
+@media (min-width: 701px) { .lot-v2 .da-lot-row { position: relative; } .lot-v2 .lot-pen { top: 50%; right: 100px; transform: translateY(-50%); } }
+@media (max-width: 700px) {
+  .lot-v2 .lot-pen { position: absolute !important; top: 38px !important; right: 6px !important; transform: none !important; width: 26px !important; height: 26px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; font-size: 12px !important; }
+}
+
+/* Interrupteur « A vendre / echanger » (ajout en lot) */
+.lot-v2 .lot-sw { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; padding: 6px 2px; }
+.lot-v2 .lot-sw .lot-sw-t { font-size: 14px; }
+.lot-v2 .lot-sw input { position: absolute; opacity: 0; width: 100% !important; height: 100%; inset: 0; margin: 0; cursor: pointer; }
+.lot-v2 .lot-sw i { flex: 0 0 auto; position: relative; width: 48px; height: 28px; border-radius: 999px; background: #3a4a8a; transition: background .18s; }
+.lot-v2 .lot-sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); transition: transform .18s; }
+.lot-v2 .lot-sw input:checked ~ i { background: #18b26b; }
+.lot-v2 .lot-sw input:checked ~ i::after { transform: translateX(20px); }
+.lot-v2 .lot-sw input:focus-visible ~ i { outline: 2px solid #5b8def; outline-offset: 2px; }
+.lot-v2 .lot-sw-price { margin-top: 8px; width: 100%; }
+/* Ajout en lot, ordinateur : boutons d'action lisibles (collection, inverser, croix) */
+@media (min-width: 701px) {
+  .lot-v2 .da-lot-actions { align-items: center; gap: 8px; }
+  .lot-v2 .da-lot-actions button { width: auto; height: 36px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; border-width: 1px; }
+  .lot-v2 .da-lot-actions .lot-rm { width: 36px; padding: 0; justify-content: center; font-size: 15px; }
+  .lot-v2 .lot-bl { display: inline; font-size: 12.5px; font-weight: 700; }
+  .lot-v2 .lot-coll { white-space: nowrap; }
+  .lot-v2 .lot-pen { position: static; transform: none; display: inline-flex; margin-top: 6px; width: 32px; height: 32px; }
+}
+/* Ajout en lot, ordinateur : meme disposition que sur mobile (Inverser sous les photos, croix + crayon en haut a droite, collection en bas a droite) */
+@media (min-width: 701px) {
+  .lot-v2 .da-lot-row { display: grid !important; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; gap: 6px 16px; align-items: start; position: relative; padding: 12px 14px; }
+  .lot-v2 .da-lot-num { display: none; }
+  .lot-v2 .da-lot-photos { grid-column: 1; grid-row: 1; }
+  .lot-v2 .da-lot-row > div:not(.da-lot-photos):not(.da-lot-actions):not(.da-lot-num) { grid-column: 2; grid-row: 1; padding-right: 90px; }
+  .lot-v2 .da-lot-actions { display: contents; }
+  .lot-v2 .lot-swap { grid-column: 1; grid-row: 2; width: 100%; justify-content: center; padding: 0 6px; }
+  .lot-v2 .lot-coll { grid-column: 2; grid-row: 2; justify-self: end; align-self: end; }
+  .lot-v2 .da-lot-actions .lot-rm { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; }
+  .lot-v2 .lot-pen { position: absolute !important; top: 10px !important; right: 54px !important; transform: none !important; margin: 0 !important; width: 34px !important; height: 34px !important; }
+}
+/* Ajout en lot : Inverser et collection sur la meme ligne, meme hauteur */
+.lot-v2 .lot-swap, .lot-v2 .lot-coll { align-self: center !important; margin-top: 0 !important; margin-bottom: 0 !important; height: 32px !important; }

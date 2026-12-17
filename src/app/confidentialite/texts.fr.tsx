@@ -68,13 +68,14 @@ export function Fr() {
         <li><strong>Supabase, Inc.</strong> — hébergement de la base de données, des images et de l'authentification. <em>Région : Union Européenne.</em></li>
         <li><strong>Vercel Inc.</strong> — hébergement de l'application et exécution des fonctions serveur (États-Unis).</li>
         <li><strong>Google LLC (API Gemini)</strong> — analyse automatique des <strong>images de cartes</strong> envoyées par l'utilisateur afin d'en extraire les informations (joueur, set, variation…). Seules les images de cartes soumises à l'analyse sont transmises. Il en va de même, à votre demande, pour les <strong>captures d'écran de commandes</strong> (par exemple Vinted) que vous ajoutez dans « Mes achats » : elles servent uniquement à lire le titre, les montants et la date, et ne sont pas conservées par Memorabilius.</li>
+        <li><strong>Anthropic PBC (API Claude)</strong> — analyse automatique des <strong>images de cartes</strong> envoyées par l'utilisateur afin d'en extraire les informations (joueur, set, variation…), en complément ou à la place de Google. Seules les images de cartes soumises à l'analyse (face avant et, le cas échéant, dos) sont transmises, sans votre nom ni votre identifiant.</li>
         <li><strong>eBay</strong> — estimation indicative de la valeur des cartes. Seuls des <strong>mots-clés de recherche</strong> (nom de la carte, année, set…) sont transmis ; <strong>aucune donnée personnelle identifiante</strong> n'est envoyée.</li>
         <li><strong>eBay (compte relié, facultatif)</strong> — si vous reliez votre compte à « Mes achats », Memorabilius lit vos enchères, achats, articles suivis et ventes auprès d'eBay, en lecture seule, avec votre autorisation donnée directement sur eBay.</li>
       </ul>
 
       <h2>5. Transferts hors Union Européenne</h2>
       <p>
-        Certains sous-traitants (Vercel, Google) sont situés aux États-Unis. Ces transferts sont
+        Certains sous-traitants (Vercel, Google, Anthropic) sont situés aux États-Unis. Ces transferts sont
         encadrés par les garanties appropriées prévues par le RGPD (clauses contractuelles types et/ou
         certification DPF – Data Privacy Framework). Dans la mesure du possible, les données de base sont
         hébergées dans une région <strong>Union Européenne</strong> chez Supabase.
